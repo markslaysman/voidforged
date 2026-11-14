@@ -5021,7 +5021,7 @@ bool Mob::HateSummon() {
 
 	// validate hp
 	int hp_ratio = GetSpecialAbilityParam(SpecialAbility::Summon, 1);
-	hp_ratio = hp_ratio > 0 ? hp_ratio : 97;
+	hp_ratio = hp_ratio > 0 ? hp_ratio : 90; // Voidforged default (live is 97)
 	if(GetHPRatio() > static_cast<float>(hp_ratio)) {
 		return false;
 	}
