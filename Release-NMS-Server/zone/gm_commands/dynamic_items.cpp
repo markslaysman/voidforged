@@ -192,7 +192,9 @@ void command_dynitem(Client *c, const Seperator *sep)
 }
 
 namespace {
-	// One dynamic item a player owns, numbered for #dyninfo compare
+	// One item a player owns, numbered for #dyninfo compare: a dynamic item, or other gear it can be compared with.
+	// rolls holds the item's full stats: for a dynamic item its base item's stats plus its rolls (as the game counts
+	// them), for other gear its own stats. Only the rolled lines count as random.
 	struct DynInfoEntry {
 		int                      number = 0;
 		int16                    slot_id = 0;
@@ -200,10 +202,106 @@ namespace {
 		std::string              where;
 		int                      group = -1;
 		bool                     equipped = false;
+		bool                     dynamic = true;
 		std::vector<RolledAffix> rolls;
 	};
 
-	// Everything the player owns, in a stable order: worn, inventory, bags, bank, shared bank
+	// An item's stats as the affixes they match (the same fields Mob::AddItemBonuses reads)
+	std::vector<std::pair<EQ::eDynamicAffixID, int32>> ItemStatPairs(const EQ::ItemData *item)
+	{
+		return {
+			{ EQ::AFFIX_HP, item->HP },
+			{ EQ::AFFIX_MANA, item->Mana },
+			{ EQ::AFFIX_ENDURANCE, item->Endur },
+			{ EQ::AFFIX_AC, item->AC },
+			{ EQ::AFFIX_STR, item->AStr },
+			{ EQ::AFFIX_STA, item->ASta },
+			{ EQ::AFFIX_DEX, item->ADex },
+			{ EQ::AFFIX_AGI, item->AAgi },
+			{ EQ::AFFIX_INT, item->AInt },
+			{ EQ::AFFIX_WIS, item->AWis },
+			{ EQ::AFFIX_CHA, item->ACha },
+			{ EQ::AFFIX_HEROIC_STR, item->HeroicStr },
+			{ EQ::AFFIX_HEROIC_STA, item->HeroicSta },
+			{ EQ::AFFIX_HEROIC_DEX, item->HeroicDex },
+			{ EQ::AFFIX_HEROIC_AGI, item->HeroicAgi },
+			{ EQ::AFFIX_HEROIC_INT, item->HeroicInt },
+			{ EQ::AFFIX_HEROIC_WIS, item->HeroicWis },
+			{ EQ::AFFIX_MAGIC_RESIST, item->MR },
+			{ EQ::AFFIX_FIRE_RESIST, item->FR },
+			{ EQ::AFFIX_COLD_RESIST, item->CR },
+			{ EQ::AFFIX_DISEASE_RESIST, item->DR },
+			{ EQ::AFFIX_POISON_RESIST, item->PR },
+			{ EQ::AFFIX_CORRUPTION_RESIST, item->SVCorruption },
+			{ EQ::AFFIX_HEROIC_MAGIC_RESIST, item->HeroicMR },
+			{ EQ::AFFIX_HEROIC_FIRE_RESIST, item->HeroicFR },
+			{ EQ::AFFIX_HEROIC_COLD_RESIST, item->HeroicCR },
+			{ EQ::AFFIX_HEROIC_DISEASE_RESIST, item->HeroicDR },
+			{ EQ::AFFIX_HEROIC_POISON_RESIST, item->HeroicPR },
+			{ EQ::AFFIX_HEROIC_CORRUPTION_RESIST, item->HeroicSVCorrup },
+			{ EQ::AFFIX_SPELL_DAMAGE, item->SpellDmg },
+			{ EQ::AFFIX_HEAL_AMOUNT, item->HealAmt },
+			{ EQ::AFFIX_ATTACK, item->Attack },
+			{ EQ::AFFIX_HP_REGEN, item->Regen },
+			{ EQ::AFFIX_MANA_REGEN, item->ManaRegen },
+			{ EQ::AFFIX_ENDURANCE_REGEN, item->EnduranceRegen },
+			{ EQ::AFFIX_COMBAT_EFFECTS, item->CombatEffects },
+			{ EQ::AFFIX_SPELL_SHIELD, item->SpellShield },
+			{ EQ::AFFIX_SHIELDING, item->Shielding },
+			{ EQ::AFFIX_DAMAGE_SHIELD, item->DamageShield },
+			{ EQ::AFFIX_DOT_SHIELDING, item->DotShielding },
+			{ EQ::AFFIX_DS_MITIGATION, static_cast<int32>(item->DSMitigation) },
+			{ EQ::AFFIX_AVOIDANCE, item->Avoidance },
+			{ EQ::AFFIX_ACCURACY, item->Accuracy },
+			{ EQ::AFFIX_STUN_RESIST, item->StunResist },
+			{ EQ::AFFIX_STRIKE_THROUGH, item->StrikeThrough },
+		};
+	}
+
+	// An item's own stats as fixed (guaranteed) lines, with the rolled lines of a dynamic item added on top: a roll
+	// on a stat the base item already has adds to it and makes that line random.
+	std::vector<RolledAffix> FullStats(const EQ::ItemData *item, const std::vector<RolledAffix> &rolls = {})
+	{
+		std::vector<RolledAffix> lines = rolls;
+		for (const auto &[affix, value] : ItemStatPairs(item)) {
+			if (!value) {
+				continue;
+			}
+			const auto match = std::find_if(
+				lines.begin(),
+				lines.end(),
+				[affix = affix](const RolledAffix &l) { return l.affix == affix; }
+			);
+			if (match != lines.end()) {
+				match->value += value;
+				continue;
+			}
+			RolledAffix line;
+			line.affix      = affix;
+			line.value      = value;
+			line.guaranteed = true;
+			line.position   = 1.0;
+			lines.push_back(line);
+		}
+
+		return lines;
+	}
+
+	// Gear that isn't dynamic is listed when it can be worn in a slot #dyninfo groups and has stats to compare
+	bool IsComparableGear(const EQ::ItemInstance *inst)
+	{
+		const auto item = inst->GetItem();
+		if (!item || !inst->IsClassCommon() || item->ItemType == EQ::item::ItemTypeAugmentation ||
+			DynamicItemsManager::SlotGroupForSlots(item->Slots) < 0) {
+			return false;
+		}
+
+		const auto stats = ItemStatPairs(item);
+		return std::any_of(stats.begin(), stats.end(), [](const auto &p) { return p.second != 0; });
+	}
+
+	// Everything the player owns, in a stable order: worn, inventory, bags, bank, shared bank. Dynamic items and
+	// any other gear with stats.
 	std::vector<DynInfoEntry> GatherDynamicItems(Client *c)
 	{
 		auto mgr = DynamicItemsManager::Instance();
@@ -232,27 +330,35 @@ namespace {
 		std::vector<DynInfoEntry> entries;
 		for (const auto &[slot_id, where] : slots) {
 			const auto inst = c->GetInv().GetItem(slot_id);
-			if (!inst || !mgr->IsDynamicItem(inst->GetID())) {
+			if (!inst || !inst->GetUnscaledItem()) {
+				continue;
+			}
+			const bool dynamic = mgr->IsDynamicItem(inst->GetID());
+			if (!dynamic && !IsComparableGear(inst)) {
 				continue;
 			}
 
 			DynInfoEntry e;
-			e.number   = static_cast<int>(entries.size()) + 1;
 			e.slot_id  = slot_id;
 			e.inst     = inst;
 			e.where    = where;
+			e.dynamic  = dynamic;
 			e.equipped = slot_id >= EQ::invslot::EQUIPMENT_BEGIN && slot_id <= EQ::invslot::EQUIPMENT_END;
 			e.group    = e.equipped
 				? DynamicItemsManager::SlotGroupForEquipSlot(slot_id)
 				: DynamicItemsManager::SlotGroupForSlots(inst->GetUnscaledItem()->Slots);
-			e.rolls    = mgr->Roll(*inst);
+			if (!dynamic && e.group < 0) {
+				continue; // e.g. worn in the ammo slot
+			}
+			e.rolls  = dynamic ? FullStats(inst->GetUnscaledItem(), mgr->Roll(*inst)) : FullStats(inst->GetItem());
+			e.number = static_cast<int>(entries.size()) + 1;
 			entries.push_back(std::move(e));
 		}
 
 		return entries;
 	}
 
-	// What a group's spares are compared against: the first dynamic item worn in that group
+	// What a group's spares are compared against: the first item worn in that group, dynamic or not
 	const DynInfoEntry *GroupBaseline(const std::vector<DynInfoEntry> &entries, int group)
 	{
 		for (const auto &e : entries) {
@@ -508,11 +614,14 @@ namespace {
 				links.push_back(Saylink::Create(fmt::format("#dyninfo {}", e.number), true, fmt::format("#{}", e.number)));
 			}
 
-			if (!links.empty()) {
+			// With all gear listed a slot can hold many items: a chat line of links each 20, to stay under its limit
+			constexpr size_t per_line = 20;
+			for (size_t i = 0; i < links.size(); i += per_line) {
+				const std::vector<std::string> chunk(links.begin() + i, links.begin() + std::min(links.size(), i + per_line));
 				c->Message(
 					Chat::White,
 					"%s",
-					fmt::format("{}: {}", DynamicItemsManager::SlotGroupName(group), Strings::Join(links, " ")).c_str()
+					fmt::format("{}: {}", DynamicItemsManager::SlotGroupName(group), Strings::Join(chunk, " ")).c_str()
 				);
 			}
 		}
@@ -535,7 +644,7 @@ namespace {
 
 			const auto  baseline = GroupBaseline(entries, group);
 			std::string block    = DialogueWindow::ColorMessage("gold", Strings::ToUpper(DynamicItemsManager::SlotGroupName(group)));
-			block += baseline ? fmt::format(" - {}", EntryTitle(*baseline)) : " - nothing dynamic equipped";
+			block += baseline ? fmt::format(" - {}", EntryTitle(*baseline)) : " - nothing equipped";
 			block += DialogueWindow::Break();
 
 			for (const auto &e : entries) {
@@ -627,7 +736,7 @@ namespace {
 			c->Message(
 				Chat::White,
 				"%s",
-				fmt::format("You have no dynamic {} items.", DynamicItemsManager::SlotGroupName(group)).c_str()
+				fmt::format("You have no {} items with stats to compare.", DynamicItemsManager::SlotGroupName(group)).c_str()
 			);
 			return;
 		}
@@ -663,7 +772,7 @@ namespace {
 
 		const auto worn = GroupBaseline(entries, e->group);
 		if (!worn || worn == e) {
-			SendDynInfoTable(c, *e, nullptr, fmt::format("Dynamic Item #{}", number), page, fmt::format("#dyninfo {}", number));
+			SendDynInfoTable(c, *e, nullptr, fmt::format("Item #{}", number), page, fmt::format("#dyninfo {}", number));
 			return;
 		}
 
@@ -850,56 +959,10 @@ namespace {
 		}
 	}
 
-	// An item's stats as the affixes they match (the same fields Mob::AddItemBonuses reads)
+	// An item's stats added to the worn totals
 	void AddItemStats(const EQ::ItemData *item, std::map<EQ::eDynamicAffixID, WornTotals> &totals, std::map<std::string, WornTotals> &other)
 	{
-		const std::pair<EQ::eDynamicAffixID, int32> stats[] = {
-			{ EQ::AFFIX_HP, item->HP },
-			{ EQ::AFFIX_MANA, item->Mana },
-			{ EQ::AFFIX_ENDURANCE, item->Endur },
-			{ EQ::AFFIX_AC, item->AC },
-			{ EQ::AFFIX_STR, item->AStr },
-			{ EQ::AFFIX_STA, item->ASta },
-			{ EQ::AFFIX_DEX, item->ADex },
-			{ EQ::AFFIX_AGI, item->AAgi },
-			{ EQ::AFFIX_INT, item->AInt },
-			{ EQ::AFFIX_WIS, item->AWis },
-			{ EQ::AFFIX_CHA, item->ACha },
-			{ EQ::AFFIX_HEROIC_STR, item->HeroicStr },
-			{ EQ::AFFIX_HEROIC_STA, item->HeroicSta },
-			{ EQ::AFFIX_HEROIC_DEX, item->HeroicDex },
-			{ EQ::AFFIX_HEROIC_AGI, item->HeroicAgi },
-			{ EQ::AFFIX_HEROIC_INT, item->HeroicInt },
-			{ EQ::AFFIX_HEROIC_WIS, item->HeroicWis },
-			{ EQ::AFFIX_MAGIC_RESIST, item->MR },
-			{ EQ::AFFIX_FIRE_RESIST, item->FR },
-			{ EQ::AFFIX_COLD_RESIST, item->CR },
-			{ EQ::AFFIX_DISEASE_RESIST, item->DR },
-			{ EQ::AFFIX_POISON_RESIST, item->PR },
-			{ EQ::AFFIX_CORRUPTION_RESIST, item->SVCorruption },
-			{ EQ::AFFIX_HEROIC_MAGIC_RESIST, item->HeroicMR },
-			{ EQ::AFFIX_HEROIC_FIRE_RESIST, item->HeroicFR },
-			{ EQ::AFFIX_HEROIC_COLD_RESIST, item->HeroicCR },
-			{ EQ::AFFIX_HEROIC_DISEASE_RESIST, item->HeroicDR },
-			{ EQ::AFFIX_HEROIC_POISON_RESIST, item->HeroicPR },
-			{ EQ::AFFIX_HEROIC_CORRUPTION_RESIST, item->HeroicSVCorrup },
-			{ EQ::AFFIX_SPELL_DAMAGE, item->SpellDmg },
-			{ EQ::AFFIX_HEAL_AMOUNT, item->HealAmt },
-			{ EQ::AFFIX_ATTACK, item->Attack },
-			{ EQ::AFFIX_HP_REGEN, item->Regen },
-			{ EQ::AFFIX_MANA_REGEN, item->ManaRegen },
-			{ EQ::AFFIX_ENDURANCE_REGEN, item->EnduranceRegen },
-			{ EQ::AFFIX_COMBAT_EFFECTS, item->CombatEffects },
-			{ EQ::AFFIX_SPELL_SHIELD, item->SpellShield },
-			{ EQ::AFFIX_SHIELDING, item->Shielding },
-			{ EQ::AFFIX_DAMAGE_SHIELD, item->DamageShield },
-			{ EQ::AFFIX_DOT_SHIELDING, item->DotShielding },
-			{ EQ::AFFIX_DS_MITIGATION, item->DSMitigation },
-			{ EQ::AFFIX_AVOIDANCE, item->Avoidance },
-			{ EQ::AFFIX_ACCURACY, item->Accuracy },
-			{ EQ::AFFIX_STUN_RESIST, item->StunResist },
-			{ EQ::AFFIX_STRIKE_THROUGH, item->StrikeThrough },
-		};
+		const auto stats = ItemStatPairs(item);
 		for (const auto &[affix, value] : stats) {
 			if (value) {
 				totals[affix].items += value;
@@ -931,8 +994,9 @@ namespace {
 		std::map<std::string, WornTotals>         other; // stats with no affix
 		int                                       dynamic_worn = 0, items_worn = 0, augs_worn = 0;
 
+		// Dynamic items: base item stats plus rolls (other worn gear is added from the slots below)
 		for (const auto &e : entries) {
-			if (!e.equipped) {
+			if (!e.equipped || !e.dynamic) {
 				continue;
 			}
 			dynamic_worn++;
@@ -971,7 +1035,7 @@ namespace {
 				continue;
 			}
 
-			// Dynamic items' own stats are their rolls, counted above
+			// Dynamic items' stats (base item plus rolls) are counted above
 			if (!mgr->IsDynamicItem(inst->GetID())) {
 				AddItemStats(inst->GetItem(), totals, other);
 				items_worn++;
@@ -1351,7 +1415,7 @@ void command_dyninfo(Client *c, const Seperator *sep)
 	}
 
 	if (entries.empty()) {
-		c->Message(Chat::White, "You don't have any dynamic items.");
+		c->Message(Chat::White, "You don't have any gear with stats to compare.");
 		return;
 	}
 

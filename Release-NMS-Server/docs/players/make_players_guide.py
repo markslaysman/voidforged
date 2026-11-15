@@ -407,7 +407,7 @@ story += bullets([
     "Backstab or Flying Kick damage %, an element's spell damage %, Healing % or an instrument %.",
     "<b>Name:</b> your best random affix names the piece, for example <i>Shadowblade Boots of the Assassin</i>.",
     "Rolls stack with all your other gear, set bonuses, buffs, AAs and focus effects. Skill % raises the skill "
-    "itself, which here drives both to-hit and damage. Percent bonuses are capped at 100%, crit chance at 50%.",
+    "itself, which here drives both to-hit and damage. Percent bonuses have no cap; crit chance stops at 50%.",
 ])
 story.append(P("Some slots roll stronger: Chest 125%, Legs 115%, Head and Feet 100%, Arms and Hands 90%, "
                "each Wrist 80%."))
@@ -465,6 +465,10 @@ story.append(table([
 ], [1.05 * inch, 0.9 * inch, 1.35 * inch, 1.6 * inch, CW - 4.9 * inch], bold_first_col=True))
 story.append(P("Physical Crit counts for every weapon attack: melee, archery, throwing, kicks, Backstab and the "
                "rest. Archery Crit adds to it for arrows only.", "small"))
+story.append(tip("A full armor set (8 pieces, both Bracers worn) wraps you in a lasting <b>nimbus</b>. Its look "
+                 "depends on the set's class and gear tier, and if you complete more than one set, the highest gear "
+                 "tier shows. Jewelry sets don't give one. Type <b>#setnimbus off</b> to hide yours or "
+                 "<b>#setnimbus on</b> to bring it back; the choice is saved per character.", "Set nimbus"))
 
 story.append(CondPageBreak(2.5 * inch))
 story.append(P("Jewelry sets: 3, 6 and 9 pieces", "h2"))
@@ -598,7 +602,8 @@ story.append(table([
     ["Hail Zebuxoruk, say <b>rifts</b>", "Open a Greater Rift. <b>tier &lt;n&gt;</b> picks a tier, <b>re-enter</b> returns you to yours, <b>close</b> abandons it."],
     ["#dyninfo", "Compare all your rolled gear. Add a number, a slot, <b>compare a b</b> or <b>worn</b>."],
     ["#reforge", "List, price and reforge rolled gear (pay and choose with the Chronal Artificer targeted)."],
-    ["#gear list / show &lt;n&gt; / load &lt;n&gt;", "Your saved gear sets; save them in the Bandolier window."],
+    ["#setnimbus on|off", "Show or hide your full armor set nimbus. Saved per character."],
+    ["#gear list / show &lt;n&gt; / load &lt;n&gt;","Your saved gear sets; save them in the Bandolier window."],
     ["#autoskill list / &lt;name&gt; on|off", "Combat abilities that fire on their own while you auto-attack."],
     ["/nmsloot", "Your personal loot offers: keep, sell or pass each one."],
 ], [1.9 * inch, CW - 1.9 * inch], bold_first_col=True))
@@ -607,7 +612,7 @@ story.append(P("Command replies go to the Other chat window by default; scroll i
 
 story.append(KeepTogether([P("Comparing gear with #dyninfo", "h2"), table([
     ["Command", "What it shows"],
-    ["#dyninfo", "Every rolled piece you own (worn, bags and bank) by slot: what you wear, and each spare as \"X better, Y worse\". Every piece gets a clickable number."],
+    ["#dyninfo", "Every piece of gear with stats you own (worn, bags and bank), rolled or not, by slot: what you wear, and each spare as \"X better, Y worse\". Every piece gets a clickable number."],
     ["#dyninfo &lt;number&gt;", "That piece against what you wear in its slot: Stat, Worn, This item, Change, with gains in green and losses in red."],
     ["#dyninfo &lt;slot&gt;", "Every piece for one slot side by side, for example feet, wrist or weapon."],
     ["#dyninfo compare &lt;a&gt; &lt;b&gt;", "Any two pieces against each other."],

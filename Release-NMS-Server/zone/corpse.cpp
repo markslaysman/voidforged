@@ -2259,6 +2259,27 @@ bool Corpse::MovePlayerCorpseToNonInstance()
 	return false;
 }
 
+// Voidforged: corpses left in a closing or expiring instance go to Shadowrest
+bool Corpse::MovePlayerCorpseToShadowrest()
+{
+	if (IsPlayerCorpse() && zone && zone->GetInstanceID() != 0) {
+		Save();
+
+		glm::vec4 shadowrest_point(-27.3f, -245.6f, 8.1f, 0.0f);
+		database.SendCharacterCorpseToGraveyard(m_corpse_db_id, Zones::SHADOWREST, 0, shadowrest_point);
+
+		m_corpse_db_id        = 0;
+		m_player_corpse_depop = true;
+		m_corpse_graveyard_timer.Disable();
+
+		LogCorpses("Moved [{}] player corpse from instance [{}] to Shadowrest", GetName(), zone->GetInstanceID());
+
+		return true;
+	}
+
+	return false;
+}
+
 std::vector<int> Corpse::GetLootList()
 {
 	std::vector<int> corpse_items;

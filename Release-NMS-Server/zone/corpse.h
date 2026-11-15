@@ -147,6 +147,7 @@ public:
 	void SendWorldSpawnPlayerCorpseInZone(uint32_t zone_id);
 	bool MovePlayerCorpseToGraveyard();
 	bool MovePlayerCorpseToNonInstance();
+	bool MovePlayerCorpseToShadowrest();
 
 	void Delete();
 	void Bury();

@@ -66,6 +66,17 @@ url=http://127.0.0.1:8088/
    - `--eqhost` writes `eqhost.txt` for players, so it does not matter what the reference client has.
    - `--patcher` publishes a self-update. Leave it out to keep the current patcher.
    - `--message` lines show at the top of the patcher window. You can pass it more than once.
+   - Every publish carries a short, generic summary of what changed, one `--message` per line:
+
+     ```
+     --message "Welcome to Voidforged." ^
+     --message "Patch 2026.11.15.1:" ^
+     --message " - Updated spell data" ^
+     --message " - New item and ability text"
+     ```
+
+     Say what kind of thing changed, never how it works: no numbers, formulas, hidden mechanics or
+     unannounced content.
 
 3. Upload `objects/` first and `manifest.txt` last, so players never get a list naming files the host
    does not have yet. `publish_box.sh` does that over ssh (from Git Bash on Windows) and only sends new

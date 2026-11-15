@@ -460,6 +460,7 @@ function affixes.split(npc)
     local x, y, z, h = npc:GetX(), npc:GetY(), npc:GetZ(), npc:GetHeading()
     local copy = spawn_summoned(npc:GetNPCTypeID(), x + 8, y + 8, z, h)
     if not copy then return end
+    copy = copy:CastToNPC() -- eq.spawn2 returns a Mob; ChangeLastName and ModifyNPCStat are NPC methods
 
     copy:SendIllusionPacket({
         race        = npc:GetRace(),

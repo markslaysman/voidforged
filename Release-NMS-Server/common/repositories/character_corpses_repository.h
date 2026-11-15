@@ -72,11 +72,12 @@ public:
 		return results.Success() ? results.RowsAffected() : 0;
 	}
 
+	// Voidforged: corpses in a deleted instance go to Shadowrest (zone 187) instead of being buried
 	static int BuryInstance(Database& db, uint16 instance_id)
 	{
 		auto results = db.QueryDatabase(
 			fmt::format(
-				"UPDATE `{}` SET is_buried = 1, instance_id = 0 WHERE instance_id = {}",
+				"UPDATE `{}` SET zone_id = 187, instance_id = 0, is_buried = 0, was_at_graveyard = 1, x = -27.3, y = -245.6, z = 8.1 WHERE instance_id = {}",
 				TableName(),
 				instance_id
 			)
@@ -89,7 +90,7 @@ public:
 	{
 		auto results = db.QueryDatabase(
 			fmt::format(
-				"UPDATE `{}` SET is_buried = 1, instance_id = 0 WHERE instance_id IN ({})",
+				"UPDATE `{}` SET zone_id = 187, instance_id = 0, is_buried = 0, was_at_graveyard = 1, x = -27.3, y = -245.6, z = 8.1 WHERE instance_id IN ({})",
 				TableName(),
 				joined_instance_ids
 			)

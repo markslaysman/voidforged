@@ -158,12 +158,37 @@ sub EVENT_ITEM {
     }
 }
 
+# Zones that offer an Echo instance; their public copies have no raid bosses (see EVENT_SPAWN)
+my %INSTANCE_ONLY_RAID_ZONES = map { $_ => 1 } qw(
+    acrylia airplane akheva barindu befallen blackburrow bothunder burningwood cabeast cauldron
+    cazicthule charasis chardok chardokb citymist cobaltscar codecay crushbone crystal dalnir
+    dawnshroud dreadlands droga dulak eastkarana eastwastes emeraldjungle erudsxing everfrost fearplane
+    feerrott ferubi fieldofbone freporte frontiermtns frozenshadow fungusgrove gfaydark greatdivide griegsend
+    grimling growthplane gukbottom guktop halas hateplaneb hatesfury highpasshold hohonora hohonorb
+    hole iceclad kael kaesora karnor katta kedge kithicor kodtaz kurn
+    lakeofillomen lakerathe lavastorm lfaydark maiden mire mischiefplane mistmoore nadox najena
+    natimbi necropolis nektulos neriakc nightmareb northkarana nurga oasis oot overthere
+    paineel paw permafrost poair podisease poeartha poearthb pofire poinnovation pojustice
+    ponightmare postorms potactics potorment povalor powater qey2hh1 qinimi qvic rathemtn
+    riwwi runnyeye sebilis sirens skyfire skyshrine sleeper soldunga soldungb solrotower
+    soltemple southkarana sseru ssratemple steamfont stonebrunt swampofnohope templeveeshan tenebrous thedeep
+    thegrey thurgadinb timorous torgiran tox trakanon twilight txevu umbral unrest
+    veeshan veksar velketor vexthal wakening warrens warslikswood westwastes yxtta
+);
+
 sub EVENT_SPAWN {
     if (plugin::CustomEventNPCSpawnEntry($npc)) {
         return;
     }
 
     plugin::RaidPortalSpawn($npc);
+
+    # Voidforged: raid bosses live only in instances. In the public copy of a zone that offers an
+    # Echo instance, raid-target NPCs (bosses and their event controllers) leave as they spawn.
+    if (!$instanceid && $npc->IsRaidTarget() && $INSTANCE_ONLY_RAID_ZONES{$zonesn}) {
+        $npc->Depop(0);
+        return;
+    }
 
     
     if ($instanceversion > 0) {        

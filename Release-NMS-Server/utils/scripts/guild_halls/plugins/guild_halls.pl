@@ -24,7 +24,7 @@ my %GH_ERA_INFAMY = (0 => 10, 1 => 15, 2 => 20, 3 => 25, 4 => 30);
 # hall version. T1 is Highkeep's third floor (sql/2026_11_13_03_highkeep_hall.sql); T2-T5 are not built yet.
 my %GH_HALL_TIERS = (
 	1 => { infamy => 1000, platinum => 250000, name => 'the High Keep hall',
-		zone => 'highkeep', zone_id => 6, version => 60, x => -163, y => 80, z => 65.63, h => 0 },
+		zone => 'highkeep', zone_id => 6, version => 60, x => -200.34, y => 30.39, z => 74.35, h => 107.75 },
 );
 my $GH_HALL_SECONDS = 90 * 86400;   # a hall instance lives 90 days, renewed every time a member enters
 

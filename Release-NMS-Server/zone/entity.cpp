@@ -5753,13 +5753,13 @@ int EntityList::MovePlayerCorpsesToGraveyard(bool force_move_from_instance)
 		bool moved = false;
 		if (it->second && it->second->IsPlayerCorpse())
 		{
-			if (zone->HasGraveyard())
+			if (force_move_from_instance && zone->GetInstanceID() != 0)
+			{
+				moved = it->second->MovePlayerCorpseToShadowrest(); // Voidforged
+			}
+			else if (zone->HasGraveyard())
 			{
 				moved = it->second->MovePlayerCorpseToGraveyard();
-			}
-			else if (force_move_from_instance && zone->GetInstanceID() != 0)
-			{
-				moved = it->second->MovePlayerCorpseToNonInstance();
 			}
 		}
 
