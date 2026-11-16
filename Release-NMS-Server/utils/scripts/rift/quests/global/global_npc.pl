@@ -158,6 +158,15 @@ sub EVENT_ITEM {
     }
 }
 
+# A raid-flagged NPC that is really a quest NPC: players cannot hurt it and it is not an invisible controller
+sub IsPublicQuestNPC {
+    my $mob = shift;
+    my $bodytype = $mob->GetBodyType();
+    return 0 if $bodytype == 11 || $bodytype == 66 || $bodytype == 67;
+    return 1 if $mob->GetSpecialAbility(35);
+    return $mob->GetSpecialAbility(19) && $mob->GetSpecialAbility(20) ? 1 : 0;
+}
+
 # Zones that offer an Echo instance; their public copies have no raid bosses (see EVENT_SPAWN)
 my %INSTANCE_ONLY_RAID_ZONES = map { $_ => 1 } qw(
     acrylia airplane akheva barindu befallen blackburrow bothunder burningwood cabeast cauldron
@@ -185,7 +194,9 @@ sub EVENT_SPAWN {
 
     # Voidforged: raid bosses live only in instances. In the public copy of a zone that offers an
     # Echo instance, raid-target NPCs (bosses and their event controllers) leave as they spawn.
-    if (!$instanceid && $npc->IsRaidTarget() && $INSTANCE_ONLY_RAID_ZONES{$zonesn}) {
+    # Quest NPCs that happen to be flagged as raid targets stay: anything players cannot hurt (no harm from
+    # players, or immune to both melee and magic) that is not an invisible controller (e.g. Loreseeker Maelin).
+    if (!$instanceid && $npc->IsRaidTarget() && $INSTANCE_ONLY_RAID_ZONES{$zonesn} && !IsPublicQuestNPC($npc)) {
         $npc->Depop(0);
         return;
     }
