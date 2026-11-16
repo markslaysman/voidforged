@@ -111,11 +111,13 @@ sql.append('-- Custom spells')
 for s in tg['custom_spells']:
     over = {'id': str(spell_ids[s['key']]), 'name': quote(s['name'])}
     over.update({f'classes{c}': '255' for c in range(1, 17)})  # nobody scribes these (Hail of Arrows is a Ranger spell)
-    for slot, (eid, base, limit) in s['effects'].items():
+    for slot, (eid, base, limit, *rest) in s['effects'].items():
         over[f'effectid{slot}'] = str(eid)
         over[f'effect_base_value{slot}'] = str(base)
-        over[f'effect_limit_value{slot}'] = str(limit)
-        over[f'max{slot}'] = '0'
+        over[f'effect_limit_value{slot}'] = str(spell_ids[limit] if isinstance(limit, str) else limit)  # key = trigger
+        over[f'max{slot}'] = str(rest[0]) if rest else '0'
+        if len(rest) > 1:
+            over[f'formula{slot}'] = str(rest[1])
     sql.append(copy_row('spells_new', spell_cols, s['copy'], over))
 sql.append('')
 
@@ -259,12 +261,21 @@ sql.append('')
 
 sql.append('-- Raid augments, raid tiers 1-4 (copies of the Legendary Prismatic Scales and Splinters of Time)')
 raid_items = {}
+# Focus and worn effects step up per raid tier (effect_ladders: source spell -> one spell per raid tier)
+raid_ladders = {int(k): v for k, v in ra.get('effect_ladders', {}).items()}
+raid_fx = {int(r[0]): (int(r[1]), int(r[2])) for r in query(
+    f"SELECT id, focuseffect, worneffect FROM items WHERE id IN ({', '.join(str(s) for s in ra['sources'])})")}
 for rt in range(1, ra['raid_tiers'] + 1):
     gear = tiers[rt]  # raid tier N sits at gear tier N + 1
     raid_items[rt] = []
     for n, src in enumerate(ra['sources']):
         iid = ra['item_base'] + rt * 100 + n
-        sql.append(scaled_copy(src, iid, gear['prefix'], gear['mult']))
+        extra = {}
+        for col, fx in zip(('focuseffect', 'worneffect'), raid_fx[src]):
+            if fx in raid_ladders:
+                sid = raid_ladders[fx][rt - 1]
+                extra[col] = str(spell_ids[sid] if isinstance(sid, str) else sid)
+        sql.append(scaled_copy(src, iid, gear['prefix'], gear['mult'], extra))
         raid_items[rt].append(iid)
 sql.append('')
 
