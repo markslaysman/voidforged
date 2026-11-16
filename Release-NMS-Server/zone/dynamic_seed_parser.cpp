@@ -67,6 +67,17 @@ namespace {
 
 		return value;
 	}
+
+	// The values RollValue gives at the bottom and the top of the line's range, set on the rolled line
+	void SetRange(RolledAffix &rolled, const DynamicAffixDef &line, float multiplier)
+	{
+		auto scaled = [&](int32 v) {
+			auto value = static_cast<int32>(std::lround(static_cast<double>(v) * multiplier));
+			return (line.min_value > 0 && value < 1) ? 1 : value;
+		};
+		rolled.low  = scaled(line.min_value);
+		rolled.high = scaled(std::max(line.min_value, line.max_value));
+	}
 }
 
 // -------------------------------------------------------------------
@@ -109,6 +120,7 @@ std::vector<RolledAffix> RollDynamicItem(
 			// Lines whose range starts at 0 can roll 0: the item just doesn't have that stat
 			if (value != 0) {
 				rolled.push_back({ line.affix, value, true, position });
+				SetRange(rolled.back(), line, def.stat_multiplier);
 			}
 		}
 		else if (line.weight > 0) {
@@ -133,6 +145,7 @@ std::vector<RolledAffix> RollDynamicItem(
 		double      position = 0.0;
 		const auto  value    = RollValue(seed, line, def.stat_multiplier, position);
 		rolled.push_back({ line.affix, value, false, position });
+		SetRange(rolled.back(), line, def.stat_multiplier);
 	}
 
 	std::sort(
@@ -189,6 +202,7 @@ void ApplyDynamicEnchant(
 	target->value    = RollValue(enchant.seed, *line, def.stat_multiplier, position);
 	target->position = position;
 	target->reforged = true;
+	SetRange(*target, *line, def.stat_multiplier);
 
 	std::sort(
 		rolled.begin(),
@@ -229,6 +243,7 @@ std::vector<RolledAffix> RollReforgeOptions(
 		double      position = 0.0;
 		const auto  value    = RollValue(seed, line, def.stat_multiplier, position);
 		options.push_back({ line.affix, value, false, position, true });
+		SetRange(options.back(), line, def.stat_multiplier);
 	}
 
 	return options;

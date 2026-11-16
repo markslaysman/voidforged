@@ -274,6 +274,10 @@ namespace {
 			);
 			if (match != lines.end()) {
 				match->value += value;
+				if (match->low || match->high) { // the range moves with it
+					match->low  += value;
+					match->high += value;
+				}
 				continue;
 			}
 			RolledAffix line;
@@ -795,9 +799,10 @@ namespace {
 	// DYNDATA|items|begin|<count>
 	// DYNDATA|group|<group>|<name>                       each slot group the player has items in
 	// DYNDATA|affix|<affix>|<label>|<is %>               each affix on any of those items
-	// DYNDATA|item|<#>|<item id>|<icon>|<group>|<worn>|<where>|<name>|<rolls>|<baseline #>|<better>|<worse>|<standout>
-	//     rolls: <affix>:<value>:<guaranteed>:<position 0-100>:<reforged>, comma separated; baseline # is the worn item
-	//     in its group (0 for none, or for the worn item itself), which better / worse / standout are against
+	// DYNDATA|item|<#>|<item id>|<icon>|<group>|<worn>|<where>|<name>|<rolls>|<baseline #>|<better>|<worse>|<standout>|<dynamic>
+	//     rolls: <affix>:<value>:<guaranteed>:<position 0-100>:<reforged>:<low>:<high>, comma separated (low and high
+	//     both 0: a fixed stat); baseline # is the worn item in its group (0 for none, or for the worn item itself),
+	//     which better / worse / standout are against; dynamic is 1 for a dynamic item, 0 for other gear
 	// DYNDATA|items|end
 	void SendDynInfoData(Client *c, const std::vector<DynInfoEntry> &entries)
 	{
@@ -828,12 +833,14 @@ namespace {
 			std::vector<std::string> rolls;
 			for (const auto &line : e.rolls) {
 				rolls.push_back(fmt::format(
-					"{}:{}:{}:{}:{}",
+					"{}:{}:{}:{}:{}:{}:{}",
 					static_cast<int>(line.affix),
 					line.value,
 					line.guaranteed ? 1 : 0,
 					static_cast<int>(std::lround(std::clamp(line.position, 0.0, 1.0) * 100)),
-					line.reforged ? 1 : 0
+					line.reforged ? 1 : 0,
+					line.low,
+					line.high
 				));
 			}
 
@@ -850,7 +857,7 @@ namespace {
 
 			const auto item = e.inst->GetItem();
 			SendDataLine(c, fmt::format(
-				"DYNDATA|item|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+				"DYNDATA|item|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
 				e.number,
 				e.inst->GetID(),
 				item->Icon,
@@ -862,7 +869,8 @@ namespace {
 				baseline_number,
 				better,
 				worse,
-				DataField(standout)
+				DataField(standout),
+				e.dynamic ? 1 : 0
 			));
 		}
 

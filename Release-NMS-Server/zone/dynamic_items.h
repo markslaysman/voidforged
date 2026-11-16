@@ -43,6 +43,8 @@ struct RolledAffix {
 	bool                guaranteed = false;
 	double              position   = 0.0; // where the roll landed in its range, 0 = min, 1 = max
 	bool                reforged   = false;
+	int32               low        = 0;   // the lowest and highest value the line could have rolled (both 0: a
+	int32               high       = 0;   // fixed stat, e.g. the base item's own)
 };
 
 // #reforge: one random line of a rolled item replaced by another. Only one line per item can ever be
