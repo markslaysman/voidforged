@@ -1960,6 +1960,10 @@ void Mob::ApplySpellsBonuses(uint16 spell_id, uint8 casterlevel, StatBonuses *ne
 	if(!IsAISpellEffect && !IsValidSpell(spell_id))
 		return;
 
+	// Resurrection Weakness: the sickness buff only marks the weakness (see Mob::GetRezWeaknessPct), no stat losses
+	if (!IsAISpellEffect && IsClient() && RuleB(Custom, RezWeaknessEnabled) && IsResurrectionSicknessSpell(spell_id))
+		return;
+
 	for (i = 0; i < EFFECT_COUNT; i++)
 	{
 		//Buffs/Item effects

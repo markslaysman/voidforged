@@ -180,9 +180,29 @@ int Mob::GetHeroicSpellDamagePct() const
 	return heroic / 4;
 }
 
+// Resurrection Weakness (Custom:RezWeaknessEnabled): a player with Resurrection Sickness deals and heals
+// RezWeaknessPct percent less. Returns 0 when the rule is off or the player has no sickness.
+int Mob::GetRezWeaknessPct()
+{
+	if (!IsClient() || !RuleB(Custom, RezWeaknessEnabled)) {
+		return 0;
+	}
+
+	if (!FindBuff(RuleI(Character, ResurrectionSicknessSpellID)) &&
+		!FindBuff(RuleI(Character, OldResurrectionSicknessSpellID))) {
+		return 0;
+	}
+
+	return EQ::Clamp(RuleI(Custom, RezWeaknessPct), 0, 100);
+}
+
 int64 Mob::GetActSpellDamage(uint16 spell_id, int64 value, Mob* target) {
 	if (spells[spell_id].target_type == ST_Self) {
 		return value;
+	}
+
+	if (const int weakness = GetRezWeaknessPct()) {
+		value -= value * weakness / 100;
 	}
 
 	// Dynamic item element damage %, applied to the base so focuses and crits build on it
@@ -425,6 +445,10 @@ int64 Mob::GetActDoTDamage(uint16 spell_id, int64 value, Mob* target, bool from_
 	if (target == nullptr)
 		return value;
 
+	if (const int weakness = GetRezWeaknessPct()) {
+		value -= value * weakness / 100;
+	}
+
 	// Dynamic item element damage % (same as direct damage)
 	if (IsClient()) {
 		value += value * DynamicItemsManager::GetSpellDamagePct(CastToClient()->dynamic_item_bonuses, spell_id) / 100;
@@ -657,6 +681,10 @@ int64 Mob::GetActSpellHealing(uint16 spell_id, int64 value, Mob* target, bool fr
 	}
 
 	bool lifetap = IsLifetapSpell(spell_id) && RuleB(Spells, CompoundLifetapHeals);
+
+	if (const int weakness = GetRezWeaknessPct()) {
+		value -= value * weakness / 100;
+	}
 
 	// Dynamic item healing %, applied to the base so focuses and crits build on it
 	if (IsClient()) {

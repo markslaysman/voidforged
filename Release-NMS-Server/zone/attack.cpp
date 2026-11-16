@@ -6972,6 +6972,11 @@ void Mob::CommonOutgoingHitSuccess(Mob* defender, DamageHitInfo &hit, ExtraAttac
 	if (spec_mod > 0)
 		hit.damage_done = (hit.damage_done * spec_mod) / 100;
 
+	// Resurrection Weakness (Custom:RezWeaknessEnabled)
+	if (const int weakness = GetRezWeaknessPct()) {
+		hit.damage_done -= hit.damage_done * weakness / 100;
+	}
+
 	int pct_damage_reduction = defender->GetSkillDmgTaken(hit.skill, opts) + defender->GetPositionalDmgTaken(this);
 	hit.damage_done += (hit.damage_done * pct_damage_reduction / 100) + defender->GetPositionalDmgTakenAmt(this);
 

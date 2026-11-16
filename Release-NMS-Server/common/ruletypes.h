@@ -1300,6 +1300,10 @@ RULE_INT(Custom,    MaxAACritDmgFocus,						500, "Maximum combined AA critical d
 // Dynamic item percent lines: caps on the character's total from all items and set bonuses
 RULE_INT(Custom,    DynamicItemPctCap,						100, "Cap on each dynamic item percent total (a skill %, ability damage %, spell type damage %, heal %, bard instrument %, crit damage %). 0 = no cap.")
 RULE_INT(Custom,    DynamicItemCritChancePctCap,			50, "Cap on each dynamic item critical hit chance total (spell, DoT, heal, HoT, melee, archery). 0 = no cap.")
+// Resurrection Weakness: a rez with sickness restores full HP, mana and endurance, and Resurrection Sickness becomes a short weakness
+RULE_BOOL(Custom,   RezWeaknessEnabled,						true, "Rez to full HP, mana and endurance; Resurrection Sickness drops its stat losses and instead cuts melee damage, spell damage and healing done by RezWeaknessPct for RezWeaknessSeconds.")
+RULE_INT(Custom,    RezWeaknessPct,							35, "Percent less melee damage, spell damage and healing done while Resurrection Sickness is on a player (RezWeaknessEnabled).")
+RULE_INT(Custom,    RezWeaknessSeconds,						60, "Length of Resurrection Sickness in seconds when RezWeaknessEnabled (rounded up to 6 second ticks).")
 
 // Nautilus Vault (key item, #vault_* commands, Proc Locker, clicky autoload, vault bank/merchant). Ported from Triptych.
 RULE_BOOL(Custom,   NautilusVault,							true, "Enable the Nautilus Vault (#vault_*) storage, Proc Locker, clicky autoload, vault bank/merchant, and the Nautilus Vault inventory key. Off = no vault commands, grant, or combat hooks.")

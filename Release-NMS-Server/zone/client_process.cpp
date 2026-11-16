@@ -1357,17 +1357,27 @@ void Client::OPRezzAnswer(uint32 Action, uint32 SpellID, uint16 ZoneID, uint16 I
 			RuleI(Character, ResurrectionSicknessSpellID)
 		);
 
+		// Resurrection Weakness: full HP, mana and endurance, and a short sickness (in ticks) that weakens instead
+		const bool rez_weakness = RuleB(Custom, RezWeaknessEnabled);
+		const int rez_weakness_ticks = rez_weakness ? std::max(1, (RuleI(Custom, RezWeaknessSeconds) + 5) / 6) : 0;
+
 		int SpellEffectDescNum = GetSpellEffectDescriptionNumber(SpellID);
 		// Rez spells with Rez effects have this DescNum (first is Titanium, second is 6.2 Client)
 		if(RuleB(Character, UseResurrectionSickness) && SpellEffectDescNum == 82 || SpellEffectDescNum == 39067) {
-			SetHP(GetMaxHP() / 5);
-			SetMana(0);
+			if (rez_weakness) {
+				RestoreHealth();
+				RestoreMana();
+				RestoreEndurance();
+			} else {
+				SetHP(GetMaxHP() / 5);
+				SetMana(0);
+			}
 
 			if (RuleB(Spells, BuffsFadeOnDeath)) {
 				BuffFadeNonPersistDeath();
 			}
 
-			SpellOnTarget(resurrection_sickness_spell_id, this);
+			SpellOnTarget(resurrection_sickness_spell_id, this, 0, false, 0, false, -1, rez_weakness_ticks);
 		} else if (SpellID == SPELL_DIVINE_REZ) {
 			if (RuleB(Spells, BuffsFadeOnDeath)) {
 				BuffFadeNonPersistDeath();
@@ -1393,7 +1403,7 @@ void Client::OPRezzAnswer(uint32 Action, uint32 SpellID, uint16 ZoneID, uint16 I
 				}
 
 				if (has_resurrection_sickness) {
-					SpellOnTarget(resurrection_sickness_spell_id, this);
+					SpellOnTarget(resurrection_sickness_spell_id, this, 0, false, 0, false, -1, rez_weakness_ticks);
 				}
 			}
 

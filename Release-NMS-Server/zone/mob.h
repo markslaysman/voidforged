@@ -367,6 +367,7 @@ public:
 	float GetActSpellRange(uint16 spell_id, float range);
 	int64 GetActSpellDamage(uint16 spell_id, int64 value, Mob* target = nullptr);
 	int GetHeroicSpellDamagePct() const;
+	int GetRezWeaknessPct();
 	bool HasHeroicCasterClass(bool intelligence) const;
 
 	int GetSharedSpellDamage();
