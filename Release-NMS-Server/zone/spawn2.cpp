@@ -16,6 +16,7 @@
 	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 */
 
+#include <algorithm>
 #include <cereal/archives/json.hpp>
 #include "../common/global_define.h"
 #include "../common/strings.h"
@@ -778,39 +779,59 @@ void SpawnConditionManager::Process() {
 		if(EQTime::IsTimeBefore(&next_event, &tod))
 			return;
 
-		//at least one event should get triggered,
-		std::vector<SpawnEvent>::iterator cur,end;
-		cur = spawn_events.begin();
-		end = spawn_events.end();
-		for(; cur != end; ++cur) {
-			SpawnEvent &cevent = *cur;
+		// Voidforged: an event far behind the clock (a zone boots before world sends the real time, so the
+		// boot catch-up in LoadSpawnConditions sees nothing overdue) used to replay one missed period per
+		// tick, firing paired on/off events back to back for hours. Skip each overdue event to its latest
+		// missed time, then run them oldest first, so the newest one sets the condition, as it would on time.
+		std::vector<SpawnEvent *> due;
+		for (auto &cevent : spawn_events) {
+			if (!cevent.enabled || !EQTime::IsTimeBefore(&tod, &cevent.next)) {
+				continue;
+			}
 
-			if(cevent.enabled)
-			{
-				if(EQTime::IsTimeBefore(&tod, &cevent.next)) {
-					//this event has been triggered.
-					//execute the event
-					uint8 min = cevent.next.minute + RuleI(Zone, SpawnEventMin);
-					if(!cevent.strict || (cevent.strict && tod.minute < min && cevent.next.hour == tod.hour && cevent.next.day == tod.day && cevent.next.month == tod.month && cevent.next.year == tod.year))
-						ExecEvent(cevent, true);
-					else
-						LogSpawns("Event {}: Is strict, ExecEvent is skipped.", cevent.id);
-
-					//add the period of the event to the trigger time
-					EQTime::AddMinutes(cevent.period, &cevent.next);
-					std::string t;
-					EQTime::ToString(&cevent.next, t);
-					LogSpawns("Event [{}]: Will trigger again in [{}] EQ minutes at [{}]", cevent.id, cevent.period, t.c_str());
-					//save the next event time in the DB
-					UpdateSpawnEvent(cevent);
-					//find the next closest event timer.
-					FindNearestEvent();
-					//minor optimization, if theres no more possible events,
-					//then stop trying... I dunno how worth while this is.
-					if(EQTime::IsTimeBefore(&next_event, &tod))
-						return;
+			if (cevent.period > 0) {
+				TimeOfDay_Struct probe = cevent.next;
+				EQTime::AddMinutes(cevent.period, &probe);
+				while (EQTime::IsTimeBefore(&tod, &probe)) {
+					cevent.next = probe;
+					EQTime::AddMinutes(cevent.period, &probe);
 				}
 			}
+
+			due.push_back(&cevent);
+		}
+
+		std::stable_sort(
+			due.begin(),
+			due.end(),
+			[](const SpawnEvent *a, const SpawnEvent *b) {
+				return EQTime::IsTimeBefore(const_cast<TimeOfDay_Struct *>(&b->next), const_cast<TimeOfDay_Struct *>(&a->next));
+			}
+		);
+
+		for (auto *event : due) {
+			SpawnEvent &cevent = *event;
+
+			//this event has been triggered.
+			//execute the event
+			uint8 min = cevent.next.minute + RuleI(Zone, SpawnEventMin);
+			if(!cevent.strict || (cevent.strict && tod.minute < min && cevent.next.hour == tod.hour && cevent.next.day == tod.day && cevent.next.month == tod.month && cevent.next.year == tod.year))
+				ExecEvent(cevent, true);
+			else
+				LogSpawns("Event {}: Is strict, ExecEvent is skipped.", cevent.id);
+
+			//add the period of the event to the trigger time
+			EQTime::AddMinutes(cevent.period, &cevent.next);
+			std::string t;
+			EQTime::ToString(&cevent.next, t);
+			LogSpawns("Event [{}]: Will trigger again in [{}] EQ minutes at [{}]", cevent.id, cevent.period, t.c_str());
+			//save the next event time in the DB
+			UpdateSpawnEvent(cevent);
+		}
+
+		//find the next closest event timer.
+		if (!due.empty()) {
+			FindNearestEvent();
 		}
 	}
 }
