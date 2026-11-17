@@ -5,6 +5,9 @@
 --   Compare   any two items side by side, stat by stat, with the change in green or red (one item alone if the
 --             second is left empty).
 --   Slot      one slot: the worn item and every spare in columns, each spare's differences beside its values.
+--   Reforge   reforging at the Chronal Artificer: your reforgeable items, each one's random lines with what a
+--             reforge of a line could give (with the chance each is offered and its range), paying for it, and taking
+--             or keeping what the paid reforge offers. The server's #reforge data / #reforge ... quiet do the work.
 --   Worn      the totals of everything worn (dynamic rolls, other items and augments, set bonuses) with caps, the
 --             armor sets with their thresholds, and the worn and focus effects that count.
 local hud = dofile("lib/hud.lua")
@@ -24,7 +27,7 @@ local st = {}              -- its state, read each frame
 local D = { items = {}, groups = {}, affix = {} }
 local seen = -1            -- the data's rev last read
 local byNumber = {}        -- item number -> item
-local sel = { jump = nil, a = nil, b = nil, group = nil }
+local sel = { jump = nil, a = nil, b = nil, group = nil, rslot = nil, rline = nil }
 
 local function flag(t, name) return (t and t[name]) or 0 end
 
@@ -32,7 +35,7 @@ local function flag(t, name) return (t and t[name]) or 0 end
 
 local function reload()
   local d = P.data() or {}
-  D = { items = d.items or {}, groups = d.groups or {}, affix = d.affix or {}, worn = d.worn }
+  D = { items = d.items or {}, groups = d.groups or {}, affix = d.affix or {}, worn = d.worn, reforge = d.reforge }
   byNumber = {}
   for _, e in ipairs(D.items) do byNumber[e.number] = e end
   -- choices that no longer exist are dropped
@@ -49,6 +52,30 @@ end
 local function unit(id)
   local a = D.affix[id]
   return (a and a.pct) and "%" or ""
+end
+
+-- A line's range: "8-30%" (a server that sends ranges), "72%" where it landed (one that does not), nil when it does
+-- not roll (a fixed stat)
+local function rangeText(r, u)
+  if r.high ~= nil then
+    if r.low == 0 and r.high == 0 then return nil end
+    return string.format("%d-%d%s", r.low, r.high, u)
+  end
+  if r.guaranteed then return nil end
+  return r.position .. "%"
+end
+
+local function rangeTip(r, u)
+  local t
+  if r.high ~= nil then
+    if r.low == 0 and r.high == 0 then return "The base item's own stat: it does not roll" end
+    t = string.format("Could roll %d to %d%s", r.low, r.high, u)
+  elseif r.guaranteed then
+    return nil
+  else
+    t = string.format("Rolled at %d%% of its range", r.position)
+  end
+  return t .. (r.reforged and " (reforged)" or "")
 end
 
 local function rollOf(e, affix)
@@ -107,9 +134,9 @@ local function rollsTip(e)
   local lines = { title(e), e.where }
   for _, r in ipairs(e.rolls) do
     lines[#lines + 1] = string.format("%s%s: %d%s%s", r.guaranteed and "" or "* ", affixLabel(r.affix), r.value,
-      unit(r.affix), r.guaranteed and "" or string.format("  (roll %d%%)", r.position))
+      unit(r.affix), rangeText(r, unit(r.affix)) and ("  (" .. rangeText(r, unit(r.affix)) .. ")") or "")
   end
-  lines[#lines + 1] = "* = random affix"
+  lines[#lines + 1] = "* = random affix.  (low-high) = the range it could roll in"
   return table.concat(lines, "\n")
 end
 
@@ -243,7 +270,7 @@ local function compare(s)
       ui.TableSetupColumn("#" .. b.number, ui.TableColumnFlags.WidthFixed, 90 * s)
       ui.TableSetupColumn("Change", ui.TableColumnFlags.WidthFixed, 90 * s)
     else
-      ui.TableSetupColumn("Roll", ui.TableColumnFlags.WidthFixed, 90 * s)
+      ui.TableSetupColumn("Range", ui.TableColumnFlags.WidthFixed, 100 * s)
     end
     ui.TableHeadersRow()
     for _, affix in ipairs(affixes) do
@@ -255,15 +282,11 @@ local function compare(s)
       text(random and MAGIC or C.text or { 1, 1, 1, 1 }, (random and "* " or "") .. affixLabel(affix))
       ui.TableNextColumn()
       if ra then ui.Text(ra.value .. u) else text(FAINT, "-") end
-      if ra and ui.IsItemHovered() and not ra.guaranteed then
-        ui.SetTooltip(string.format("Rolled at %d%% of its range%s", ra.position, ra.reforged and " (reforged)" or ""))
-      end
+      if ra and ui.IsItemHovered() and rangeTip(ra, u) then ui.SetTooltip(rangeTip(ra, u)) end
       ui.TableNextColumn()
       if b then
         if rb then ui.Text(rb.value .. u) else text(FAINT, "-") end
-        if rb and ui.IsItemHovered() and not rb.guaranteed then
-          ui.SetTooltip(string.format("Rolled at %d%% of its range%s", rb.position, rb.reforged and " (reforged)" or ""))
-        end
+        if rb and ui.IsItemHovered() and rangeTip(rb, u) then ui.SetTooltip(rangeTip(rb, u)) end
         ui.TableNextColumn()
         local d = (rb and rb.value or 0) - (ra and ra.value or 0)
         if d > 0 then better = better + 1 elseif d < 0 then worse = worse + 1 end
@@ -271,7 +294,8 @@ local function compare(s)
         elseif not rb then text(BAD, signed(d, u) .. " (lost)")
         else diffText(d, u) end
       else
-        if ra and not ra.guaranteed then text(FAINT, ra.position .. "%") else text(FAINT, "fixed") end
+        local range = ra and rangeText(ra, u)
+        text(FAINT, (range or "fixed") .. ((ra and ra.reforged) and "  R" or ""))
       end
     end
     ui.EndTable()
@@ -283,7 +307,7 @@ local function compare(s)
     ui.SameLine()
     text(FAINT, "   * = random affix")
   else
-    text(FAINT, "* = random affix. Roll = where it landed in its range.")
+    text(FAINT, "* = random affix. Range = the values it could roll (a % instead: where it landed, from a server without ranges). R = reforged.")
   end
 end
 
@@ -442,6 +466,238 @@ local function wornTab(s)
   ui.EndChild()
 end
 
+-- ---------------------------------------------------------------- Reforge
+
+local function rLabel(id)
+  local a = D.reforge and D.reforge.affix[id]
+  return a and a.label or affixLabel(id)
+end
+
+local function rUnit(id)
+  local a = D.reforge and D.reforge.affix[id]
+  if a then return a.pct and "%" or "" end
+  return unit(id)
+end
+
+local function commify(n)
+  local s = tostring(math.floor(n or 0))
+  local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+  return (out:gsub("^,", ""))
+end
+
+local function rItem(slot)
+  if not D.reforge then return nil end
+  for _, it in ipairs(D.reforge.items) do if it.slot == slot then return it end end
+  return nil
+end
+
+-- What a reforge of line n could give: the pool less the item's other lines, each with the chance it is one of the
+-- two offered (picked by weight without repeats, as the server's RollReforgeOptions does)
+local function candidates(it, n)
+  local current = it.lines[n] and it.lines[n].affix
+  local taken = {}
+  for i, l in ipairs(it.lines) do if l.affix ~= current then taken[l.affix] = true end end
+  local list, W = {}, 0
+  for _, c in ipairs(it.pool) do
+    if not taken[c.affix] and c.weight > 0 then list[#list + 1] = c W = W + c.weight end
+  end
+  for _, c in ipairs(list) do
+    if #list <= 2 then
+      c.chance = 1
+    else
+      local p = c.weight / W
+      for _, o in ipairs(list) do
+        if o ~= c then p = p + (o.weight / W) * (c.weight / (W - o.weight)) end
+      end
+      c.chance = p
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.chance ~= b.chance then return a.chance > b.chance end
+    return a.affix < b.affix
+  end)
+  return list
+end
+
+local function rangeOf(l, u)
+  if l.low == 0 and l.high == 0 then return "" end
+  return string.format("%d-%d%s", l.low, l.high, u)
+end
+
+local function reforgeLine(l)
+  local u = rUnit(l.affix)
+  return string.format("%s %+d%s", rLabel(l.affix), l.value, u), rangeOf(l, u)
+end
+
+local function reforgeTab(s)
+  local R = D.reforge
+  if not R then
+    text(MUTED, st.loading and "Asking the server..." or "No reforge data yet: press Refresh. (It needs the server's #reforge data.)")
+    return
+  end
+
+  -- where you are, and what you have
+  if st.here then
+    text(GOOD, "At the Chronal Artificer: you can pay and choose here.")
+  else
+    text(BAD, "Pay and choose at the Chronal Artificer in The Void: target it and stand close.")
+    if R.artificer ~= "" then
+      ui.SameLine()
+      if ui.SmallButton("Target it") then P.command("target") end
+    end
+  end
+  ui.SameLine()
+  text(FAINT, string.format("   %s platinum, %s Chronal Shards", commify(R.platinum), commify(R.shards)))
+
+  if #R.items == 0 then
+    text(MUTED, "You aren't carrying any dynamic items. Equip them or put them in your bags (not the bank).")
+    return
+  end
+  if not rItem(sel.rslot) then sel.rslot, sel.rline = R.items[1].slot, nil end
+  local it = rItem(sel.rslot)
+
+  local listW = 280 * s
+
+  -- the items
+  ui.BeginChild("##rlist", listW, 0, true)
+  for _, e in ipairs(R.items) do
+    ui.PushID("r" .. e.slot)
+    local label = e.name .. (e.offer ~= 0 and "  (choose!)" or "")
+    if ui.Selectable(label, e.slot == sel.rslot) then sel.rslot, sel.rline = e.slot, nil end
+    if ui.IsItemHovered() then
+      ui.SetTooltip(string.format("Tier %d, %s\nReforged %d time%s", e.tier, e.worn and "worn" or "in your bags",
+        e.count, e.count == 1 and "" or "s"))
+    end
+    ui.PopID()
+  end
+  ui.EndChild()
+  ui.SameLine()
+
+  ui.BeginChild("##ritem", 0, 0, false)
+  text(GOLD, it.name)
+  text(MUTED, string.format("Tier %d, %s, reforged %d time%s.", it.tier, it.worn and "worn" or "in your bags", it.count,
+    it.count == 1 and "" or "s"))
+  local afford = R.platinum >= it.platinum and R.shards >= it.shards
+  text(afford and MUTED or BAD, string.format("Next reforge: %s platinum and %s Chronal Shards.", commify(it.platinum),
+    commify(it.shards)))
+
+  local flags = ui.TableFlags.RowBg | ui.TableFlags.SizingFixedFit
+
+  if it.offer ~= 0 then
+    -- a paid reforge waits: take one or keep the line
+    ui.Spacing()
+    ui.SeparatorText("CHOOSE")
+    local cur
+    for _, l in ipairs(it.lines) do if l.affix == it.locked then cur = l end end
+    if ui.BeginTable("##roffer", 3, flags) then
+      ui.TableSetupColumn("##what", ui.TableColumnFlags.WidthStretch, 1.0)
+      ui.TableSetupColumn("##range", ui.TableColumnFlags.WidthFixed, 90 * s)
+      ui.TableSetupColumn("##do", ui.TableColumnFlags.WidthFixed, 70 * s)
+      local rows = {}
+      if cur then rows[1] = { line = cur, cmd = "keep " .. it.slot, button = "Keep", note = "  (now)" } end
+      for i, o in ipairs(it.options) do
+        rows[#rows + 1] = { line = o, cmd = string.format("take %d %d", it.slot, i), button = "Take" }
+      end
+      for i, r in ipairs(rows) do
+        ui.TableNextRow()
+        ui.TableNextColumn()
+        local t, range = reforgeLine(r.line)
+        text(r.note and (C.text or { 1, 1, 1, 1 }) or MAGIC, t .. (r.note or ""))
+        ui.TableNextColumn()
+        text(FAINT, range)
+        if ui.IsItemHovered() and range ~= "" then ui.SetTooltip("The range this line rolls in") end
+        ui.TableNextColumn()
+        ui.BeginDisabled(not st.here)
+        if ui.SmallButton(r.button .. "##o" .. i) then P.command(r.cmd) end
+        ui.EndDisabled()
+      end
+      ui.EndTable()
+    end
+    text(FAINT, "Paid for already: take one of the new lines, or keep the one you have.")
+    ui.EndChild()
+    return
+  end
+
+  -- the random lines, each with a Reforge button where the server allows one
+  ui.Spacing()
+  ui.SeparatorText("RANDOM LINES")
+  local any = false
+  if ui.BeginTable("##rlines", 3, flags) then
+    ui.TableSetupColumn("##what", ui.TableColumnFlags.WidthStretch, 1.0)
+    ui.TableSetupColumn("##range", ui.TableColumnFlags.WidthFixed, 90 * s)
+    ui.TableSetupColumn("##do", ui.TableColumnFlags.WidthFixed, 80 * s)
+    for n, l in ipairs(it.lines) do
+      if not l.guaranteed then
+        any = true
+        ui.TableNextRow()
+        ui.TableNextColumn()
+        local t, range = reforgeLine(l)
+        text(sel.rline == n and GOLD or MAGIC, "* " .. t .. (l.reforged and "  R" or ""))
+        ui.TableNextColumn()
+        text(FAINT, range)
+        ui.TableNextColumn()
+        local can = it.locked == 0 or l.affix == it.locked
+        if can then
+          if ui.SmallButton((sel.rline == n and "Hide" or "Reforge") .. "##l" .. n) then
+            sel.rline = (sel.rline ~= n) and n or nil
+          end
+        else
+          text(FAINT, "locked")
+          if ui.IsItemHovered() then ui.SetTooltip("Only the line reforged before can be reforged on this item") end
+        end
+      end
+    end
+    ui.EndTable()
+  end
+  if not any then text(MUTED, "This item has no random lines to reforge.") end
+  text(FAINT, it.locked == 0
+    and "Once you reforge a line, it's the only line on this item that can be reforged again."
+    or "Only the line reforged before can be reforged on this item.")
+
+  -- the chosen line: what it could become, and paying
+  local l = sel.rline and it.lines[sel.rline]
+  if l and not l.guaranteed then
+    ui.Spacing()
+    ui.SeparatorText("REFORGE " .. rLabel(l.affix):upper())
+    local list = candidates(it, sel.rline)
+    text(MUTED, string.format("A reforge offers 2 of these %d, then you take one or keep %s.", #list,
+      (reforgeLine(l))))
+    local th = (math.min(#list, 10) + 1) * 22 * s + 8 * s
+    if ui.BeginTable("##rcand", 3, flags | ui.TableFlags.ScrollY, 0, th) then
+      ui.TableSetupColumn("Could become", ui.TableColumnFlags.WidthStretch, 1.0)
+      ui.TableSetupColumn("Range", ui.TableColumnFlags.WidthFixed, 90 * s)
+      ui.TableSetupColumn("Offered", ui.TableColumnFlags.WidthFixed, 70 * s)
+      ui.TableSetupScrollFreeze(0, 1)
+      ui.TableHeadersRow()
+      for _, c in ipairs(list) do
+        ui.TableNextRow()
+        ui.TableNextColumn()
+        text(c.affix == l.affix and GOLD or (C.text or { 1, 1, 1, 1 }), rLabel(c.affix) .. (c.affix == l.affix and "  (this line, rolled again)" or ""))
+        ui.TableNextColumn()
+        text(FAINT, rangeOf(c, rUnit(c.affix)))
+        ui.TableNextColumn()
+        text(MUTED, string.format("%d%%", math.floor(c.chance * 100 + 0.5)))
+        if ui.IsItemHovered() then ui.SetTooltip("The chance it is one of the two offered") end
+      end
+      ui.EndTable()
+    end
+    ui.Spacing()
+    local ok = st.here and afford
+    ui.BeginDisabled(not ok)
+    if ui.Button(string.format("Pay %s platinum and %s shards##pay", commify(it.platinum), commify(it.shards))) then
+      P.command(string.format("pay %d %d", it.slot, sel.rline))
+      sel.rline = nil
+    end
+    ui.EndDisabled()
+    if not ok and ui.IsItemHovered(flag(ui.HoveredFlags, "AllowWhenDisabled")) then
+      ui.SetTooltip(not st.here and "At the Chronal Artificer only" or "You don't have enough")
+    end
+    ui.SameLine()
+    if ui.SmallButton("Cancel##rc") then sel.rline = nil end
+  end
+  ui.EndChild()
+end
+
 -- ---------------------------------------------------------------- the window
 
 local TABS = {
@@ -449,6 +705,7 @@ local TABS = {
   { "Compare", compare },
   { "Slot", slot },
   { "Worn", wornTab },
+  { "Reforge", reforgeTab },
 }
 
 local function body(x, y, w, h, s)

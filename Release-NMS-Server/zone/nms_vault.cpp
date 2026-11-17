@@ -1955,13 +1955,9 @@ static void NmsVaultApplyFilteredItemMods(const EQ::ItemInstance *inst, StatBonu
 		}
 	}
 
+	// Skill mods add up, as in AddItemBonuses
 	if (item->SkillModValue != 0 && item->SkillModType <= EQ::skills::HIGHEST_SKILL) {
-		if (
-			(item->SkillModValue > 0 && b->skillmod[item->SkillModType] < item->SkillModValue) ||
-			(item->SkillModValue < 0 && b->skillmod[item->SkillModType] > item->SkillModValue)
-			) {
-			b->skillmod[item->SkillModType] = item->SkillModValue;
-		}
+		b->skillmod[item->SkillModType] += item->SkillModValue;
 	}
 
 	if (!is_augment) {

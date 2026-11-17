@@ -248,3 +248,23 @@ std::vector<RolledAffix> RollReforgeOptions(
 
 	return options;
 }
+
+std::vector<ReforgeCandidate> ReforgePool(
+	const DynamicItemDef &def,
+	const std::vector<DynamicAffixDef> &pool,
+	uint32 item_slots
+)
+{
+	std::vector<ReforgeCandidate> out;
+	for (const auto &line : pool) {
+		if (line.guaranteed || line.weight == 0 || !FitsSlot(line, item_slots)) {
+			continue;
+		}
+
+		RolledAffix range;
+		SetRange(range, line, def.stat_multiplier);
+		out.push_back({ line.affix, line.weight, range.low, range.high });
+	}
+
+	return out;
+}

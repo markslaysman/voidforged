@@ -4,6 +4,7 @@
 #include "../../common/rulesys.h"
 #include "../../common/say_link.h"
 #include "../../common/strings.h"
+#include "../entity.h"
 
 #include <algorithm>
 
@@ -78,6 +79,147 @@ namespace {
 	EQ::eDynamicAffixID CurrentAffix(const DynamicEnchant &e)
 	{
 		return e.to != EQ::AFFIX_NONE ? e.to : e.from;
+	}
+
+	std::string DataField(std::string s)
+	{
+		std::replace(s.begin(), s.end(), '|', '/');
+		std::replace(s.begin(), s.end(), ',', ';');
+		return s;
+	}
+
+	// #reforge data: what the reforge window of a client add-on (Hailstone's dynitems) shows, as tagged chat lines the
+	// add-on reads and hides, like #dyninfo data. A field never holds '|' (nor a name ','):
+	// DYNDATA|reforge|begin|<here>|<shards>|<platinum>|<artificer>
+	//     here: 1 when paying and choosing work now (the Artificer targeted and close, or no Artificer needed);
+	//     shards: the player's Chronal Shards; platinum: the money carried, in whole platinum; artificer: the NPC's
+	//     name when it is in this zone (for the add-on to check the target itself), else empty
+	// DYNDATA|raffix|<affix>|<label>|<is %>                  each affix on the lines below
+	// DYNDATA|ritem|<slot>|<item id>|<icon>|<name>|<worn>|<tier>|<count>|<platinum>|<shards>|<locked>|<lines>|<offer from>|<options>|<pool>
+	//     count: reforges paid for so far; platinum / shards: the next one's cost; locked: the affix that is the only
+	//     line reforgeable from now on (0: any random line); lines: <affix>:<value>:<guaranteed>:<reforged>:<low>:<high>,
+	//     comma separated, in #reforge's line order (#reforge <slot> <n> pays for line n); offer from: the affix a
+	//     paid reforge is waiting on (0: none), options: its choices as <affix>:<value>:<low>:<high> (take 1, 2 ..);
+	//     pool: <affix>:<weight>:<low>:<high>, every random affix a reforge of this item could offer before the
+	//     item's other lines are left out
+	// DYNDATA|reforge|end
+	void SendReforgeData(Client *c)
+	{
+		auto mgr = DynamicItemsManager::Instance();
+
+		struct Entry {
+			int16                         slot_id;
+			const EQ::ItemInstance       *inst;
+			const DynamicItemDef         *def;
+		};
+		std::vector<Entry> entries;
+		auto add = [&](int16 slot_id) {
+			auto inst = GetReforgeItem(c, slot_id);
+			const auto def = inst ? mgr->GetItem(inst->GetUnscaledItem()->ID) : nullptr;
+			if (def) {
+				entries.push_back({ slot_id, inst, def });
+			}
+		};
+		for (int16 slot_id = EQ::invslot::POSSESSIONS_BEGIN; slot_id < EQ::invslot::slotCursor; ++slot_id) {
+			add(slot_id);
+		}
+		for (int16 slot_id = EQ::invbag::GENERAL_BAGS_BEGIN; slot_id <= EQ::invbag::GENERAL_BAGS_END; ++slot_id) {
+			add(slot_id);
+		}
+
+		std::string artificer;
+		if (const int npc_id = RuleI(Custom, ReforgeNPCID); npc_id > 0) {
+			if (auto npc = entity_list.GetNPCByNPCTypeID(static_cast<uint32>(npc_id))) {
+				artificer = npc->GetCleanName();
+			}
+		}
+
+		const auto currency_id = static_cast<uint32>(RuleI(Custom, ReforgeCurrencyID));
+		c->Message(Chat::White, "%s", fmt::format(
+			"DYNDATA|reforge|begin|{}|{}|{}|{}",
+			AtReforgeNPC(c) ? 1 : 0,
+			c->GetAlternateCurrencyValue(currency_id),
+			c->GetCarriedMoney() / 1000,
+			DataField(artificer)
+		).c_str());
+
+		struct Item {
+			const Entry             *e;
+			std::vector<RolledAffix> lines;
+			EQ::eDynamicAffixID      offer_from = EQ::AFFIX_NONE;
+			std::vector<RolledAffix> options;
+			std::vector<ReforgeCandidate> pool;
+		};
+		std::vector<Item> items;
+		std::vector<EQ::eDynamicAffixID> affixes;
+		auto note = [&](EQ::eDynamicAffixID a) {
+			if (std::find(affixes.begin(), affixes.end(), a) == affixes.end()) {
+				affixes.push_back(a);
+			}
+		};
+		for (const auto &e : entries) {
+			Item it{ &e, mgr->Roll(*e.inst) };
+			uint64 seed = 0;
+			if (DynamicItemsManager::GetReforgeOffer(*e.inst, it.offer_from, seed)) {
+				it.options = mgr->GetReforgeOptions(*e.inst, it.offer_from, seed);
+			}
+			if (const auto pool = mgr->GetClassPool(e.def->class_id)) {
+				it.pool = ReforgePool(*e.def, *pool, e.inst->GetUnscaledItem()->Slots);
+			}
+			for (const auto &l : it.lines) note(l.affix);
+			for (const auto &l : it.options) note(l.affix);
+			for (const auto &l : it.pool) note(l.affix);
+			items.push_back(std::move(it));
+		}
+
+		std::sort(affixes.begin(), affixes.end());
+		for (const auto affix : affixes) {
+			std::string name   = DynamicItemsManager::AffixName(affix);
+			const bool  is_pct = name.size() > 2 && name.ends_with(" %");
+			if (is_pct) {
+				name.resize(name.size() - 2);
+			}
+			c->Message(Chat::White, "%s", fmt::format("DYNDATA|raffix|{}|{}|{}", static_cast<int>(affix), DataField(name), is_pct ? 1 : 0).c_str());
+		}
+
+		for (const auto &it : items) {
+			const auto &e      = *it.e;
+			const auto  ench   = DynamicItemsManager::GetEnchant(*e.inst);
+			const auto  cost   = GetReforgeCost(*e.def, ench.count);
+			const auto  locked = ench.from != EQ::AFFIX_NONE ? CurrentAffix(ench) : EQ::AFFIX_NONE;
+
+			std::vector<std::string> lines, options, pool;
+			for (const auto &l : it.lines) {
+				lines.push_back(fmt::format("{}:{}:{}:{}:{}:{}", static_cast<int>(l.affix), l.value, l.guaranteed ? 1 : 0, l.reforged ? 1 : 0, l.low, l.high));
+			}
+			for (const auto &l : it.options) {
+				options.push_back(fmt::format("{}:{}:{}:{}", static_cast<int>(l.affix), l.value, l.low, l.high));
+			}
+			for (const auto &l : it.pool) {
+				pool.push_back(fmt::format("{}:{}:{}:{}", static_cast<int>(l.affix), l.weight, l.low, l.high));
+			}
+
+			const auto item = e.inst->GetItem();
+			c->Message(Chat::White, "%s", fmt::format(
+				"DYNDATA|ritem|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+				e.slot_id,
+				e.inst->GetID(),
+				item->Icon,
+				DataField(item->Name),
+				e.slot_id <= EQ::invslot::EQUIPMENT_END ? 1 : 0,
+				e.def->tier,
+				ench.count,
+				cost.platinum,
+				cost.currency,
+				static_cast<int>(locked),
+				Strings::Join(lines, ","),
+				static_cast<int>(it.offer_from),
+				Strings::Join(options, ","),
+				Strings::Join(pool, ",")
+			).c_str());
+		}
+
+		c->Message(Chat::White, "DYNDATA|reforge|end");
 	}
 
 	void ListItems(Client *c)
@@ -190,7 +332,8 @@ namespace {
 		);
 	}
 
-	void PayForReforge(Client *c, int16 slot_id, EQ::ItemInstance *inst, uint32 line_number)
+	// quiet (the add-on's window): on success, the window's data instead of the offer in chat
+	void PayForReforge(Client *c, int16 slot_id, EQ::ItemInstance *inst, uint32 line_number, bool quiet)
 	{
 		auto       mgr = DynamicItemsManager::Instance();
 		const auto def = mgr->GetItem(inst->GetUnscaledItem()->ID);
@@ -251,13 +394,18 @@ namespace {
 			inst->GetItem()->Name, slot_id, e.count
 		);
 
+		if (quiet) {
+			SendReforgeData(c);
+			return;
+		}
+
 		EQ::eDynamicAffixID from = EQ::AFFIX_NONE;
 		uint64              seed = 0;
 		DynamicItemsManager::GetReforgeOffer(*inst, from, seed);
 		ShowOffer(c, slot_id, *inst, from, seed);
 	}
 
-	void Choose(Client *c, int16 slot_id, EQ::ItemInstance *inst, uint32 choice)
+	void Choose(Client *c, int16 slot_id, EQ::ItemInstance *inst, uint32 choice, bool quiet)
 	{
 		auto                mgr  = DynamicItemsManager::Instance();
 		EQ::eDynamicAffixID from = EQ::AFFIX_NONE;
@@ -286,6 +434,10 @@ namespace {
 		}
 
 		SaveReforgedItem(c, slot_id, inst);
+		if (quiet) {
+			SendReforgeData(c);
+			return;
+		}
 		mgr->SendSummary(c, *inst);
 	}
 }
@@ -294,6 +446,11 @@ void command_reforge(Client *c, const Seperator *sep)
 {
 	if (sep->argnum == 0) {
 		ListItems(c);
+		return;
+	}
+
+	if (!strcasecmp(sep->arg[1], "data")) {
+		SendReforgeData(c);
 		return;
 	}
 
@@ -314,6 +471,9 @@ void command_reforge(Client *c, const Seperator *sep)
 		return;
 	}
 
+	// A trailing "quiet" (the add-on's window): the window's data after it, instead of the chat lines
+	const bool quiet = sep->argnum >= 3 && !strcasecmp(sep->arg[sep->argnum], "quiet");
+
 	// Looking is free anywhere; paying and choosing happen at the Artificer
 	if (!AtReforgeNPC(c)) {
 		c->Message(Chat::Red, "Target the Chronal Artificer in The Void, and stand close, to reforge.");
@@ -321,17 +481,17 @@ void command_reforge(Client *c, const Seperator *sep)
 	}
 
 	if (!strcasecmp(sep->arg[2], "keep")) {
-		Choose(c, slot_id, inst, 0);
+		Choose(c, slot_id, inst, 0, quiet);
 		return;
 	}
 
 	if (!strcasecmp(sep->arg[2], "take") && sep->IsNumber(3) && Strings::ToInt(sep->arg[3]) >= 1) {
-		Choose(c, slot_id, inst, static_cast<uint32>(Strings::ToInt(sep->arg[3])));
+		Choose(c, slot_id, inst, static_cast<uint32>(Strings::ToInt(sep->arg[3])), quiet);
 		return;
 	}
 
 	if (sep->IsNumber(2)) {
-		PayForReforge(c, slot_id, inst, static_cast<uint32>(std::max(Strings::ToInt(sep->arg[2]), 0)));
+		PayForReforge(c, slot_id, inst, static_cast<uint32>(std::max(Strings::ToInt(sep->arg[2]), 0)), quiet);
 		return;
 	}
 

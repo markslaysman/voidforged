@@ -986,6 +986,23 @@ namespace {
 			auto &haste = other["Haste %"].items;
 			haste = std::max<int32>(haste, item->Haste);
 		}
+		// An item's skill mod (e.g. "Skill Mod: Singing 6%"): they all add up (Mob::AddItemBonuses), with dynamic
+		// skill % rolls for that skill too. It goes on that skill's affix row when there is one, else on a row of
+		// its own.
+		if (item->SkillModValue != 0 && item->SkillModType <= EQ::skills::HIGHEST_SKILL) {
+			const int skill = static_cast<int>(item->SkillModType);
+			auto      affix = EQ::AFFIX_NONE;
+			for (int a = EQ::AFFIX_NONE + 1; a < EQ::AFFIX_MAX; ++a) {
+				if (DynamicItemsManager::AffixSkillId(static_cast<EQ::eDynamicAffixID>(a)) == skill) {
+					affix = static_cast<EQ::eDynamicAffixID>(a);
+					break;
+				}
+			}
+			auto &total = affix != EQ::AFFIX_NONE
+				? totals[affix].items
+				: other[fmt::format("{} Skill %", EQ::skills::GetSkillName(static_cast<EQ::skills::SkillType>(skill)))].items;
+			total += item->SkillModValue;
+		}
 	}
 
 	// Totals of everything the character's worn gear gives: dynamic item rolls, other items and every

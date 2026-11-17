@@ -414,6 +414,11 @@ void DynamicItemsManager::ApplyToInstance(ItemInstance &inst)
 	}
 }
 
+int DynamicItemsManager::AffixSkillId(eDynamicAffixID affix)
+{
+	return AffixSkill(affix);
+}
+
 bool DynamicItemsManager::ResolveDisplayId(uint32 display_id, uint32 &item_id, uint64 &seed, std::string &enchant) const
 {
 	const auto it = m_display_ids.find(display_id);

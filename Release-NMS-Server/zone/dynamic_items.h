@@ -85,6 +85,21 @@ std::vector<RolledAffix> RollReforgeOptions(
 	uint32 count
 );
 
+// Every random affix a reforge of this item could offer, with its weight and the range its value rolls in. A
+// reforge leaves out the item's other lines (RollReforgeOptions' `taken`) and offers REFORGE_OPTIONS of the rest,
+// picked by weight without repeats.
+struct ReforgeCandidate {
+	EQ::eDynamicAffixID affix  = EQ::AFFIX_NONE;
+	uint32              weight = 0;
+	int32               low    = 0;
+	int32               high   = 0;
+};
+std::vector<ReforgeCandidate> ReforgePool(
+	const DynamicItemDef &def,
+	const std::vector<DynamicAffixDef> &pool,
+	uint32 item_slots
+);
+
 // One rolled item compared against another (e.g. a spare against what's equipped)
 struct DynamicItemComparison {
 	std::vector<std::string> lines;    // every stat line of the compared item, with its difference
@@ -193,6 +208,8 @@ public:
 	// Alternate currency refunded when a dynamic item is sold back (Merchant:DynamicItemSellRefundPct)
 	static uint32 GetSellRefund(uint32 full_cost);
 
+	// The skill a skill % affix raises (EQ::skills::SkillType), or -1
+	static int AffixSkillId(EQ::eDynamicAffixID affix);
 	static EQ::eDynamicAffixID AffixFromCode(const std::string &code);
 	static const char *AffixCode(EQ::eDynamicAffixID affix);
 	static const char *AffixName(EQ::eDynamicAffixID affix);

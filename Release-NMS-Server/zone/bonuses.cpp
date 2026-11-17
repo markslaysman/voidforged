@@ -488,13 +488,10 @@ void Mob::AddItemBonuses(const EQ::ItemInstance* inst, StatBonuses* b, bool is_a
 
 	// Dynamic items show their biggest skill affix as the Skill Mod for display only; their skill
 	// affixes are all counted by DynamicItemsManager::ApplySkillBonuses
+	// Every item's and augment's Skill Mod adds up (stock EQEmu keeps only the best per skill), the same way
+	// dynamic skill % rolls and set bonuses do, and they all add together
 	if (!inst->HasDynamicStats() && item->SkillModValue != 0 && item->SkillModType <= EQ::skills::HIGHEST_SKILL) {
-		if (
-			(item->SkillModValue > 0 && b->skillmod[item->SkillModType] < item->SkillModValue) ||
-			(item->SkillModValue < 0 && b->skillmod[item->SkillModType] > item->SkillModValue)
-			) {
-			b->skillmod[item->SkillModType] = item->SkillModValue;
-		}
+		b->skillmod[item->SkillModType] += item->SkillModValue;
 	}
 
 	if (item->FactionMod1) {
