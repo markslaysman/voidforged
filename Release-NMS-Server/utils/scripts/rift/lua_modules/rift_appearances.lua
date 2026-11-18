@@ -1022,6 +1022,17 @@ M.bosses["eviltree"] = {
     { race = 695, gender = 2, texture = 24, helmtexture = 24, size = 8, bodytype = 1, name = "Aranu" },
 }
 
+M.zones["rivervale"] = {
+    { race = 15, gender = 0, texture = 0, helmtexture = 0, size = 3, bodytype = 1, name = "Mountain Brownie" },
+    { race = 36, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 21, name = "Rodent" },
+    { race = 42, gender = 2, texture = 1, helmtexture = 0, size = 6, bodytype = 21, name = "Slave Slayer" },
+    { race = 81, gender = 0, texture = 0, helmtexture = 0, size = 4, bodytype = 1, name = "Bothersome Charlatan" },
+    { race = 82, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 3, name = "Samhain" },
+    { race = 433, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 1, name = "Frostfell Goblin" },
+}
+M.bosses["rivervale"] = {
+}
+
 -- size_cap[short_name]: tallest model allowed in tight zones (see SIZE_CAP in the generator)
 M.size_cap["befallen"] = 7
 M.size_cap["cazicthule"] = 7

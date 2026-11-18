@@ -66,4 +66,5 @@ return {
     { zone_id = 759, short_name = "grelleth",    name = "Grelleth's Palace, the Chateau of Filth", x = 0, y = 24, z = 3, h = 0 },
     { zone_id = 757, short_name = "breedinggrounds", name = "The Breeding Grounds",                x = 69, y = 188, z = -23, h = 0 },
     { zone_id = 758, short_name = "eviltree",    name = "Evantil, the Vile Oak",               x = 1441, y = -205, z = 86, h = 0 },
+    { zone_id = 19 , short_name = "rivervale",   name = "Rivervale",                           x = 0, y = 0, z = 4, h = 0 },
 }

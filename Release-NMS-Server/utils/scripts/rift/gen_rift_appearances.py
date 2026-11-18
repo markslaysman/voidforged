@@ -20,7 +20,9 @@ ZONES = ['codecay', 'sebilis', 'chardok',
          'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach', 'devastation',
          'elddar', 'theater', 'thalassius', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade', 'lopingplains',
          'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
-         'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds', 'eviltree']
+         'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds', 'eviltree',
+         # added 2026-11-18
+         'rivervale']
 
 # The client's Resources/GlobalLoad.txt loads these zones' whole model files (<zone>_chr) in every
 # zone, so every creature that spawns in them renders anywhere
