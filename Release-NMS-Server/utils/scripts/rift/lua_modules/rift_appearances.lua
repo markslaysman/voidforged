@@ -1025,6 +1025,7 @@ M.bosses["eviltree"] = {
 -- size_cap[short_name]: tallest model allowed in tight zones (see SIZE_CAP in the generator)
 M.size_cap["befallen"] = 7
 M.size_cap["cazicthule"] = 7
+M.size_cap["soldungb"] = 7
 -- cap_skip_races[race]: never used in a capped zone (too tall at any size)
 M.cap_skip_races[244] = true
 -- zone_skip_races[short_name][race]: never used in that zone (see ZONE_SKIP_RACES in the generator)

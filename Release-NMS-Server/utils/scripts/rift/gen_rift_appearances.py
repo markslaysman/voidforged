@@ -69,6 +69,7 @@ CURATED_BOSSES = {
 SIZE_CAP = {
     'befallen': 7,
     'cazicthule': 7,
+    'soldungb': 7,
 }
 # Models that stand too tall for a capped zone at any size (Treant): left out of those zones' pools
 CAP_SKIP_RACES = [244]
