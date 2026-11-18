@@ -3172,6 +3172,16 @@ bool Mob::SpellFinished(uint16 spell_id, Mob *spell_target, CastingSlot slot, in
 		CastToNPC()->AI_Event_SpellCastFinished(true, static_cast<uint16>(slot));
 	}
 
+	// Rift Guardian "burns feed the boss": a boss flags the players it is fighting with burn_watch,
+	// and every discipline or activated AA they fire is logged here for its script to read and clear.
+	if (IsClient() && (slot == CastingSlot::Discipline || slot == CastingSlot::AltAbility) &&
+		EntityVariableExists("burn_watch")) {
+		std::string log = GetEntityVariable("burn_log");
+		if (std::count(log.begin(), log.end(), ',') < 32) {
+			SetEntityVariable("burn_log", log + std::to_string(spell_id) + ",");
+		}
+	}
+
 	ApplyHealthTransferDamage(this, target, spell_id);
 
 	//This needs to be here for bind sight to update correctly on client.

@@ -168,6 +168,15 @@ return {
         hate_wipe_every = 3,      -- the phase-shift mechanic wipes hate every Nth pulse
         affix_chance    = 50,     -- percent of Guardians that also roll a champion affix (no extra HP)
         affix_exclude   = { Splitter = true },  -- a split Guardian would end the rift on the copy's death
+        -- mechanic 4, burns feed the boss: each discipline or activated AA buff fired by a player it is
+        -- fighting gives it a damage stack; each stack fades on its own after stack_ms
+        burn            = {
+            scan_ms     = 2000,   -- how often the boss checks for new burns
+            range       = 200,    -- players on its hate list within this range feed it
+            stack_pct   = 8,      -- extra melee damage per stack, percent of its damage at the time
+            max_stacks  = 10,
+            stack_ms    = 30000,
+        },
         spells          = {
             enrage      = 3761,   -- Blind Rage: self, +65% haste, +250 ATK, -600 AC
             energy_wave = 3473,   -- Catastrophe: magic PBAoE, 850 dmg

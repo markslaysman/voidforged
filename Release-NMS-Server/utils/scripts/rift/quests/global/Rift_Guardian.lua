@@ -32,10 +32,60 @@ local ENRAGE_MS         = cfg.enrage_ms
 local PULSE_MS          = cfg.pulse_ms
 local HATE_WIPE_EVERY   = cfg.hate_wipe_every   -- mechanic 3 fires every Nth pulse
 
+local BURN = cfg.burn
+
 local SPELL = {
     ENRAGE      = cfg.spells.enrage,
     ENERGY_WAVE = cfg.spells.energy_wave,
 }
+
+-- Mechanic 4: a buff from a discipline or activated AA counts as a burn (not nukes or instant heals)
+local function is_burn(spell_id)
+    local spell = eq.get_spell(spell_id)
+    return spell and spell:GoodEffect() ~= 0 and spell:BuffDuration() > 0
+end
+
+-- Stacks are a list of expiry times; damage moves by the ratio between the old and new count, so it
+-- stays on top of whatever else changed it (tier scaling, the Enraged affix)
+local function set_burn_stacks(npc, expiries)
+    local old = tonumber(npc:GetEntityVariable("burn_stacks")) or 0
+    local new = #expiries
+    npc:SetEntityVariable("burn_expiry", table.concat(expiries, ","))
+    if new == old then return end
+    local ratio = (100 + new * BURN.stack_pct) / (100 + old * BURN.stack_pct)
+    npc:ModifyNPCStat("min_hit", tostring(math.floor(npc:GetMinDMG() * ratio)))
+    npc:ModifyNPCStat("max_hit", tostring(math.floor(npc:GetMaxDMG() * ratio)))
+    npc:SetEntityVariable("burn_stacks", tostring(new))
+end
+
+local function burn_scan(npc)
+    local now = os.time()
+    local expiries = {}
+    for t in string.gmatch(npc:GetEntityVariable("burn_expiry"), "%d+") do
+        if tonumber(t) > now then table.insert(expiries, tonumber(t)) end
+    end
+
+    local gained = 0
+    for ent in npc:GetHateListClients(BURN.range).entries do
+        local client = ent.ent
+        if client.valid then
+            -- the server logs this player's disciplines and AAs while burn_watch is set (spells.cpp)
+            client:SetEntityVariable("burn_watch", "1")
+            for id in string.gmatch(client:GetEntityVariable("burn_log"), "%d+") do
+                if is_burn(tonumber(id)) and #expiries < BURN.max_stacks then
+                    table.insert(expiries, now + math.floor(BURN.stack_ms / 1000))
+                    gained = gained + 1
+                end
+            end
+            client:SetEntityVariable("burn_log", "")
+        end
+    end
+
+    set_burn_stacks(npc, expiries)
+    if gained > 0 then
+        npc:Emote(string.format(" feeds on your fury and grows stronger! (%d)", #expiries))
+    end
+end
 
 function event_spawn(e)
     local npc = e.self
@@ -57,11 +107,15 @@ function event_spawn(e)
 
     rift.apply_tier_scaling(npc, rift.get_tier(), true)
 
-    -- 1 = PBAOE pulses, 2 = adds at 50%, 3 = hate-wipe phase shift
-    npc:SetEntityVariable("boss_mechanic", tostring(math.random(1, 3)))
+    -- 1 = PBAOE pulses, 2 = adds at 50%, 3 = hate-wipe phase shift, 4 = burns feed the boss
+    local mechanic = math.random(1, 4)
+    npc:SetEntityVariable("boss_mechanic", tostring(mechanic))
     npc:SetEntityVariable("pulse_count", "0")
 
     eq.set_timer("boss_pulse", PULSE_MS)
+    if mechanic == 4 then
+        eq.set_timer("burn_scan", BURN.scan_ms)
+    end
 
     -- Some Guardians also roll a champion affix on top of their mechanic (no extra HP, never Splitter)
     affixes.try_initialize(npc, { chance = cfg.affix_chance, hp_mult = 1, exclude = cfg.affix_exclude,
@@ -73,6 +127,10 @@ function event_combat(e)
     if e.joined and not e.self:EntityVariableExists("enrage_started") then
         e.self:SetEntityVariable("enrage_started", "1")
         eq.set_timer("enrage_timer", ENRAGE_MS)
+        if e.self:GetEntityVariable("boss_mechanic") == "4" then
+            rift.announce(13, string.format("%s hungers for your fury. Every burn you fire makes it stronger!",
+                e.self:GetCleanName()))
+        end
     end
 end
 
@@ -88,6 +146,9 @@ function event_timer(e)
         eq.stop_timer("enrage_timer")
         rift.announce(13, string.format("%s ENRAGES! Its power reaches critical levels!", npc:GetCleanName()))
         npc:SpellFinished(SPELL.ENRAGE, npc)
+
+    elseif e.timer == "burn_scan" then
+        burn_scan(npc)
 
     elseif e.timer == "boss_pulse" and npc:IsEngaged() then
         local mechanic = tonumber(npc:GetEntityVariable("boss_mechanic")) or 1
@@ -127,6 +188,12 @@ end
 
 function event_death(e)
     affixes.on_death(e.self)
+    for ent in e.self:GetHateListClients().entries do
+        if ent.ent.valid then
+            ent.ent:DeleteEntityVariable("burn_watch")
+            ent.ent:DeleteEntityVariable("burn_log")
+        end
+    end
 end
 
 function event_death_complete(e)
