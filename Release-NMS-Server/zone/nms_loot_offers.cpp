@@ -842,16 +842,37 @@ void NmsLootOfferRestoreOnZoneIn(Client *c)
 	);
 }
 
+static const char *LootActionName(NmsLootAction action)
+{
+	switch (action) {
+	case NmsLootAction::Keep:     return "keep";
+	case NmsLootAction::Sell:     return "sell";
+	case NmsLootAction::Tribute:  return "tribute";
+	case NmsLootAction::Bank:     return "bank";
+	case NmsLootAction::Vault:    return "vault";
+	case NmsLootAction::Destroy:  return "destroy";
+	case NmsLootAction::Pass:     return "pass";
+	default:                      return "unknown";
+	}
+}
+
 // Takes the offer off the list and carries out the action; an offer the action could not finish is saved again.
-// False when it was not carried out.
-static bool DecideOffer(Client *c, NmsLootOffer match, NmsLootAction action, const std::string &pass_to)
+// False when it was not carried out. Each finished decision goes in the zone log, so a player's report
+// ("it sold by itself") can be checked: source is the request that asked for it.
+static bool DecideOffer(Client *c, NmsLootOffer match, NmsLootAction action, const std::string &pass_to,
+	const char *source)
 {
 	if (!DeleteOffer(c->CharacterID(), match.id)) {
 		c->Message(Chat::White, "[NMS] That loot offer has expired.");
+		LogInfo("[NMS Loot] [{}] ({}) {} offer [{}] via [{}]: already gone (expired or decided)",
+			c->GetCleanName(), c->CharacterID(), LootActionName(action), match.id, source);
 		return false;
 	}
 
 	if (NmsLootOfferApply(c, match, action, pass_to)) {
+		LogInfo("[NMS Loot] [{}] ({}) {} [{}] item [{}] x{} offer [{}]{}{} via [{}]",
+			c->GetCleanName(), c->CharacterID(), LootActionName(action), match.name, match.item_id,
+			match.charges > 0 ? match.charges : 1, match.id, pass_to.empty() ? "" : " to ", pass_to, source);
 		return true;
 	}
 	if (match.expire_remaining <= 0) {
@@ -914,7 +935,7 @@ void NmsLootOfferHandleDecision(Client *c, const EQApplicationPacket *app)
 		return;
 	}
 
-	DecideOffer(c, match, action, pass_to);
+	DecideOffer(c, match, action, pass_to, "decision packet");
 }
 
 void NmsLootOfferHandlePersonalLootAction(Client *c, const EQApplicationPacket *app)
@@ -991,6 +1012,9 @@ void NmsLootOfferHandlePersonalLootAction(Client *c, const EQApplicationPacket *
 		NmsLootOffer offer;
 		if (!LoadOfferById(c->CharacterID(), in->pending_id, offer)) {
 			c->Message(Chat::White, "[NMS] That loot offer has expired.");
+			LogInfo("[NMS Loot] [{}] ({}) window {} offer [{}]: already gone (expired or decided)",
+				c->GetCleanName(), c->CharacterID(), in->action == kPersonalLootSell ? "Sell" : "Keep",
+				in->pending_id);
 			break;
 		}
 		NmsLootAction action = NmsLootAction::Keep;
@@ -998,11 +1022,13 @@ void NmsLootOfferHandlePersonalLootAction(Client *c, const EQApplicationPacket *
 			// The window labels an offer worth nothing "Destroy"
 			action = OfferSellCopper(offer) ? NmsLootAction::Sell : NmsLootAction::Destroy;
 		}
-		DecideOffer(c, offer, action, "");
+		DecideOffer(c, offer, action, "", in->action == kPersonalLootSell ? "window Sell" : "window Keep");
 		break;
 	}
 	case kPersonalLootLootAll:
 	case kPersonalLootSellAll: {
+		LogInfo("[NMS Loot] [{}] ({}) window {} pressed",
+			c->GetCleanName(), c->CharacterID(), in->action == kPersonalLootLootAll ? "Loot All" : "Sell All");
 		uint32 left = 0;
 		for (auto &offer : LoadOffers(c->CharacterID(), zone->GetZoneID(), 0, 0)) {
 			if (offer.passed) {
@@ -1014,7 +1040,8 @@ void NmsLootOfferHandlePersonalLootAction(Client *c, const EQApplicationPacket *
 				continue;
 			}
 			const bool keep = in->action == kPersonalLootLootAll;
-			if (!DecideOffer(c, offer, keep ? NmsLootAction::Keep : NmsLootAction::Sell, "") && keep) {
+			if (!DecideOffer(c, offer, keep ? NmsLootAction::Keep : NmsLootAction::Sell, "",
+					keep ? "window Loot All" : "window Sell All") && keep) {
 				break; // full bags: the rest would fail the same way
 			}
 		}
