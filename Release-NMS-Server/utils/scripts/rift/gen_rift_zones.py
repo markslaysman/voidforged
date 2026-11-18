@@ -31,10 +31,22 @@ DEFAULT_ZONES = ['codecay', 'sebilis', 'chardok',
                  'befallen', 'karnor', 'mistmoore', 'fearplane', 'cazicthule', 'charasis', 'permafrost',
                  'sleeper', 'hateplaneb', 'akheva', 'griegsend',
                  'dreadspire', 'soldungb', 'kael', 'oldkaesoraa', 'anguish', 'frostcrypt',
-                 'convorteum', 'kaesora', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate']
-# Left out of the pool: soldunga (Solusek's Eye has too many doors between its rooms for a timed run)
+                 'convorteum', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate',
+                 # test zones added 2026-11-18
+                 'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach', 'devastation',
+                 'elddar', 'theater', 'thalassius', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade', 'lopingplains',
+                 'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
+                 'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds', 'eviltree']
+# Left out of the pool: soldunga (Solusek's Eye has too many doors between its rooms for a timed run),
+# kaesora (dropped 2026-11-18: not fun)
 # Chapterhouse's safe point is a cramped corner; the arrival point from Shard's Landing opens into the zone
-DEFAULT_ENTRY = {'sleeper': (1, -40, 3), 'chapterhouse': (13, -13, 0)}
+# Spawn locations (rounded x, y of the version-0 spot) left out of a zone's rift copy
+SKIP_SPAWNS = {
+    'chardok': [(859, 195)],  # path grid 3 starts past the entrance zone line and walks across it
+}
+DEFAULT_ENTRY = {'sleeper': (1, -40, 3), 'chapterhouse': (13, -13, 0),
+                 # safe point 0,0: the arrival point from a neighbouring zone instead
+                 'drachnidhive': (0, -5, -12), 'breedinggrounds': (69, 188, -23)}
 # Heading on arrival (0 north, 128 east, 256 south, 384 west), facing into the zone and away from the zone
 # out. Picked from map walk tests out of the entry point, the zone lines nearby and the game's own arrival
 # headings from neighboring zones.
@@ -51,7 +63,7 @@ ap.add_argument('sql_out')
 ap.add_argument('lua_out')
 ap.add_argument('--zones', help='comma separated zone short names (default: this server\'s 15)')
 ap.add_argument('--entry', action='append', default=[], help='zone:x,y,z entry point override')
-ap.add_argument('--mysql', default=r'C:\Program Files\MariaDB 12.3\bin\mysql.exe')
+ap.add_argument('--mysql', default=os.environ.get('RIFT_MYSQL', r'C:\Program Files\MariaDB 12.3\bin\mysql.exe'))
 args = ap.parse_args()
 
 cfg = json.load(open(args.config))['server']['database']
@@ -137,8 +149,10 @@ for sn in ZONES:
                f"0, 0, 1, 0, -1, -1 FROM spawn2 WHERE zone = {q} AND version = 0 "
                f"GROUP BY ROUND(x), ROUND(y), ROUND(z) "
                # players zone in on the entry point: keep it clear of spawns on the same floor
-               f"HAVING POW(MIN(x) - ({z['x']}), 2) + POW(MIN(y) - ({z['y']}), 2) > {ENTRY_CLEAR_BY_ZONE.get(sn, ENTRY_CLEAR) ** 2} "
-               f"OR ABS(MIN(z) - ({z['z']})) > {ENTRY_CLEAR_Z};")
+               f"HAVING (POW(MIN(x) - ({z['x']}), 2) + POW(MIN(y) - ({z['y']}), 2) > {ENTRY_CLEAR_BY_ZONE.get(sn, ENTRY_CLEAR) ** 2} "
+               f"OR ABS(MIN(z) - ({z['z']})) > {ENTRY_CLEAR_Z})"
+               + ''.join(f" AND NOT (ROUND(MIN(x)) = {sx} AND ROUND(MIN(y)) = {sy})" for sx, sy in SKIP_SPAWNS.get(sn, []))
+               + ";")
     sql.append(f"INSERT INTO spawn2 (spawngroupID, zone, version, x, y, z, heading, respawntime, variance, pathgrid, "
                f"path_when_zone_idle, _condition, cond_value, animation, min_expansion, max_expansion) "
                f"VALUES ({CONTROLLER_GROUP}, {q}, {v}, {z['x']}, {z['y']}, {z['z']}, {z['h']}, 30, 0, 0, 0, 0, 1, 0, -1, -1);")

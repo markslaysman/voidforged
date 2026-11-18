@@ -9,13 +9,18 @@ from collections import Counter, defaultdict
 cfg = json.load(open(sys.argv[1]))['server']['database']
 out_path = sys.argv[2]
 env = dict(os.environ, MYSQL_PWD=cfg['password'])
-mysql = r'C:\Program Files\MariaDB 12.3\bin\mysql.exe'
+mysql = os.environ.get('RIFT_MYSQL', r'C:\Program Files\MariaDB 12.3\bin\mysql.exe')
 
 ZONES = ['codecay', 'sebilis', 'chardok',
          'befallen', 'karnor', 'mistmoore', 'fearplane', 'cazicthule', 'charasis', 'permafrost',
          'sleeper', 'hateplaneb', 'akheva', 'griegsend',
          'dreadspire', 'soldunga', 'soldungb', 'kael', 'oldkaesoraa', 'anguish', 'frostcrypt',
-         'convorteum', 'kaesora', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate']
+         'convorteum', 'kaesora', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate',
+         # test zones added 2026-11-18
+         'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach', 'devastation',
+         'elddar', 'theater', 'thalassius', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade', 'lopingplains',
+         'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
+         'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds', 'eviltree']
 
 # The client's Resources/GlobalLoad.txt loads these zones' whole model files (<zone>_chr) in every
 # zone, so every creature that spawns in them renders anywhere

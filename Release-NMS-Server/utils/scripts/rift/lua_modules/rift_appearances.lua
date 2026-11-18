@@ -473,6 +473,555 @@ M.global = {
     { race = 327, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 21, name = "Erratic Arachnid" },
 }
 
+M.zones["harbingers"] = {
+}
+
+M.zones["stillmoona"] = {
+}
+
+M.zones["stillmoonb"] = {
+    { race = 432, gender = 2, texture = 3, helmtexture = 47, size = 12, bodytype = 23, name = "Ascent Ice Priest" },
+    { race = 433, gender = 2, texture = 4, helmtexture = 47, size = 5, bodytype = 1, name = "Ascent Soft Step" },
+    { race = 434, gender = 2, texture = 0, helmtexture = 47, size = 8, bodytype = 23, name = "Kirin Student" },
+    { race = 439, gender = 2, texture = 0, helmtexture = 47, size = 10, bodytype = 21, name = "Cliffside Puma" },
+    { race = 440, gender = 2, texture = 0, helmtexture = 47, size = 6, bodytype = 22, name = "Crevice Weaver" },
+    { race = 442, gender = 2, texture = 1, helmtexture = 47, size = 11, bodytype = 23, name = "Basalt Guardian" },
+}
+
+M.zones["corathus"] = {
+    { race = 463, gender = 2, texture = 0, helmtexture = 0, size = 7, bodytype = 5, name = "Retch Spore Growth" },
+    { race = 468, gender = 2, texture = 4, helmtexture = 4, size = 12, bodytype = 21, name = "Silverfin Icefang" },
+}
+
+M.zones["westkorlach"] = {
+    { race = 415, gender = 2, texture = 1, helmtexture = 1, size = 7, bodytype = 21, name = "Blood Feaster" },
+    { race = 416, gender = 2, texture = 1, helmtexture = 1, size = 3, bodytype = 21, name = "Sonic Blood Thirster" },
+    { race = 436, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Stoneroot Basilisk" },
+    { race = 463, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 5, name = "Retch Spore Growth" },
+    { race = 468, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Stoneroot Rattler" },
+}
+
+M.zones["drachnidhive"] = {
+    { race = 467, gender = 2, texture = 2, helmtexture = 2, size = 7, bodytype = 23, name = "Skinwalker Assassin" },
+    { race = 471, gender = 0, texture = 0, helmtexture = 0, size = 6, bodytype = 3, name = "Decaying Cadaver" },
+}
+
+M.zones["eastkorlach"] = {
+    { race = 414, gender = 2, texture = 3, helmtexture = 2, size = 4, bodytype = 3, name = "Splorgath" },
+    { race = 436, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 21, name = "Creep Basilisk" },
+    { race = 440, gender = 2, texture = 2, helmtexture = 2, size = 4, bodytype = 22, name = "Blood Spider" },
+    { race = 459, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 23, name = "Starving Corathus" },
+    { race = 463, gender = 2, texture = 2, helmtexture = 0, size = 8, bodytype = 5, name = "Darkhollow Shrieker" },
+    { race = 465, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 23, name = "Witheran Gnasher" },
+    { race = 468, gender = 2, texture = 1, helmtexture = 0, size = 12, bodytype = 21, name = "Snapjaw Moccasin" },
+    { race = 471, gender = 0, texture = 0, helmtexture = 0, size = 6, bodytype = 3, name = "Rotting Husk" },
+}
+
+M.zones["devastation"] = {
+    { race = 297, gender = 2, texture = 0, helmtexture = 0, size = 11, bodytype = 3, name = "Dark Initiate" },
+    { race = 433, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 1, name = "Goblin" },
+    { race = 440, gender = 2, texture = 0, helmtexture = 0, size = 11, bodytype = 22, name = "Arachnid" },
+    { race = 455, gender = 2, texture = 4, helmtexture = 4, size = 10, bodytype = 1, name = "Champion" },
+    { race = 461, gender = 0, texture = 0, helmtexture = 0, size = 9, bodytype = 23, name = "Shadow Crawler" },
+    { race = 469, gender = 2, texture = 1, helmtexture = 1, size = 9, bodytype = 23, name = "Eyegazer" },
+    { race = 471, gender = 0, texture = 0, helmtexture = 0, size = 9, bodytype = 3, name = "Undead Footsoldier" },
+}
+
+M.zones["elddar"] = {
+    { race = 42, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Feral Canine" },
+    { race = 374, gender = 2, texture = 1, helmtexture = 1, size = 10, bodytype = 24, name = "Summoned Revitalizer" },
+    { race = 439, gender = 2, texture = 4, helmtexture = 4, size = 12, bodytype = 21, name = "Woodland Tiger" },
+    { race = 468, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Verdant Anaconda" },
+    { race = 473, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 1, name = "Sylph Forestkin" },
+    { race = 493, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Enraptured Pegasus" },
+    { race = 494, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 25, name = "Shambling Naturespirit" },
+}
+
+M.zones["theater"] = {
+    { race = 60, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 3, name = "Rawbone" },
+    { race = 416, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 21, name = "Screeching Bat" },
+    { race = 431, gender = 2, texture = 1, helmtexture = 0, size = 10, bodytype = 24, name = "Crimson Dervish" },
+    { race = 488, gender = 1, texture = 0, helmtexture = 0, size = 6, bodytype = 3, name = "Screaming Banshee" },
+    { race = 496, gender = 2, texture = 1, helmtexture = 1, size = 12, bodytype = 25, name = "Wretched Willow" },
+    { race = 519, gender = 2, texture = 1, helmtexture = 1, size = 7, bodytype = 21, name = "Nightmare" },
+}
+
+M.zones["thalassius"] = {
+    { race = 165, gender = 2, texture = 1, helmtexture = 0, size = 3, bodytype = 23, name = "Sea Dredger" },
+    { race = 271, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 1, name = "Sea Mephit Defender" },
+    { race = 431, gender = 2, texture = 1, helmtexture = 0, size = 10, bodytype = 24, name = "Sea Dervish" },
+}
+
+M.zones["bloodmoon"] = {
+    { race = 576, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 3, name = "Spirit Warder" },
+    { race = 580, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 21, name = "Wild Worg" },
+    { race = 587, gender = 0, texture = 0, helmtexture = 0, size = 7, bodytype = 3, name = "Shadow Priest" },
+}
+
+M.zones["dragonscale"] = {
+    { race = 42, gender = 2, texture = 3, helmtexture = 0, size = 6, bodytype = 21, name = "Red Wolf" },
+    { race = 82, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 3, name = "Blighted Scarecrow" },
+    { race = 279, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 21, name = "Cursed Crow" },
+    { race = 374, gender = 2, texture = 3, helmtexture = 0, size = 12, bodytype = 24, name = "Earthen Protector" },
+    { race = 439, gender = 2, texture = 3, helmtexture = 0, size = 12, bodytype = 21, name = "Dragonscale Shadowcat" },
+    { race = 440, gender = 2, texture = 3, helmtexture = 0, size = 6, bodytype = 22, name = "Spiderwork Scavenger" },
+    { race = 468, gender = 2, texture = 2, helmtexture = 0, size = 12, bodytype = 21, name = "Dragonscale Viper" },
+    { race = 473, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 1, name = "Wind Nymph" },
+    { race = 494, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 25, name = "Thorned Shambler" },
+    { race = 519, gender = 2, texture = 1, helmtexture = 1, size = 10, bodytype = 21, name = "Dragonscale Nightmare" },
+    { race = 549, gender = 2, texture = 3, helmtexture = 0, size = 12, bodytype = 23, name = "Icicle Slime" },
+    { race = 559, gender = 2, texture = 2, helmtexture = 0, size = 4, bodytype = 22, name = "Doombug Scavenger" },
+    { race = 574, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Minotaur Miner" },
+}
+
+M.zones["mechanotus"] = {
+    { race = 472, gender = 2, texture = 0, helmtexture = 1, size = 6, bodytype = 1, name = "Hungry Roboboar" },
+    { race = 547, gender = 2, texture = 2, helmtexture = 2, size = 12, bodytype = 23, name = "Weed Eater" },
+    { race = 570, gender = 2, texture = 1, helmtexture = 1, size = 12, bodytype = 5, name = "Enhanced Steamsuit" },
+    { race = 574, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 1, name = "Minotaur Trooper" },
+    { race = 577, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 5, name = "Steamwork Mender" },
+}
+
+M.zones["hillsofshade"] = {
+    { race = 60, gender = 2, texture = 4, helmtexture = 0, size = 7, bodytype = 3, name = "Frenzied Ancestor" },
+    { race = 69, gender = 2, texture = 2, helmtexture = 0, size = 8, bodytype = 7, name = "Viridian Ghost" },
+    { race = 82, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 3, name = "Feral Frightener" },
+    { race = 212, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 24, name = "Spirit Of Flame" },
+    { race = 279, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Blood Crow" },
+    { race = 471, gender = 0, texture = 0, helmtexture = 0, size = 7, bodytype = 3, name = "Risen Ancestor" },
+    { race = 496, gender = 2, texture = 1, helmtexture = 1, size = 12, bodytype = 25, name = "Tortured Treant" },
+    { race = 518, gender = 2, texture = 5, helmtexture = 5, size = 4, bodytype = 21, name = "Steed" },
+    { race = 519, gender = 2, texture = 1, helmtexture = 1, size = 7, bodytype = 21, name = "Enchanted Unicorn" },
+    { race = 549, gender = 2, texture = 2, helmtexture = 0, size = 12, bodytype = 23, name = "Phoboplasm" },
+    { race = 576, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 3, name = "Slithering Shade" },
+    { race = 579, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Wereorc Gravedigger" },
+    { race = 587, gender = 0, texture = 0, helmtexture = 3, size = 6, bodytype = 3, name = "Kirathas Villager" },
+}
+
+M.zones["lopingplains"] = {
+    { race = 60, gender = 2, texture = 1, helmtexture = 0, size = 6, bodytype = 3, name = "Skeleton Warrior" },
+    { race = 259, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Restless Alligator" },
+    { race = 305, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Loping Plains Grizzly" },
+    { race = 316, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Small Pond Hopper" },
+    { race = 419, gender = 2, texture = 1, helmtexture = 0, size = 3, bodytype = 34, name = "Bottomfeeding Imp" },
+    { race = 433, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 1, name = "Drangol Worker" },
+    { race = 471, gender = 0, texture = 0, helmtexture = 0, size = 9, bodytype = 3, name = "Loping Plains Zombie" },
+    { race = 496, gender = 2, texture = 2, helmtexture = 2, size = 12, bodytype = 25, name = "Cursed Treant" },
+    { race = 519, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 21, name = "Unruly Nightmare" },
+    { race = 574, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 1, name = "Minotaur Miner" },
+    { race = 579, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 1, name = "Bloodmoon Acolyte" },
+    { race = 580, gender = 2, texture = 0, helmtexture = 0, size = 7, bodytype = 21, name = "Rabid Worg" },
+    { race = 587, gender = 0, texture = 0, helmtexture = 0, size = 7, bodytype = 3, name = "Mistwynd Citizen" },
+}
+
+M.zones["bertoxtemple"] = {
+    { race = 608, gender = 2, texture = 7, helmtexture = 7, size = 12, bodytype = 5, name = "Plague Golem" },
+    { race = 612, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 22, name = "Tsetsian Creeper" },
+}
+
+M.zones["fungalforest"] = {
+    { race = 37, gender = 2, texture = 1, helmtexture = 2, size = 12, bodytype = 21, name = "Moss Snake" },
+    { race = 207, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 22, name = "Rhino Beetle" },
+    { race = 440, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 22, name = "Recluse" },
+    { race = 468, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Large Coral Snake" },
+    { race = 559, gender = 2, texture = 1, helmtexture = 1, size = 4, bodytype = 22, name = "Emerald Beetle" },
+    { race = 607, gender = 2, texture = 5, helmtexture = 5, size = 5, bodytype = 23, name = "Mephit Ganger" },
+    { race = 643, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Cliknar Austra" },
+    { race = 644, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 22, name = "Cliknar Scabri" },
+}
+
+M.zones["shiningcity"] = {
+    { race = 457, gender = 2, texture = 6, helmtexture = 6, size = 4, bodytype = 5, name = "Cleaner" },
+    { race = 472, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 1, name = "Roboboar" },
+    { race = 615, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 24, name = "Crystalline Trichordont" },
+    { race = 645, gender = 0, texture = 2, helmtexture = 2, size = 4, bodytype = 1, name = "Priest" },
+    { race = 647, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 24, name = "Worker" },
+    { race = 649, gender = 2, texture = 1, helmtexture = 1, size = 12, bodytype = 1, name = "Gygin Worker" },
+}
+
+M.zones["lichencreep"] = {
+    { race = 42, gender = 2, texture = 3, helmtexture = 1, size = 6, bodytype = 21, name = "Slave Slayer" },
+    { race = 643, gender = 2, texture = 2, helmtexture = 2, size = 6, bodytype = 1, name = "Cliknar Gatherer" },
+}
+
+M.zones["underquarry"] = {
+    { race = 644, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 22, name = "Cliknar Skirmish Drone" },
+}
+
+M.zones["morellcastle"] = {
+    { race = 80, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 5, name = "Idle Hand" },
+    { race = 113, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 23, name = "Dream Drake" },
+    { race = 323, gender = 2, texture = 3, helmtexture = 3, size = 12, bodytype = 1, name = "Shelled Defender" },
+    { race = 338, gender = 0, texture = 0, helmtexture = 0, size = 3, bodytype = 1, name = "Scallywag Marauder" },
+    { race = 340, gender = 0, texture = 0, helmtexture = 0, size = 9, bodytype = 1, name = "Blacksail Mate" },
+    { race = 342, gender = 1, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Scallywag Diabolist" },
+    { race = 373, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 24, name = "Night Terror" },
+    { race = 433, gender = 2, texture = 3, helmtexture = 3, size = 8, bodytype = 1, name = "Broodlands Worshipper" },
+    { race = 465, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 23, name = "Serpent" },
+    { race = 467, gender = 2, texture = 2, helmtexture = 2, size = 7, bodytype = 23, name = "Shellscale Diver" },
+    { race = 496, gender = 2, texture = 2, helmtexture = 2, size = 10, bodytype = 25, name = "Tangled Hedgewalker" },
+    { race = 519, gender = 2, texture = 0, helmtexture = 0, size = 7, bodytype = 21, name = "Enchanted Mare" },
+    { race = 521, gender = 2, texture = 3, helmtexture = 3, size = 9, bodytype = 1, name = "Hoofed Guardian" },
+    { race = 600, gender = 0, texture = 0, helmtexture = 0, size = 6, bodytype = 23, name = "Daydream" },
+    { race = 666, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 5, name = "Gingerbread Man" },
+    { race = 667, gender = 0, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Devoted Guard" },
+    { race = 668, gender = 2, texture = 5, helmtexture = 5, size = 4, bodytype = 21, name = "Spotted Hare" },
+}
+
+M.zones["beastdomain"] = {
+    { race = 433, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 1, name = "Broodlands Worshipper" },
+    { race = 439, gender = 2, texture = 10, helmtexture = 10, size = 10, bodytype = 21, name = "Aggressive Prowler" },
+    { race = 468, gender = 2, texture = 6, helmtexture = 6, size = 12, bodytype = 21, name = "Giant Binaesa" },
+    { race = 482, gender = 2, texture = 4, helmtexture = 4, size = 6, bodytype = 21, name = "Naeya Scavenger" },
+    { race = 492, gender = 2, texture = 3, helmtexture = 3, size = 6, bodytype = 21, name = "Warhorse" },
+    { race = 494, gender = 2, texture = 2, helmtexture = 2, size = 6, bodytype = 25, name = "Okiina Vinethrasher" },
+    { race = 496, gender = 2, texture = 3, helmtexture = 3, size = 12, bodytype = 25, name = "Izon Rootgrabber" },
+    { race = 541, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Deadly Bristlepoint Weed" },
+    { race = 560, gender = 2, texture = 2, helmtexture = 2, size = 9, bodytype = 21, name = "Filthy Ape" },
+    { race = 584, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 21, name = "Jaguar" },
+    { race = 654, gender = 2, texture = 1, helmtexture = 1, size = 4, bodytype = 21, name = "Spider" },
+    { race = 686, gender = 2, texture = 4, helmtexture = 4, size = 6, bodytype = 21, name = "Selyrah Scavenger" },
+    { race = 687, gender = 2, texture = 2, helmtexture = 2, size = 6, bodytype = 21, name = "Goral Hunter" },
+    { race = 701, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 21, name = "Grendlaen Pouncer" },
+}
+
+M.zones["sarithcity"] = {
+    { race = 440, gender = 2, texture = 6, helmtexture = 6, size = 8, bodytype = 22, name = "Hungry Predator" },
+    { race = 549, gender = 2, texture = 3, helmtexture = 3, size = 8, bodytype = 23, name = "Hungry Predator" },
+    { race = 673, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Goral Mount" },
+    { race = 676, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 21, name = "Braxi Mount" },
+    { race = 686, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "War Beast" },
+    { race = 687, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "War Beast" },
+    { race = 688, gender = 2, texture = 6, helmtexture = 6, size = 6, bodytype = 21, name = "Bedraggled Braxi" },
+    { race = 698, gender = 2, texture = 1, helmtexture = 1, size = 7, bodytype = 1, name = "Acolyte" },
+    { race = 701, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Hungry Predator" },
+}
+
+M.zones["resplendent"] = {
+    { race = 31, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 5, name = "Blob Of Filth" },
+    { race = 134, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 22, name = "Mosquito" },
+    { race = 415, gender = 2, texture = 5, helmtexture = 5, size = 9, bodytype = 21, name = "Rat" },
+    { race = 468, gender = 2, texture = 2, helmtexture = 2, size = 12, bodytype = 21, name = "Grove Serpent" },
+    { race = 471, gender = 0, texture = 0, helmtexture = 0, size = 9, bodytype = 3, name = "Rotting Corpse" },
+    { race = 616, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 5, name = "Soiled Essence" },
+    { race = 668, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 21, name = "Grove Hopper" },
+    { race = 686, gender = 2, texture = 5, helmtexture = 5, size = 5, bodytype = 21, name = "Grove Selyrah" },
+    { race = 688, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 21, name = "Grove Braxi" },
+}
+
+M.zones["cityofbronze"] = {
+    { race = 162, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 25, name = "Strangleweed" },
+    { race = 669, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 1, name = "Blind Dreamer" },
+    { race = 674, gender = 2, texture = 4, helmtexture = 0, size = 6, bodytype = 21, name = "Domesticated Selyrah" },
+    { race = 686, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Wild Selyrah" },
+    { race = 688, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Wild Braxi" },
+    { race = 701, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Feral Grendlaen" },
+}
+
+M.zones["xorbb"] = {
+    { race = 31, gender = 2, texture = 0, helmtexture = 0, size = 7, bodytype = 5, name = "Fetid Mass" },
+    { race = 60, gender = 2, texture = 2, helmtexture = 2, size = 7, bodytype = 3, name = "Condemned Skeleton" },
+    { race = 259, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Sickwater Crocodile" },
+    { race = 292, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 1, name = "Geosplint Mephit" },
+    { race = 293, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 1, name = "Fleshburn Mephit" },
+    { race = 294, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 1, name = "Nullmind Mephit" },
+    { race = 374, gender = 2, texture = 2, helmtexture = 2, size = 12, bodytype = 24, name = "Crystalfear Golem" },
+    { race = 415, gender = 2, texture = 3, helmtexture = 3, size = 9, bodytype = 21, name = "Sewer Rat" },
+    { race = 431, gender = 2, texture = 1, helmtexture = 1, size = 10, bodytype = 24, name = "Cloudburst Cyclone" },
+    { race = 440, gender = 2, texture = 2, helmtexture = 2, size = 3, bodytype = 22, name = "Hatchling" },
+    { race = 456, gender = 2, texture = 13, helmtexture = 13, size = 5, bodytype = 25, name = "Moldgrown Sporali" },
+    { race = 468, gender = 2, texture = 2, helmtexture = 2, size = 12, bodytype = 21, name = "Forest Snake" },
+    { race = 478, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 24, name = "Streamswell Elemental" },
+    { race = 574, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 1, name = "Watchman Minotaur" },
+    { race = 602, gender = 2, texture = 3, helmtexture = 3, size = 6, bodytype = 1, name = "Burynai Explorer" },
+    { race = 608, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 5, name = "Creekbottom Muddite" },
+    { race = 615, gender = 2, texture = 2, helmtexture = 2, size = 7, bodytype = 24, name = "Shardcraft Hydra" },
+}
+
+M.zones["crystalshard"] = {
+    { race = 38, gender = 2, texture = 5, helmtexture = 0, size = 5, bodytype = 22, name = "Crystal Crawler" },
+    { race = 165, gender = 2, texture = 1, helmtexture = 0, size = 3, bodytype = 23, name = "Velium Crawler" },
+    { race = 178, gender = 2, texture = 3, helmtexture = 0, size = 8, bodytype = 24, name = "Geonid" },
+    { race = 350, gender = 2, texture = 0, helmtexture = 0, size = 5, bodytype = 3, name = "Enslaved Turmoil Toad" },
+    { race = 578, gender = 2, texture = 1, helmtexture = 1, size = 6, bodytype = 23, name = "Stalag Terror" },
+}
+
+M.zones["kaelshard"] = {
+    { race = 42, gender = 2, texture = 2, helmtexture = 0, size = 6, bodytype = 21, name = "Domesticated Direwolf" },
+    { race = 60, gender = 2, texture = 0, helmtexture = 0, size = 7, bodytype = 3, name = "Skeleton" },
+    { race = 473, gender = 2, texture = 1, helmtexture = 1, size = 3, bodytype = 1, name = "Drunken Faerie" },
+    { race = 482, gender = 2, texture = 1, helmtexture = 0, size = 12, bodytype = 21, name = "Twisted Prowler" },
+    { race = 561, gender = 2, texture = 2, helmtexture = 0, size = 7, bodytype = 1, name = "Extinct Kedge" },
+    { race = 576, gender = 2, texture = 0, helmtexture = 0, size = 3, bodytype = 3, name = "Figment" },
+    { race = 607, gender = 2, texture = 3, helmtexture = 0, size = 7, bodytype = 23, name = "Daemonic Lorespawn" },
+    { race = 613, gender = 2, texture = 4, helmtexture = 0, size = 9, bodytype = 26, name = "Cruel Wurmling" },
+    { race = 645, gender = 0, texture = 1, helmtexture = 0, size = 11, bodytype = 1, name = "Umbral Coldain" },
+    { race = 700, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Giant Soul Eater" },
+}
+
+M.zones["grelleth"] = {
+    { race = 27, gender = 2, texture = 1, helmtexture = 0, size = 5, bodytype = 1, name = "Expedition Prisoner" },
+    { race = 273, gender = 2, texture = 7, helmtexture = 7, size = 10, bodytype = 1, name = "Junk Golem" },
+    { race = 315, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Pollution Monster" },
+    { race = 549, gender = 2, texture = 2, helmtexture = 2, size = 12, bodytype = 23, name = "Living Filth Creature" },
+    { race = 608, gender = 2, texture = 7, helmtexture = 7, size = 12, bodytype = 5, name = "Pollution Golem" },
+    { race = 668, gender = 2, texture = 7, helmtexture = 7, size = 4, bodytype = 21, name = "Polluted Bunny" },
+    { race = 686, gender = 2, texture = 2, helmtexture = 2, size = 6, bodytype = 21, name = "Guard Selyrah" },
+    { race = 687, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Guard Goral" },
+    { race = 688, gender = 2, texture = 4, helmtexture = 4, size = 6, bodytype = 21, name = "Guard Braxi" },
+}
+
+M.zones["breedinggrounds"] = {
+    { race = 435, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 26, name = "Magma Guardian" },
+    { race = 440, gender = 2, texture = 8, helmtexture = 0, size = 12, bodytype = 22, name = "Phase Spider" },
+}
+
+M.zones["eviltree"] = {
+    { race = 30, gender = 2, texture = 2, helmtexture = 2, size = 3, bodytype = 23, name = "Evil Eye" },
+    { race = 203, gender = 2, texture = 3, helmtexture = 3, size = 3, bodytype = 1, name = "Venomous Ant Larva" },
+    { race = 279, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Fear Raven" },
+    { race = 316, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Tree Frog" },
+    { race = 468, gender = 2, texture = 6, helmtexture = 6, size = 12, bodytype = 21, name = "Tree Binaesa" },
+    { race = 560, gender = 2, texture = 2, helmtexture = 2, size = 4, bodytype = 21, name = "Fruit Hoarding Ape" },
+    { race = 573, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 25, name = "Fear Blossom" },
+    { race = 644, gender = 2, texture = 3, helmtexture = 3, size = 3, bodytype = 22, name = "Ant" },
+    { race = 687, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Ravenous Goral" },
+    { race = 715, gender = 2, texture = 3, helmtexture = 3, size = 6, bodytype = 1, name = "Fear Howler" },
+    { race = 717, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 25, name = "Vine Maw" },
+}
+
+M.bosses["harbingers"] = {
+    { race = 413, gender = 2, texture = 2, helmtexture = 143, size = 12, bodytype = 1, name = "Windrush" },
+    { race = 418, gender = 2, texture = 0, helmtexture = 143, size = 9, bodytype = 24, name = "Karg the Fiend" },
+    { race = 419, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 34, name = "Builder Gorb" },
+}
+
+M.bosses["stillmoona"] = {
+    { race = 434, gender = 2, texture = 0, helmtexture = 47, size = 9, bodytype = 23, name = "The Keeper of Wisdom" },
+    { race = 433, gender = 2, texture = 3, helmtexture = 47, size = 8, bodytype = 1, name = "Goblin Bath Attendant" },
+    { race = 442, gender = 2, texture = 1, helmtexture = 47, size = 11, bodytype = 23, name = "Guard Musashi" },
+    { race = 439, gender = 2, texture = 0, helmtexture = 47, size = 10, bodytype = 21, name = "A Silent Hunter" },
+    { race = 432, gender = 2, texture = 3, helmtexture = 47, size = 12, bodytype = 23, name = "Hong Lei" },
+}
+
+M.bosses["stillmoonb"] = {
+    { race = 437, gender = 2, texture = 1, helmtexture = 47, size = 20, bodytype = 26, name = "Rikkukin the Defender" },
+}
+
+M.bosses["corathus"] = {
+    { race = 457, gender = 2, texture = 6, helmtexture = 6, size = 8, bodytype = 5, name = "Transport Unit" },
+    { race = 456, gender = 2, texture = 4, helmtexture = 4, size = 8, bodytype = 25, name = "Balinus" },
+    { race = 459, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 23, name = "Squirmsnare" },
+    { race = 467, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 23, name = "A Shuffling Mindspore Thrall" },
+    { race = 440, gender = 2, texture = 3, helmtexture = 3, size = 8, bodytype = 22, name = "Octo-Bot" },
+    { race = 415, gender = 2, texture = 2, helmtexture = 2, size = 8, bodytype = 21, name = "Defecto-Scraper" },
+}
+
+M.bosses["westkorlach"] = {
+    { race = 454, gender = 2, texture = 4, helmtexture = 4, size = 9, bodytype = 23, name = "The Shadow Guardian" },
+    { race = 465, gender = 2, texture = 0, helmtexture = 0, size = 15, bodytype = 23, name = "Krage the Lake Champion" },
+    { race = 461, gender = 0, texture = 2, helmtexture = 2, size = 8, bodytype = 23, name = "Reknid The Tower Watcher" },
+    { race = 458, gender = 2, texture = 9, helmtexture = 9, size = 10, bodytype = 1, name = "General Greglon" },
+    { race = 467, gender = 2, texture = 2, helmtexture = 2, size = 8, bodytype = 23, name = "The Drained Shiliskin Captain" },
+    { race = 457, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 5, name = "Widdlethorpe Gemfinder" },
+}
+
+M.bosses["drachnidhive"] = {
+    { race = 461, gender = 0, texture = 0, helmtexture = 0, size = 8, bodytype = 23, name = "A Hive Corpsemaster" },
+    { race = 458, gender = 2, texture = 9, helmtexture = 9, size = 8, bodytype = 1, name = "A Defiant Cheiftain" },
+}
+
+M.bosses["eastkorlach"] = {
+    { race = 467, gender = 2, texture = 3, helmtexture = 3, size = 12, bodytype = 23, name = "General Veronhar" },
+    { race = 456, gender = 2, texture = 2, helmtexture = 8, size = 13, bodytype = 25, name = "Freemind Cipher" },
+    { race = 454, gender = 2, texture = 1, helmtexture = 1, size = 9, bodytype = 23, name = "Silver Claw" },
+    { race = 457, gender = 2, texture = 1, helmtexture = 0, size = 8, bodytype = 5, name = "Scout Bristlethorp" },
+    { race = 458, gender = 2, texture = 9, helmtexture = 9, size = 8, bodytype = 1, name = "A Deep Orc Fire Tender" },
+}
+
+M.bosses["devastation"] = {
+    { race = 409, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 23, name = "Titanothon" },
+    { race = 431, gender = 2, texture = 2, helmtexture = 2, size = 20, bodytype = 24, name = "Ragewind" },
+    { race = 486, gender = 2, texture = 2, helmtexture = 2, size = 20, bodytype = 23, name = "Oathmir the Outcast" },
+    { race = 467, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 23, name = "Vooersalor the Crafty" },
+    { race = 458, gender = 2, texture = 2, helmtexture = 2, size = 11, bodytype = 1, name = "Chief Armbreaker" },
+}
+
+M.bosses["elddar"] = {
+    { race = 490, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 4, name = "Vertekin the Soothsayer" },
+    { race = 458, gender = 2, texture = 5, helmtexture = 5, size = 9, bodytype = 1, name = "Lugnah the Arcane" },
+    { race = 305, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Spirit of the Claw" },
+    { race = 519, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Tunarshen the Free" },
+    { race = 496, gender = 2, texture = 1, helmtexture = 1, size = 20, bodytype = 25, name = "Zorbig the Scorned" },
+    { race = 489, gender = 0, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Shalowen the Pure" },
+}
+
+M.bosses["theater"] = {
+    { race = 473, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Eodue the Pure" },
+    { race = 494, gender = 2, texture = 1, helmtexture = 1, size = 20, bodytype = 25, name = "Gnarlibramble" },
+    { race = 497, gender = 1, texture = 1, helmtexture = 1, size = 12, bodytype = 12, name = "Vasella Fireblood" },
+    { race = 487, gender = 1, texture = 1, helmtexture = 1, size = 10, bodytype = 3, name = "Mad Mary-Anne" },
+    { race = 464, gender = 2, texture = 0, helmtexture = 2, size = 20, bodytype = 1, name = "Valik the Cruel" },
+    { race = 518, gender = 2, texture = 2, helmtexture = 2, size = 8, bodytype = 21, name = "The Skeletal Steed" },
+}
+
+M.bosses["thalassius"] = {
+    { race = 302, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Rockcrusher" },
+    { race = 261, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Muckdiver" },
+    { race = 561, gender = 2, texture = 2, helmtexture = 2, size = 10, bodytype = 1, name = "Phyrael Mollotus" },
+    { race = 374, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 24, name = "Wavecrasher" },
+}
+
+M.bosses["bloodmoon"] = {
+    { race = 458, gender = 2, texture = 5, helmtexture = 5, size = 8, bodytype = 1, name = "Warden Jaklor" },
+    { race = 440, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 22, name = "Raknos the Fang" },
+}
+
+M.bosses["dragonscale"] = {
+    { race = 572, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 5, name = "The Mechamatic Guardian" },
+    { race = 533, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "The Golden Maiden" },
+    { race = 432, gender = 2, texture = 3, helmtexture = 0, size = 20, bodytype = 23, name = "Manaclaw" },
+    { race = 518, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Benson" },
+    { race = 568, gender = 1, texture = 3, helmtexture = 3, size = 8, bodytype = 1, name = "Queen Veneneu" },
+    { race = 457, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 5, name = "Fiddle D" },
+}
+
+M.bosses["mechanotus"] = {
+    { race = 441, gender = 2, texture = 3, helmtexture = 3, size = 20, bodytype = 22, name = "Octa the Collector" },
+    { race = 457, gender = 2, texture = 4, helmtexture = 4, size = 8, bodytype = 5, name = "The Gearmarshal" },
+    { race = 568, gender = 0, texture = 2, helmtexture = 2, size = 8, bodytype = 1, name = "Eldervine the Twisted" },
+}
+
+M.bosses["hillsofshade"] = {
+    { race = 456, gender = 2, texture = 12, helmtexture = 0, size = 11, bodytype = 25, name = "The Rot" },
+    { race = 489, gender = 1, texture = 0, helmtexture = 2, size = 8, bodytype = 1, name = "Elder Scout Tuluria" },
+    { race = 494, gender = 2, texture = 1, helmtexture = 0, size = 8, bodytype = 25, name = "Molding Mulch" },
+    { race = 558, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 1, name = "Arak Bladesoar" },
+}
+
+M.bosses["lopingplains"] = {
+    { race = 533, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "The Golden Maiden" },
+    { race = 576, gender = 2, texture = 0, helmtexture = 0, size = 15, bodytype = 3, name = "Wirlem" },
+    { race = 458, gender = 2, texture = 4, helmtexture = 0, size = 8, bodytype = 1, name = "High Shaman Nivag" },
+    { race = 473, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Oracle of the Three Oaks" },
+    { race = 454, gender = 2, texture = 2, helmtexture = 0, size = 8, bodytype = 23, name = "Lieutenant Kulthar" },
+}
+
+M.bosses["bertoxtemple"] = {
+    { race = 566, gender = 0, texture = 7, helmtexture = 7, size = 8, bodytype = 1, name = "Inquisitor Dalin" },
+    { race = 374, gender = 2, texture = 5, helmtexture = 5, size = 15, bodytype = 24, name = "A Temple Guardian" },
+}
+
+M.bosses["fungalforest"] = {
+    { race = 456, gender = 2, texture = 8, helmtexture = 8, size = 8, bodytype = 25, name = "Rakkirin Shrivstem" },
+    { race = 649, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 1, name = "Gaiscioch" },
+    { race = 653, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 1, name = "Ceannaire" },
+    { race = 370, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 22, name = "Azurestrike" },
+    { race = 316, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 21, name = "Orangeback" },
+    { race = 548, gender = 2, texture = 2, helmtexture = 2, size = 20, bodytype = 23, name = "Vigorous Earth" },
+}
+
+M.bosses["shiningcity"] = {
+    { race = 653, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 1, name = "The Grand Arbiter" },
+    { race = 641, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 23, name = "Shining Thought" },
+    { race = 524, gender = 2, texture = 2, helmtexture = 2, size = 8, bodytype = 1, name = "Refal Saberclaw" },
+    { race = 602, gender = 2, texture = 3, helmtexture = 3, size = 8, bodytype = 1, name = "Tuft" },
+    { race = 648, gender = 2, texture = 2, helmtexture = 2, size = 20, bodytype = 1, name = "Grondigar" },
+    { race = 455, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Turuff the Warrior" },
+}
+
+M.bosses["lichencreep"] = {
+    { race = 647, gender = 2, texture = 1, helmtexture = 1, size = 8, bodytype = 24, name = "Sessiloid Calcifier" },
+    { race = 608, gender = 2, texture = 6, helmtexture = 6, size = 13, bodytype = 5, name = "Ash Golem" },
+    { race = 607, gender = 2, texture = 3, helmtexture = 3, size = 8, bodytype = 23, name = "Mephit Shaman" },
+    { race = 456, gender = 2, texture = 4, helmtexture = 4, size = 8, bodytype = 25, name = "Shrum" },
+}
+
+M.bosses["underquarry"] = {
+    { race = 643, gender = 2, texture = 2, helmtexture = 2, size = 9, bodytype = 1, name = "Protauris" },
+    { race = 602, gender = 2, texture = 4, helmtexture = 4, size = 8, bodytype = 1, name = "Lord Ragarrh" },
+    { race = 648, gender = 2, texture = 1, helmtexture = 1, size = 19, bodytype = 1, name = "Goralf" },
+    { race = 608, gender = 2, texture = 4, helmtexture = 4, size = 10, bodytype = 5, name = "Keolyx" },
+}
+
+M.bosses["morellcastle"] = {
+    { race = 487, gender = 1, texture = 1, helmtexture = 1, size = 8, bodytype = 3, name = "Zairia" },
+    { race = 564, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Zinahra the Haunted" },
+    { race = 341, gender = 0, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Gaitius Cloden" },
+    { race = 659, gender = 2, texture = 1, helmtexture = 0, size = 8, bodytype = 1, name = "The Puppeteer" },
+    { race = 664, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 5, name = "A Sandman Timekeeper" },
+    { race = 529, gender = 2, texture = 2, helmtexture = 2, size = 8, bodytype = 1, name = "Dugelun" },
+}
+
+M.bosses["beastdomain"] = {
+    { race = 581, gender = 2, texture = 3, helmtexture = 3, size = 20, bodytype = 23, name = "Slaughter" },
+    { race = 688, gender = 2, texture = 5, helmtexture = 5, size = 8, bodytype = 21, name = "Swiftwind" },
+    { race = 609, gender = 2, texture = 2, helmtexture = 2, size = 20, bodytype = 21, name = "King Rex" },
+    { race = 695, gender = 2, texture = 14, helmtexture = 14, size = 8, bodytype = 1, name = "Elder Hilnaah" },
+    { race = 259, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "King of the Crocodiles" },
+}
+
+M.bosses["sarithcity"] = {
+    { race = 695, gender = 2, texture = 19, helmtexture = 19, size = 8, bodytype = 1, name = "Rebel Leader Ain Kavus" },
+    { race = 561, gender = 2, texture = 2, helmtexture = 2, size = 10, bodytype = 1, name = "Dahrius Lato" },
+    { race = 478, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 24, name = "Aquarn the Tidalmaster" },
+}
+
+M.bosses["resplendent"] = {
+    { race = 696, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 1, name = "King Zarq" },
+    { race = 695, gender = 2, texture = 16, helmtexture = 16, size = 8, bodytype = 1, name = "Ambassador Khorin" },
+    { race = 687, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Miggles" },
+}
+
+M.bosses["cityofbronze"] = {
+    { race = 415, gender = 2, texture = 5, helmtexture = 0, size = 9, bodytype = 21, name = "Deathsqueak" },
+    { race = 695, gender = 2, texture = 9, helmtexture = 9, size = 8, bodytype = 1, name = "Krosek" },
+    { race = 676, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Lijkas Braxi" },
+}
+
+M.bosses["xorbb"] = {
+    { race = 476, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 24, name = "Minotaur Smasher" },
+    { race = 469, gender = 2, texture = 2, helmtexture = 2, size = 9, bodytype = 23, name = "Xolok the Blind" },
+    { race = 433, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Gerbril the Cook" },
+    { race = 681, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "A Dying Scout" },
+    { race = 305, gender = 2, texture = 0, helmtexture = 0, size = 11, bodytype = 21, name = "Oolab" },
+    { race = 279, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 21, name = "Reyalie" },
+}
+
+M.bosses["crystalshard"] = {
+    { race = 458, gender = 2, texture = 1, helmtexture = 0, size = 8, bodytype = 1, name = "Prospector Wersan" },
+    { race = 461, gender = 0, texture = 1, helmtexture = 0, size = 8, bodytype = 23, name = "A Crystal Lurker" },
+    { race = 645, gender = 1, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Ysylfar" },
+    { race = 576, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "Jexlplix" },
+}
+
+M.bosses["kaelshard"] = {
+    { race = 188, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 4, name = "Faffnar Wolfsbane" },
+    { race = 189, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 4, name = "Bjorik the Heartstrong" },
+    { race = 432, gender = 2, texture = 3, helmtexture = 3, size = 18, bodytype = 23, name = "Evanescent Coronach" },
+    { race = 175, gender = 2, texture = 2, helmtexture = 0, size = 20, bodytype = 7, name = "Armor of Zek" },
+}
+
+M.bosses["grelleth"] = {
+    { race = 695, gender = 2, texture = 19, helmtexture = 19, size = 8, bodytype = 1, name = "Marrien Kavus" },
+    { race = 696, gender = 2, texture = 2, helmtexture = 1, size = 8, bodytype = 1, name = "Pulq the Beastmaster" },
+}
+
+M.bosses["breedinggrounds"] = {
+    { race = 530, gender = 2, texture = 4, helmtexture = 4, size = 20, bodytype = 26, name = "Nefori" },
+    { race = 718, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Asupi Muksap" },
+    { race = 432, gender = 2, texture = 5, helmtexture = 0, size = 10, bodytype = 23, name = "A Vicious Hatchling" },
+    { race = 604, gender = 2, texture = 2, helmtexture = 0, size = 20, bodytype = 3, name = "Shamptan the Summoner" },
+}
+
+M.bosses["eviltree"] = {
+    { race = 496, gender = 2, texture = 0, helmtexture = 0, size = 20, bodytype = 25, name = "Burntbark" },
+    { race = 281, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 23, name = "A Gibbering Fear Breeder" },
+    { race = 549, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 23, name = "Oozing Sap" },
+    { race = 463, gender = 2, texture = 5, helmtexture = 5, size = 8, bodytype = 5, name = "A Rotten Patch of Fungus" },
+    { race = 695, gender = 2, texture = 24, helmtexture = 24, size = 8, bodytype = 1, name = "Aranu" },
+}
+
 -- size_cap[short_name]: tallest model allowed in tight zones (see SIZE_CAP in the generator)
 M.size_cap["befallen"] = 7
 M.size_cap["cazicthule"] = 7
