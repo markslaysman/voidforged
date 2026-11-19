@@ -90,3 +90,8 @@ exclude brick_orig/**
 # Client logs and local shortcuts
 exclude texture.txt
 exclude *.lnk
+
+# Retired files (removed from players' folders). nektulosa.eqg (Shadowed Grove, GM-only zone) dropped 2026-11-19;
+# it is still in the reference client, so it is also excluded from shipping.
+exclude nektulosa.eqg
+delete nektulosa.eqg
