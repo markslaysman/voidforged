@@ -45,6 +45,7 @@ rift.NPC = {
     CASTER     = cfg.npc.caster,
     DISRUPT    = cfg.npc.disrupt,
     ELITE      = cfg.npc.elite,
+    DEFENDER   = cfg.npc.defender,
 }
 
 rift.PROGRESS = { TRASH = cfg.progress.trash, ELITE = cfg.progress.elite }
@@ -357,7 +358,7 @@ function rift.spawn_guardian(x, y, z, h)
     rift.announce(15, "An Anachronism tears through the Fabric! Defeat the Rift Guardian to seal the Rift!")
 
     -- Clear the remaining trash and any unclaimed pylons
-    for _, id in ipairs({ rift.NPC.MELEE, rift.NPC.CASTER, rift.NPC.DISRUPT, rift.NPC.ELITE, rift.NPC.PYLON }) do
+    for _, id in ipairs({ rift.NPC.MELEE, rift.NPC.CASTER, rift.NPC.DISRUPT, rift.NPC.ELITE, rift.NPC.DEFENDER, rift.NPC.PYLON }) do
         eq.depop_all(id)
     end
 

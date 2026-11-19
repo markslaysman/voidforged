@@ -249,7 +249,8 @@ local function blink(npc)
                npc:CalculateHeadingToTarget(target:GetX(), target:GetY()))
 end
 
--- Nullifier: strip one beneficial buff from a random player on its hate list
+-- Nullifier: suppress one beneficial buff on a random player on its hate list. Like the server's dispels
+-- (rule Custom:SuppressDispels) the buff comes back when the suppression ends instead of being lost
 local function nullify(npc)
     local clients = hated_clients(npc)
     if #clients == 0 then return end
@@ -265,7 +266,8 @@ local function nullify(npc)
     if #slots == 0 then return end
 
     local pick = slots[math.random(1, #slots)]
-    target:BuffFadeBySlot(pick.slot)
+    local tics = tonumber(eq.get_rule("Custom:SuppressDispelsTime")) or 6
+    target:BuffFadeBySlot(pick.slot, true, true, tics)
     npc:Emote(string.format(" unravels %s's %s!", target:GetCleanName(), eq.get_spell_name(pick.spell_id)))
 end
 

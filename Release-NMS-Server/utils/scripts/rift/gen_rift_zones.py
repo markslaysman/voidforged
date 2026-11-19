@@ -34,13 +34,13 @@ DEFAULT_ZONES = ['codecay', 'sebilis', 'chardok',
                  'convorteum', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate',
                  # test zones added 2026-11-18
                  'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach', 'devastation',
-                 'elddar', 'theater', 'thalassius', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade', 'lopingplains',
+                 'elddar', 'theater', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade', 'lopingplains',
                  'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
                  'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds', 'eviltree',
                  # added 2026-11-18
                  'rivervale']
 # Left out of the pool: soldunga (Solusek's Eye has too many doors between its rooms for a timed run),
-# kaesora (dropped 2026-11-18: not fun)
+# kaesora (dropped 2026-11-18: not fun), thalassius (dropped 2026-11-18)
 # Chapterhouse's safe point is a cramped corner; the arrival point from Shard's Landing opens into the zone
 # Spawn locations (rounded x, y of the version-0 spot) left out of a zone's rift copy
 SKIP_SPAWNS = {

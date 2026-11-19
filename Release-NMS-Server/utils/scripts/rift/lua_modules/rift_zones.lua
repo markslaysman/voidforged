@@ -44,7 +44,6 @@ return {
     { zone_id = 372, short_name = "devastation", name = "The Devastation",                     x = 1390, y = 216, z = 53, h = 0 },
     { zone_id = 378, short_name = "elddar",      name = "The Elddar Forest",                   x = 606, y = 296, z = -36, h = 0 },
     { zone_id = 380, short_name = "theater",     name = "Theater of Blood",                    x = 2933, y = 719, z = 376, h = 0 },
-    { zone_id = 417, short_name = "thalassius",  name = "Thalassius, the Coral Keep",          x = 37, y = -86, z = 23, h = 0 },
     { zone_id = 445, short_name = "bloodmoon",   name = "Bloodmoon Keep",                      x = -4, y = 34, z = 8, h = 0 },
     { zone_id = 442, short_name = "dragonscale", name = "Dragonscale Hills",                   x = -1954, y = 3916, z = 19, h = 0 },
     { zone_id = 436, short_name = "mechanotus",  name = "Fortress Mechanotus",                 x = -1700, y = 350, z = 404, h = 0 },

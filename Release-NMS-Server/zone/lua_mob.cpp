@@ -1347,6 +1347,22 @@ float Lua_Mob::CalculateDistance(Lua_Mob mob) {
 	return self->CalculateDistance(mob);
 }
 
+// The /shield ability for any mob (rift Defenders shield their allies); NPC targets allowed
+bool Lua_Mob::ShieldAbility(uint32 target_id, int max_distance, int duration, int target_mitigation, int shielder_mitigation) {
+	Lua_Safe_Call_Bool();
+	return self->ShieldAbility(target_id, max_distance, duration, target_mitigation, shielder_mitigation, false, true);
+}
+
+uint32 Lua_Mob::GetShielderID() {
+	Lua_Safe_Call_Int();
+	return self->GetShielderID();
+}
+
+uint32 Lua_Mob::GetShieldTargetID() {
+	Lua_Safe_Call_Int();
+	return self->GetShieldTargetID();
+}
+
 void Lua_Mob::SendTo(double x, double y, double z) {
 	Lua_Safe_Call_Void();
 	self->SendTo(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
@@ -3579,6 +3595,9 @@ luabind::scope lua_register_mob() {
 	.def("BuffFadeSongs", (void(Lua_Mob::*)(void))&Lua_Mob::BuffFadeSongs)
 	.def("CalculateDistance", (float(Lua_Mob::*)(double,double,double))&Lua_Mob::CalculateDistance)
 	.def("CalculateDistance", (float(Lua_Mob::*)(Lua_Mob))&Lua_Mob::CalculateDistance)
+	.def("ShieldAbility", &Lua_Mob::ShieldAbility)
+	.def("GetShielderID", &Lua_Mob::GetShielderID)
+	.def("GetShieldTargetID", &Lua_Mob::GetShieldTargetID)
 	.def("CalculateHeadingToTarget", (double(Lua_Mob::*)(double,double))&Lua_Mob::CalculateHeadingToTarget)
 	.def("CameraEffect", (void(Lua_Mob::*)(uint32,float))&Lua_Mob::CameraEffect)
 	.def("CameraEffect", (void(Lua_Mob::*)(uint32,float,Lua_Client))&Lua_Mob::CameraEffect)

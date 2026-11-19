@@ -77,11 +77,13 @@ local QUALITY_LEGENDARY = 2000000;
 local quality_floor = QUALITY_ENCHANTED;
 
 local loot_tiers = {
+	-- 2026-11-19: tiers 0 and 1 always drop one fragment (was 10% / 40%); lieutenants are usually dead by now
 	[0] = {
-		{ chance = 10,  quality = { base = 100, enchanted = 0,  legendary = 0  } },
+		{ chance = 100, quality = { base = 100, enchanted = 0,  legendary = 0  } },
 	},
 	[1] = {
-		{ chance = 40,  quality = { base = 90,  enchanted = 10, legendary = 0  } },
+		{ chance = 100, quality = { base = 90,  enchanted = 10, legendary = 0  } },
+		{ chance = 10,  quality = { base = 100, enchanted = 0,  legendary = 0  } },
 	},
 	[2] = {
 		{ chance = 100, quality = { base = 70,  enchanted = 25, legendary = 5  } },
@@ -135,6 +137,7 @@ function evt_seru_death_complete(e)
 
 	eq.spawn2(xeru_id, 0, 0, seru_bind.x, seru_bind.y, seru_bind.z, seru_bind.h);
 	eq.zone_emote(15, "The Praesertum cry out as High Inquisitor Xeru, phantom of the fallen Inquisitor, takes form!");
+	eq.zone_emote(15, "Xeru draws strength from every Praesertum still standing. Those who face him with the lieutenants alive will be richly rewarded.");
 end
 
 function evt_xeru_combat(e)

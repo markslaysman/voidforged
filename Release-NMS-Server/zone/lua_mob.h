@@ -298,6 +298,9 @@ public:
 	void StopNavigation();
 	float CalculateDistance(double x, double y, double z);
 	float CalculateDistance(Lua_Mob mob);
+	bool ShieldAbility(uint32 target_id, int max_distance, int duration, int target_mitigation, int shielder_mitigation);
+	uint32 GetShielderID();
+	uint32 GetShieldTargetID();
 	void SendTo(double x, double y, double z);
 	void SendToFixZ(double x, double y, double z);
 	void NPCSpecialAttacks(const char *parse, int perm);

@@ -57,6 +57,7 @@ return {
         caster     = 1200021,
         disrupt    = 1200022,
         elite      = 1200023,
+        defender   = 1200024,
     },
 
     -- Spell penetration: every rift NPC's spells are this much harder to resist (NPC special ability 43,
@@ -134,7 +135,7 @@ return {
             min_distance = 30,    -- only if that player is farther than this
         },
         nullifier = {
-            every_pulses = 4,     -- strips one beneficial buff from a random player on its hate list (~16s)
+            every_pulses = 4,     -- suppresses one beneficial buff on a random player on its hate list (~16s)
         },
         vampiric = {
             heal_pct    = 30,     -- heals itself for this percent of the damage it deals
@@ -181,5 +182,21 @@ return {
             enrage      = 3761,   -- Blind Rage: self, +65% haste, +250 ATK, -600 AC
             energy_wave = 3473,   -- Catastrophe: magic PBAoE, 850 dmg
         },
+    },
+
+    -- Defender archetype: heals hurt allies and /shields them (the real shield ability: the ally takes
+    -- shield_mitigation% less melee damage and the Defender takes the rest of that cut itself)
+    defender = {
+        heal_ms           = 8000,   -- how often it looks for an ally to heal while fighting
+        heal_below        = 70,     -- allies (or itself) under this % HP get healed, the most hurt first
+        heal_pct          = 15,     -- heal size, % of the target's max HP (so it scales with tier)
+        heal_range        = 60,
+        heal_spell        = 9,      -- Superior Healing: the cast bar and particles; stun or kill it to stop the heal
+        heal_cast_ms      = 3000,
+        shield_ms         = 20000,  -- how often it shields an ally
+        shield_range      = 40,     -- shield starts within this range and breaks past it
+        shield_duration   = 12000,
+        shield_mitigation = 50,     -- % less melee damage the shielded ally takes
+        shielder_mitigation = 50,   -- % of that redirected damage the Defender shrugs off
     },
 }
