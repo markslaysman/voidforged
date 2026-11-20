@@ -48,7 +48,6 @@ return {
     { zone_id = 442, short_name = "dragonscale", name = "Dragonscale Hills",                   x = -1954, y = 3916, z = 19, h = 0 },
     { zone_id = 436, short_name = "mechanotus",  name = "Fortress Mechanotus",                 x = -1700, y = 350, z = 404, h = 0 },
     { zone_id = 444, short_name = "hillsofshade", name = "Hills of Shade",                      x = -216, y = -1950, z = -50, h = 0 },
-    { zone_id = 443, short_name = "lopingplains", name = "Loping Plains",                       x = -3698, y = -1289, z = 722, h = 0 },
     { zone_id = 469, short_name = "bertoxtemple", name = "Temple of Bertoxxulous",              x = 2, y = -2, z = 2, h = 0 },
     { zone_id = 481, short_name = "fungalforest", name = "Fungal Forest",                       x = 2704, y = 233, z = 342, h = 0 },
     { zone_id = 484, short_name = "shiningcity", name = "Kernagir, the Shining City",          x = -19, y = -22, z = -42, h = 0 },
@@ -65,5 +64,4 @@ return {
     { zone_id = 759, short_name = "grelleth",    name = "Grelleth's Palace, the Chateau of Filth", x = 0, y = 24, z = 3, h = 0 },
     { zone_id = 757, short_name = "breedinggrounds", name = "The Breeding Grounds",                x = 69, y = 188, z = -23, h = 0 },
     { zone_id = 758, short_name = "eviltree",    name = "Evantil, the Vile Oak",               x = 1441, y = -205, z = 86, h = 0 },
-    { zone_id = 19 , short_name = "rivervale",   name = "Rivervale",                           x = 0, y = 0, z = 4, h = 0 },
 }

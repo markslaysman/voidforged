@@ -10754,8 +10754,11 @@ bool Mob::PassLimitToSkill(EQ::skills::SkillType skill, int32 spell_id, int proc
 
 	if (!aa_id && spellbonuses.LimitToSkill[EQ::skills::HIGHEST_SKILL + 2]) {
 
+		// A proc with no source buff (set bonus procs, AddProcToWeapon with no base spell) has no skill limiter.
+		// Failing it here meant any skill-limited proc buff (Cry of Thunder, Flaming Arrows) silently stopped
+		// every set bonus proc, e.g. Hail of Arrows.
 		if (!IsValidSpell(spell_id)) {
-			return false;
+			return true;
 		}
 
 		for (int i = 0; i < EFFECT_COUNT; i++) {

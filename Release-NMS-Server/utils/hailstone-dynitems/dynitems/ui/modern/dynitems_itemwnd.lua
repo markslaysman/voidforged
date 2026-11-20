@@ -140,8 +140,8 @@ local function shownNumbers(win)
     local s = eq.WindowText(win, id)
     if s and s ~= "" then
       parts[#parts + 1] = s
-      for n in s:gmatch("%-?%d+") do
-        n = tonumber(n)
+      for d in s:gmatch("%-?%d+") do
+        local n = tonumber(d)
         counts[n] = (counts[n] or 0) + 1
       end
     end
