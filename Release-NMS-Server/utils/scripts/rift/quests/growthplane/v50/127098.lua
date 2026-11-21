@@ -48,3 +48,6 @@ end
 function event_death_complete(e)
     eq.stop_timer("call")
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

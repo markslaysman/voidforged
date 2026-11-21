@@ -9,7 +9,7 @@ killing. Voidforged only. Every number marked *draft* is a placeholder to tune.
 | Phase | Contents | Server rebuild |
 |---|---|---|
 | 1. Foundation (built 2026-11-13) | Infamy, the treasury, buying the T1 hall, the Steward and porter in the Bazaar | No |
-| 2. Hall features | Waypoints map entry, guild bank outside the guild hall zone, halls that don't expire, amenities | Yes |
+| 2. Hall features (built 2026-11-20, live after the server build and restart) | Waypoints map entry, guild bank outside the guild hall zone, halls that don't expire, T1 amenities | Yes |
 | 3. The rest | T2+ zones, decoration placement, trophies, rank-gated perks and guild tributes | Yes |
 
 Phase 1 decisions (2026-11-13):
@@ -118,8 +118,8 @@ Everything costs Infamy to unlock and treasury platinum to buy. Amenities also n
 
 | Amenity | Min tier | Infamy | Platinum |
 |---|---|---:|---:|
-| Porter to the Bazaar and The Void | T1 | 1,500 | 100,000 |
-| General merchant (food, drink, reagents) | T1 | 2,000 | 100,000 |
+| Porter to the Bazaar and The Void (built 2026-11-20: the Doorman's Void option) | T1 | 1,500 | 100,000 |
+| General merchant (food, drink, reagents; built 2026-11-20: Hall Provisioner) | T1 | 2,000 | 100,000 |
 | Tradeskill stations (each bought separately) | T2 | 5,000 | 150,000 each |
 | Corpse summoner | T2 | 7,500 | 500,000 |
 | Guild Hall Mystic buffs, tiers 1-5 (see below) | T1 | 2,500 to 50,000 | 100,000 to 2,000,000 |
@@ -136,7 +136,7 @@ platinum, each with better spells: from Temperance, Clarity and Shield of Thorns
 Clairvoyance, Speed of Salik and Nettle Shield at tier 5. The full list and prices are in
 `utils/scripts/guild_halls/README.md`.
 
-### Decorations *(draft)*
+### Decorations (built 2026-11-21; see utils/scripts/guild_halls/README.md)
 
 | Type | Unlocked by | Platinum |
 |---|---|---:|

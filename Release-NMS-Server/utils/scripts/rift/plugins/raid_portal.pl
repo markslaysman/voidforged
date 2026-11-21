@@ -41,16 +41,20 @@ sub RaidPortalSpawn {
 	my $npc_id = $npc->GetNPCTypeID();
 	return if $npc_id == $RAID_CONTROLLER || $npc_id == $RAID_EXIT;
 
-	# The solo Rift Guardian at tier x 100, then raised by raid size
-	my $solo_tier = $tier * 100;
-	my $steps     = $solo_tier - 1;
-	my $size_dmg  = 1 + 0.05 * ($size - 1);
-	$size_dmg = 1.5 if $size_dmg > 1.5;
+	# The solo Rift Guardian at tier x 100, then raised by raid size: HP x members, melee damage
+	# +10% per member after the first (at most +100%). Spells scale with the tier only, like a
+	# Guardian's (spellscale 100 x its damage factor); the bucket's spellscale field is not used.
+	my $solo_tier  = $tier * 100;
+	my $steps      = $solo_tier - 1;
+	my $dmg_factor = 1 + 0.10 * $steps;
+	my $size_dmg   = 1 + 0.10 * ($size - 1);
+	$size_dmg = 2 if $size_dmg > 2;
 
 	my $hp  = int(34500 * (1 + 0.25 * $steps) * $size);
-	my $min = int(92 * (1 + 0.10 * $steps) * $size_dmg);
-	my $max = int(320 * (1 + 0.10 * $steps) * $size_dmg);
+	my $min = int(92 * $dmg_factor * $size_dmg);
+	my $max = int(320 * $dmg_factor * $size_dmg);
 	my $ac  = int(344 * (1 + 0.03 * $steps));
+	$spellscale = int(100 * $dmg_factor);
 
 	# Adds and helpers are set against the boss
 	if ($npc_id != $boss_id) {
@@ -80,6 +84,11 @@ sub RaidPortalSpawn {
 	$npc->SetSpecialAbilityParam(43, 0, 0 - plugin::RaidPortalByTier(400, 2.8, 1200, $solo_tier));
 	$npc->SetSpecialAbility(44, 1);  # Counter Avoid Damage
 	$npc->SetSpecialAbilityParam(44, 0, plugin::RaidPortalByTier(0, 0.1, 20, $solo_tier));
+
+	# Every NPC in a raid instance: no charm, fear or blind (blind needs the zone build of 2026-11-20)
+	$npc->SetSpecialAbility(14, 1);  # Charm Immunity
+	$npc->SetSpecialAbility(17, 1);  # Fear Immunity
+	$npc->SetEntityVariable("immune_blind", "1");
 
 	$npc->Heal();
 }

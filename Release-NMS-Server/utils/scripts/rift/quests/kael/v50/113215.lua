@@ -61,3 +61,6 @@ function event_signal(e)
         spawn_guards()
     end
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

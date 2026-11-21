@@ -32,6 +32,11 @@ totals and uses up its first-kill bonuses.
 | `sql/2026_11_13_01_guild_halls_phase1.sql` | Tables and the raid boss list |
 | `sql/2026_11_13_02_guild_halls_npcs.sql` | The Steward and the Porter. Run `#zoneshutdown zone bazaar` first |
 | `sql/2026_11_13_03_highkeep_hall.sql` | The T1 hall: Highkeep version 60 and its NPCs. Apply while Highkeep is down |
+| `quests/highkeep/player.pl`, `quests/highpasskeep/player.pl` | Hall commands (`place provisioner`) |
+| `sql/2026_11_20_02_hall_provisioner.sql` | The Hall Provisioner merchant (npc 1200125) and its list. No spawn row |
+| `sql/2026_11_20_03_hall_guild_banker.sql` | Hall Guild Banker (npc 1200126, class 66) in both T1 hall zones |
+| `sql/2026_11_20_04_guild_hall_waypoint.sql` | The Waypoints map's Guild Hall entry |
+| `sql/2026_11_21_01_guild_decor.sql` | Decoration tables and the store catalog (1,073 furniture models) |
 
 Hooks in the rift snapshot (`utils/scripts/rift`):
 
@@ -80,12 +85,68 @@ the guild must own a hall. Spells and prices are `%GH_BUFF_TIERS` in the plugin.
 | 4 | 30,000 | 1,000,000 | Virtue, Focus of Soul, Voice of Quellious, Speed of Vallon, Maelstrom of Ro, Protection of the Nine, Spirit of Wolf |
 | 5 | 50,000 | 2,000,000 | Conviction, Focus of Soul, Clairvoyance, Speed of Salik, Nettle Shield, Ferocity, Spirit of the Predator, Spirit of Wolf |
 
+## Hall amenities (2026-11-20)
+
+The leader buys these at the Guild Steward (`buy <id>`), one level each, stored in `nms_guild_unlocks`. Settings are
+`%GH_AMENITIES` and `%GH_AMENITY_SPAWNS` in the plugin.
+
+| Id | Amenity | Min tier | Infamy | Platinum |
+|---|---|---|---:|---:|
+| `void` | The Hall Doorman also offers "go to The Void" (the rift hub spot) | T1 | 1,500 | 100,000 |
+| `merchant` | Hall Provisioner (npc 1200125): food, drink, bandages and the common spell reagents | T1 | 2,000 | 100,000 |
+
+The Porter records each hall instance's guild (data bucket `gh_hall_guild_<instance>`). The Hall Doorman checks
+every 30 seconds and spawns the amenity NPCs that guild owns, so a purchase shows up within a minute; a hall entered
+before 2026-11-20 needs one more trip through the Porter first. The Provisioner's default spot (-148, 80) is a first guess.
+
+Placing: the leader stands anywhere in their own hall and says `place provisioner`; the Provisioner moves there,
+facing the way the leader faces, and spawns there from then on (data bucket `gh_amenity_pos_<guild>_<id>`). Handled by
+`quests/highkeep/player.pl` and `quests/highpasskeep/player.pl` (version 60 only). The full decoration placement
+system is still to come.
+
+## Phase 2: guild bank and map entry (2026-11-20, server build)
+
+The Porter stamps the guild's current hall copy in the data bucket `gh_hall_current_<guild>` (`<instance>:<time>`,
+re-stamped only when the copy changes). The server reads it:
+
+- **Guild bank** (`GuildBankManager::CanUseHere`, `zone/guild_mgr.cpp`): every zone keeps its own copy of a bank in
+  memory, so a guild's bank opens in one place only. A guild with a hall banks only in its current hall copy, at the
+  Hall Guild Banker; a guild without one banks in the old guildhall zone as before. A changed stamp makes a zone drop
+  and reload its copy, so nothing can be withdrawn twice.
+- **Waypoints map** (`zone/nms_waypoints.cpp`): the Guild Hall entry (category 8) is lit while the guild has a hall
+  copy open and sends the member there alone (never the group), at the row's coordinates.
+- **Halls that don't expire**: nothing needed. A hall copy keeps no state of its own (amenities, spots and the bank
+  are in the database), and the Porter reopens a lapsed copy; the map entry goes dark until it does.
+
+## Decorations (Phase 3, 2026-11-21)
+
+**Catalog:** every model in the client's `furniture*.eqg` archives (on-demand, so they draw in any zone) that an item
+in the database names: 1,073 pieces in 9 categories, sorted by name keywords in the SQL. Prices: 5,000 (seating,
+lighting, plants, banners and rugs), 10,000 (tables, storage, other), 25,000 (beds), 100,000 (statues and large,
+which need a T3 hall). Change a price or category with an UPDATE on `nms_guild_decor_catalog`.
+
+**Buying** (Guild Steward, leader only, from the treasury): hail and click [browse], or say `decorations`; categories,
+10 per page, `find <word>` to search, `decor stored` for the guild's storage. Bought pieces go to storage.
+
+**Placing** (in your own hall, leader and officers; `quests/<hall zone>/player.pl`):
+
+| Say | Does |
+|---|---|
+| `decor` | Stored pieces with [place]: it goes where you stand, facing the way you face |
+| `decor near` | Placed pieces within 40 feet, closest first, with [edit] |
+| (clicked) turn left / right / around, move here, remove | Adjust one piece; remove puts it back in storage |
+
+Placed pieces per hall: 25 at T1 (50, 75, 110, 150 at T2-T5). They're static ground objects tagged with the entity
+variable `gh_decor`; the Hall Doorman's 30-second timer spawns what's missing and removes what's gone. When the guild
+moves to another hall zone, pieces placed in the old one go back to storage (on the next Porter trip).
+
 ## Tables
 
 - `nms_guild_halls`: Infamy, treasury platinum and hall tier per guild.
 - `nms_guild_infamy_log`, `nms_guild_treasury_log`: every award, donation and purchase.
-- `nms_guild_unlocks`: amenities bought and their level (`buffs` = Mystic tier).
+- `nms_guild_unlocks`: amenities bought and their level (`buffs` = Mystic tier, `void`, `merchant`).
 - `nms_guild_first_kills`, `nms_guild_max_level`: one-time awards already paid.
+- `nms_guild_decor_catalog`, `nms_guild_decor_owned`, `nms_guild_decor_placed`: the decoration store, storage and placed pieces.
 - `nms_guild_infamy_bosses`: the open-world bosses that pay, by era.
 
 To clear test data before going live:
@@ -94,3 +155,12 @@ To clear test data before going live:
 TRUNCATE nms_guild_halls; TRUNCATE nms_guild_infamy_log; TRUNCATE nms_guild_treasury_log;
 TRUNCATE nms_guild_first_kills; TRUNCATE nms_guild_max_level; TRUNCATE nms_guild_unlocks;
 ```
+
+## The stripped hall zone (2026-11-20)
+
+The T1 hall moves from High Keep version 60 to **highpasskeep (412)**: High Keep's client files with the placeables,
+signs, shields and wall art removed (build_hall_zone.py, a client-file tool kept outside the repo). Server side applied 2026-11-20:
+`sql/2026_11_20_01_highpasskeep_hall.sql` (zone row v60, 51 unlocked doors and the 5 hall NPCs copied from High Keep
+v60), High Keep's `.map`/`.nav`/`.wtr` copied to `highpasskeep.*`, and `quests/highpasskeep/` (copies of the High Keep
+hall scripts). The Porter sends GMs (status 80+) there now; set `$GH_HALL_412_LIVE = 1` in `plugins/guild_halls.pl`
+when the 6 client files ship in a patch (planned 2026-11-29). Until then players still use High Keep v60.

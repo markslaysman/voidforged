@@ -5572,6 +5572,22 @@ bool Mob::IsImmuneToSpell(uint16 spell_id, Mob *caster)
 		return true;
 	}
 
+	// NMS: an NPC with the entity variable immune_blind (set by scripts, e.g. raid portal mobs) can't be blinded.
+	// There is no special ability for blind; raid_target alone only stops the blind bonus.
+	if (IsNPC() && IsEffectInSpell(spell_id, SE_Blind) && EntityVariableExists("immune_blind")) {
+		LogSpells("We are immune to Blind spells");
+		if (caster) {
+			caster->Message(Chat::SpellFailure, "Your target is immune to blindness.");
+			int32 aggro = caster->CheckAggroAmount(spell_id, this);
+			if (aggro > 0) {
+				AddToHateList(caster, aggro);
+			} else {
+				AddToHateList(caster, 1, 0, true, false, false, spell_id);
+			}
+		}
+		return true;
+	}
+
 	// client vs client fear
 	if(IsEffectInSpell(spell_id, SE_Fear))
 	{

@@ -26,6 +26,8 @@
 #include "string_ids.h"
 #include "worldserver.h"
 #include "zonedb.h"
+#include "zone.h"
+#include "../common/data_bucket.h"
 
 
 ZoneGuildManager guild_mgr;
@@ -34,6 +36,7 @@ GuildBankManager *GuildBanks;
 extern WorldServer worldserver;
 extern volatile bool is_zone_loaded;
 extern EntityList entity_list;
+extern Zone *zone;
 
 void ZoneGuildManager::SendGuildRefresh(uint32 guild_id, bool name, bool motd, bool rank, bool relation) {
 	LogGuilds("Sending guild refresh for [{}] to world, changes: name=[{}], motd=[{}], rank=d, relation=[{}]", guild_id, name, motd, rank, relation);
@@ -715,6 +718,51 @@ void GuildBankManager::Load(uint32 guild_id)
 	}
 
     banks.push_back(bank);
+}
+
+// NMS guild halls: a guild's bank is open in one zone at a time. Every zone keeps its own copy of a bank in memory,
+// and two copies could hand out the same item twice. The Guild Hall Porter (plugins/guild_halls.pl) sets the data
+// bucket gh_hall_current_<guild> to "<instance id>:<time>" whenever the guild's hall copy changes. A guild with that
+// bucket banks only in that hall instance; a guild without one banks in the guildhall zone as before. If the stamp
+// changed since this zone last checked, this zone's copy may be stale: it is dropped and reloaded from the database.
+bool GuildBankManager::CanUseHere(Client *c, bool *reloaded)
+{
+	if (reloaded) {
+		*reloaded = false;
+	}
+	if (!zone) {
+		return false;
+	}
+	if (!c || !c->IsInAGuild()) {
+		return zone->GetZoneID() == Zones::GUILDHALL;
+	}
+
+	const uint32 guild_id = c->GuildID();
+	const auto   stamp    = DataBucket::GetData(fmt::format("gh_hall_current_{}", guild_id));
+	if (stamp.empty()) {
+		return zone->GetZoneID() == Zones::GUILDHALL;
+	}
+
+	const auto   parts       = Strings::Split(stamp, ':');
+	const uint32 instance_id = parts.empty() ? 0 : Strings::ToUnsignedInt(parts[0]);
+	if (!instance_id || zone->GetInstanceID() != instance_id || zone->GetInstanceVersion() != NMS_GUILD_HALL_VERSION) {
+		return false;
+	}
+
+	auto it = location_stamps.find(guild_id);
+	if (it != location_stamps.end() && it->second != stamp) {
+		Unload(guild_id);
+		if (reloaded) {
+			*reloaded = true;
+		}
+	}
+	location_stamps[guild_id] = stamp;
+	return true;
+}
+
+void GuildBankManager::Unload(uint32 guild_id)
+{
+	banks.remove_if([guild_id](const std::shared_ptr<GuildBank> &b) { return b->guild_id == guild_id; });
 }
 
 bool GuildBankManager::IsLoaded(uint32 guild_id)

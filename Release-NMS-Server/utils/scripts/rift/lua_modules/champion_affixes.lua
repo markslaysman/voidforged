@@ -138,7 +138,7 @@ end
 -- Call from the NPC's event_spawn so the pulse timer is bound to that NPC.
 -- opts (all optional): chance (percent, default the champion chance), hp_mult (default 1.5),
 -- exclude (affix names it can't roll), title (surname suffix after the affix names, default
--- "Champion"; false for none)
+-- "Champion"; false for none), count (how many affixes; default one per cfg.per_tiers rift tiers)
 function affixes.try_initialize(npc, opts)
     opts = opts or {}
     if affixes.spawning then
@@ -154,7 +154,7 @@ function affixes.try_initialize(npc, opts)
     if #pool == 0 then return false end
 
     local chosen = {}
-    for i = 1, math.min(affixes.count_for_tier(rift.get_tier()), #pool) do
+    for i = 1, math.min(opts.count or affixes.count_for_tier(rift.get_tier()), #pool) do
         table.insert(chosen, table.remove(pool, math.random(1, #pool)))
     end
     npc:SetEntityVariable("champion_affix", table.concat(chosen, ","))
@@ -215,6 +215,31 @@ local function summon_adds(npc)
     npc:Emote(" tears open the rift and calls for aid!")
 end
 
+-- A spot up to `distance` from `from`, heading toward (tx, ty), that honours the zone geometry:
+-- `from` must see it (no wall in between) and there must be floor under it close to `from`'s own
+-- floor height. Tries the full distance, then half, then a quarter; falls back to `from`'s own
+-- spot, which is always open ground. Returns x, y, z (z is the floor at that spot).
+local MAX_STEP_Z = 15 -- a landing floor higher or lower than this is a ledge, a pit or another level
+local function safe_spot(from, tx, ty, distance)
+    local x, y, z = from:GetX(), from:GetY(), from:GetZ()
+    local floor = from:FindGroundZ(x, y, 5)
+    if floor <= -99999 then floor = z end
+
+    local dx, dy = tx - x, ty - y
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len >= 1 then
+        for _, scale in ipairs({ 1, 0.5, 0.25 }) do
+            local d  = math.min(distance * scale, len)
+            local px, py = x + dx / len * d, y + dy / len * d
+            local pz = from:FindGroundZ(px, py, 5)
+            if pz > -99999 and math.abs(pz - floor) <= MAX_STEP_Z and from:CheckLoSToLoc(px, py, pz) then
+                return px, py, pz + 1
+            end
+        end
+    end
+    return x, y, floor + 1
+end
+
 -- Vortex: drag one player who is keeping their distance to just in front of it. Whoever is
 -- already in melee range (the tank) is never pulled.
 local function vortex_pull(npc)
@@ -226,11 +251,9 @@ local function vortex_pull(npc)
     if #far == 0 then return end
 
     local target = far[math.random(1, #far)]
-    local dx, dy = target:GetX() - x, target:GetY() - y
-    local len    = math.max(math.sqrt(dx * dx + dy * dy), 1) -- far but straight above/below: no NaN
-    local lx, ly = x + dx / len * VORTEX.land_distance, y + dy / len * VORTEX.land_distance
+    local lx, ly, lz = safe_spot(npc, target:GetX(), target:GetY(), VORTEX.land_distance)
     npc:Emote(string.format("'s vortex drags %s in!", target:GetCleanName()))
-    target:GMMove(lx, ly, z, target:CalculateHeadingToTarget(x, y))
+    target:GMMove(lx, ly, lz, target:CalculateHeadingToTarget(x, y))
 end
 
 -- Blinker: jump to the farthest player on its hate list
@@ -243,10 +266,13 @@ local function blink(npc)
     end
     if not target then return end
 
+    -- A spot beside the player that the player can see and that has floor under it, else the
+    -- player's own spot
     local angle = math.random() * 2 * math.pi
+    local bx, by, bz = safe_spot(target, target:GetX() + math.cos(angle) * 100,
+                                 target:GetY() + math.sin(angle) * 100, 5)
     npc:Emote(string.format(" blinks through time to %s!", target:GetCleanName()))
-    npc:GMMove(target:GetX() + math.cos(angle) * 5, target:GetY() + math.sin(angle) * 5, target:GetZ(),
-               npc:CalculateHeadingToTarget(target:GetX(), target:GetY()))
+    npc:GMMove(bx, by, bz, npc:CalculateHeadingToTarget(target:GetX(), target:GetY()))
 end
 
 -- Nullifier: suppress one beneficial buff on a random player on its hate list. Like the server's dispels

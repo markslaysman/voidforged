@@ -3256,6 +3256,9 @@ void Mob::ApplySpellsBonuses(uint16 spell_id, uint8 casterlevel, StatBonuses *ne
 				if (!RuleB(Combat, AllowRaidTargetBlind) && IsRaidTarget()) { // do not blind raid targets
 					break;
 				}
+				if (IsNPC() && EntityVariableExists("immune_blind")) { // NMS: see Mob::IsImmuneToSpell
+					break;
+				}
 
 				new_bonus->IsBlind = true;
 				break;

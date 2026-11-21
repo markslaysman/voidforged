@@ -87,7 +87,7 @@ local function open_tier(npc, client, tier)
 
     local party = gather_party(client)
     if #party < portal.MIN_RAID or #party > portal.MAX_RAID then
-        npc:Say(string.format("A raid here must number %d to %d. You have %d in The Void.", portal.MIN_RAID, portal.MAX_RAID, #party))
+        npc:Say(string.format("A raid here must number %d to %d. You have %d in this Void. The Void can split into copies when busy: anyone in another copy must join you here first (use the zone-in shard list to switch).", portal.MIN_RAID, portal.MAX_RAID, #party))
         return
     end
 
@@ -113,7 +113,7 @@ function event_say(e)
         if is_gm then
             e.self:Say(string.format("Open raid tier %s, or test a boss at a raid size: %s", tiers, link("bosses")))
         else
-            e.self:Say(string.format("Raid leader, open the way to raid tier %s. Tier N needs a deepest Greater Rift clear of N x 100 and a raid of %d to %d in The Void.",
+            e.self:Say(string.format("Raid leader, open the way to raid tier %s. Tier N needs a deepest Greater Rift clear of N x 100 and a raid of %d to %d in this copy of The Void.",
                 tiers, portal.MIN_RAID, portal.MAX_RAID))
         end
         if get_active(client:CharacterID()) then

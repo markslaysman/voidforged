@@ -1036,6 +1036,7 @@ M.bosses["rivervale"] = {
 -- size_cap[short_name]: tallest model allowed in tight zones (see SIZE_CAP in the generator)
 M.size_cap["befallen"] = 7
 M.size_cap["cazicthule"] = 7
+M.size_cap["permafrost"] = 7
 M.size_cap["soldungb"] = 7
 -- cap_skip_races[race]: never used in a capped zone (too tall at any size)
 M.cap_skip_races[244] = true

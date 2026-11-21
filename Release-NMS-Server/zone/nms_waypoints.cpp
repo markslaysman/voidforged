@@ -10,6 +10,33 @@
 #include "groups.h"
 
 #include "nms_waypoints.h"
+#include "../common/data_bucket.h"
+#include "../common/strings.h"
+
+// NMS guild halls: the map's Guild Hall entry (nms_waypoints.shortname). It takes a member to their guild's current
+// hall copy, at that waypoint row's x/y/z/heading, and is lit only while the guild has one open.
+static const std::string NMS_GUILD_HALL_WAYPOINT = "nms_guild_hall";
+
+// The guild's current hall copy: data bucket gh_hall_current_<guild> = "<instance id>:<time>", set by the Guild Hall
+// Porter (plugins/guild_halls.pl). 0 when the guild has none or it expired; the Porter reopens it.
+uint16 Client::GetGuildHallInstance()
+{
+	if (!IsInAGuild()) {
+		return 0;
+	}
+
+	const auto stamp = DataBucket::GetData(fmt::format("gh_hall_current_{}", GuildID()));
+	if (stamp.empty()) {
+		return 0;
+	}
+
+	const auto   parts       = Strings::Split(stamp, ':');
+	const uint16 instance_id = parts.empty() ? 0 : static_cast<uint16>(Strings::ToUnsignedInt(parts[0]));
+	if (!instance_id || !database.CheckInstanceExists(instance_id) || database.CheckInstanceExpired(instance_id)) {
+		return 0;
+	}
+	return instance_id;
+}
 
 std::vector<NmsWaypointsRepository::NmsWaypoints> &Zone::GetAllWaypoints(bool force_reload)
 {
@@ -222,6 +249,9 @@ void Client::SendWaypointList(bool force)
 		entry.category_id = wp.category;
 		entry.waypoint_id = wp.id;
 		bool is_enabled = (unlocked_ids.find(wp.id) != unlocked_ids.end());
+		if (wp.shortname == NMS_GUILD_HALL_WAYPOINT) {
+			is_enabled = GetGuildHallInstance() != 0;
+		}
 		entry.enabled = is_enabled ? 1 : 0;
 
 		if (wp.shortname == std::string(zone->GetShortName()))
@@ -256,8 +286,33 @@ void Client::TransportToWaypoint(uint32 waypoint_id)
 	float z = 0.0f;
 	float h = 0.0f;
 	ZoneMode zone_mode = ZoneSolicited;
+	bool solo = false;   // the Guild Hall entry never ports the group: other members may not belong to the hall
 
-	if (!waypoint_id)
+	const NmsWaypointsRepository::NmsWaypoints *hall_waypoint = nullptr;
+	for (const auto &wp : zone->GetAllWaypoints()) {
+		if (waypoint_id && wp.id == static_cast<int32>(waypoint_id) && wp.shortname == NMS_GUILD_HALL_WAYPOINT) {
+			hall_waypoint = &wp;
+			break;
+		}
+	}
+
+	if (hall_waypoint)
+	{
+		instance_id = GetGuildHallInstance();
+		if (!instance_id) {
+			Message(Chat::Red, "Your guild has no hall open right now. The Guild Hall Porter in the Bazaar can take you there.");
+			return;
+		}
+
+		database.AddClientToInstance(instance_id, CharacterID());
+		zone_id = database.GetInstanceZoneID(instance_id);
+		x = hall_waypoint->x;
+		y = hall_waypoint->y;
+		z = hall_waypoint->z;
+		h = hall_waypoint->heading;
+		solo = true;
+	}
+	else if (!waypoint_id)
 	{
 		if (GetExpedition())
 		{
@@ -292,7 +347,7 @@ void Client::TransportToWaypoint(uint32 waypoint_id)
 	LogWaypoints("Teleport to Waypoint for [{}] -> Zone: [{}], Instance: [{}], X: [{}], Y: [{}], Z: [{}], H: [{}]", GetCleanName(), zone_id, instance_id, x, y, z, h);
 
 	auto group = GetGroup();
-	if (GetWaypointGroupFeatureState() && group)
+	if (!solo && GetWaypointGroupFeatureState() && group)
 	{
 		for (const auto &gm : group->members)
 		{

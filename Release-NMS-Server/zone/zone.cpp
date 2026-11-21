@@ -1111,10 +1111,9 @@ Zone::Zone(uint32 in_zoneid, uint32 in_instanceid, const char* in_short_name)
 	did_adventure_actions = false;
 	database.QGlobalPurge();
 
-	if(zoneid == Zones::GUILDHALL)
-		GuildBanks = new GuildBankManager;
-	else
-		GuildBanks = nullptr;
+	// NMS guild halls: guild hall copies of other zones have a guild bank too; GuildBankManager::CanUseHere decides
+	// where each guild's bank works
+	GuildBanks = new GuildBankManager;
 
 	m_ucss_available = false;
 	m_last_ucss_update = 0;

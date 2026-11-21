@@ -26,9 +26,16 @@ portal.SHARED = {
     energy_wave     = 3473, -- Catastrophe: magic PBAoE, 850 damage before spellscale
     leash           = 400,  -- how far a boss may be pulled from its spawn point
     leash_z         = 80,
+    enrage_ms       = 300000, -- the boss enrages this long after the pull (a reset starts the clock again)
+    enrage_spell    = 3761,   -- Blind Rage, the Rift Guardian's enrage: +65% haste, +250 ATK, -600 AC
+    -- Champion affixes (champion_affixes.lua): one per 100 solo tiers plus one, so 2 at raid tier 1
+    -- and 6 at tier 5. Summoner and Splitter spawn rift NPCs and boss copies; Juggernaut's extra HP
+    -- would be lost when the plugin sets the raid HP.
+    affix_exclude   = { Summoner = true, Splitter = true, Juggernaut = true },
 }
 
--- spellscale is a starting value until each boss has been tuned in game
+-- spellscale is no longer used: plugins/raid_portal.pl scales boss spells with the tier like a
+-- Rift Guardian's. The field is still written into the instance bucket.
 portal.BOSSES = {
     vox = {
         name = "Lady Vox", tier = 1, npc_id = 73057, zone = "permafrost", zone_id = 73, spellscale = 200,
@@ -350,6 +357,82 @@ end
 function portal.depop_all(npc_ids)
     for _, npc_id in ipairs(npc_ids) do
         eq.depop_all(npc_id)
+    end
+end
+
+-- ----------------------------------------------------------------------------
+-- Champion affixes and an enrage clock, on top of a boss script's own events.
+-- Call portal.with_affixes() as the last line of a quests/<zone>/v50 boss script. It wraps the
+-- script's event functions, so the boss's own phases and mechanics run as before.
+-- ----------------------------------------------------------------------------
+local affixes = require("champion_affixes")
+
+local function is_portal_boss(npc)
+    local info = portal.get_instance(eq.get_zone_instance_id())
+    return info and info.boss_id == npc:GetNPCTypeID(), info
+end
+
+function portal.with_affixes()
+    local env = getfenv(2)
+    local own = {}
+    for _, name in ipairs({ "event_spawn", "event_combat", "event_timer", "event_signal", "event_death" }) do
+        own[name] = env[name]
+    end
+
+    env.event_spawn = function(e)
+        if own.event_spawn then own.event_spawn(e) end
+        local is_boss, info = is_portal_boss(e.self)
+        if not is_boss then return end
+        e.self:SetEntityVariable("raid_delay", tostring(e.self:GetAttackDelay()))
+        affixes.try_initialize(e.self, { chance = 100, hp_mult = 1, title = false,
+            exclude = portal.SHARED.affix_exclude, count = affixes.count_for_tier(info.tier * 100) })
+    end
+
+    env.event_combat = function(e)
+        if own.event_combat then own.event_combat(e) end
+        if e.joined and not e.self:EntityVariableExists("raid_enrage_started") and is_portal_boss(e.self) then
+            raid_base(e.self) -- the raid damage, before the Enraged affix can raise it
+            e.self:SetEntityVariable("raid_enrage_started", "1")
+            eq.set_timer("raid_enrage", portal.SHARED.enrage_ms)
+        end
+    end
+
+    env.event_timer = function(e)
+        if string.sub(e.timer, 1, 6) == "affix_" then
+            affixes.on_timer(e)
+        elseif e.timer == "raid_enrage" then
+            eq.stop_timer("raid_enrage")
+            e.self:Emote(" ENRAGES! Its power reaches critical levels!")
+            e.self:SpellFinished(portal.SHARED.enrage_spell, e.self)
+        elseif own.event_timer then
+            own.event_timer(e)
+        end
+    end
+
+    -- After a wipe (Raid_Controller): the enrage clock and the affix state start over
+    env.event_signal = function(e)
+        if own.event_signal then own.event_signal(e) end
+        if e.signal ~= portal.RESET_SIGNAL then return end
+        local npc = e.self
+        eq.stop_timer("raid_enrage")
+        npc:DeleteEntityVariable("raid_enrage_started")
+        for _, var in ipairs({ "affix_pulses", "ward_pool", "phased", "split_done" }) do
+            npc:DeleteEntityVariable(var)
+        end
+        if npc:EntityVariableExists("enrage_done") then
+            npc:DeleteEntityVariable("enrage_done")
+            portal.set_damage(npc, 1, 1)
+            npc:ModifyNPCStat("attack_delay", npc:GetEntityVariable("raid_delay"))
+            npc:SetSpecialAbility(SpecialAbility.flurry, 0)
+        end
+    end
+
+    env.event_damage_taken = function(e) return affixes.on_damage(e) end
+    env.event_damage_given = function(e) affixes.on_damage_given(e) end
+
+    env.event_death = function(e)
+        affixes.on_death(e.self)
+        if own.event_death then own.event_death(e) end
     end
 end
 

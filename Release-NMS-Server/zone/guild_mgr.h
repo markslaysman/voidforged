@@ -130,14 +130,22 @@ public:
 	//bool AllowedToWithdraw(uint32 GuildID, uint16 Area, uint16 SlotID, const char *Name);
 	void SendGuildBankItemUpdate(uint32 guild_id, int32 slot_id, uint32 area, bool display, Client* c);
 	std::shared_ptr<GuildBank> GetGuildBank(uint32 guild_id);
+	// NMS guild halls: whether this client's guild bank may be used in this zone (guild_mgr.cpp). Sets *reloaded
+	// when this zone's copy of the bank was out of date and was dropped, so the caller resends the bank.
+	bool CanUseHere(Client *c, bool *reloaded = nullptr);
 
 private:
 	bool IsLoaded(uint32 GuildID);
 	void Load(uint32 GuildID);
+	void Unload(uint32 guild_id);
 	void UpdateItemQuantity(uint32 GuildID, uint16 Area, uint16 SlotID, uint32 Quantity);
 
 	std::list<std::shared_ptr<GuildBank>> banks{};
+	std::map<uint32, std::string> location_stamps{};   // guild id => gh_hall_current_<guild> when last checked here
 };
+
+// NMS guild halls: every hall zone's guild copies use this instance version (plugins/guild_halls.pl)
+constexpr uint16 NMS_GUILD_HALL_VERSION = 60;
 
 extern ZoneGuildManager guild_mgr;
 extern GuildBankManager *GuildBanks;

@@ -5,6 +5,8 @@
 -- and flags belong to the open-world fight, which has its own script.
 -- ============================================================================
 
+local portal = require("raid_portal")
+
 function event_combat(e)
     if e.joined then
         eq.set_timer("Adds", 60 * 1000) -- 60 Seconds
@@ -44,3 +46,6 @@ function event_timer(e)
         end
     end
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

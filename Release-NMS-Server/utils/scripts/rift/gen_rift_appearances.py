@@ -71,6 +71,7 @@ CURATED_BOSSES = {
 SIZE_CAP = {
     'befallen': 7,
     'cazicthule': 7,
+    'permafrost': 7,   # added 2026-11-20: same tight-room issues as Befallen
     'soldungb': 7,
 }
 # Models that stand too tall for a capped zone at any size (Treant): left out of those zones' pools

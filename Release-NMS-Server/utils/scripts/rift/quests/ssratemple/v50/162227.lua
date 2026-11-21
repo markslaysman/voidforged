@@ -15,3 +15,6 @@ function event_timer(e)  portal.boss_timer(e)  end
 function event_slay(e)
     e.self:Say("Your god has found you lacking.")
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

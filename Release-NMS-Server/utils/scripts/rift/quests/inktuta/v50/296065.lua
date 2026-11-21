@@ -120,3 +120,6 @@ function event_death_complete(e)
     set_var("noq_phase", 1)
     set_var("noq_ratio", 100)
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

@@ -1013,6 +1013,7 @@ public:
 	bool CheckWaypointGroupFeature();
 	void EnableWaypointGroupFeature();
 	void TransportToWaypoint(uint32 waypoint_id);
+	uint16 GetGuildHallInstance();   // NMS guild halls: the guild's current hall copy, 0 if none (nms_waypoints.cpp)
 	bool GetWaypointGroupFeatureState();
 	void SetWaypointGroupFeatureState(bool val);
 	bool GetWaypointAutoTransportState();

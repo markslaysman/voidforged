@@ -260,7 +260,7 @@ void Client::RefreshGuildInfo()
 		guild_mgr.GetBankerFlag(CharacterID()) ||
 		ClientVersion() >= EQ::versions::ClientVersion::RoF ? true : false;
 
-	if(zone->GetZoneID() == Zones::GUILDHALL)
+	if(zone->GetZoneID() == Zones::GUILDHALL || zone->GetInstanceVersion() == NMS_GUILD_HALL_VERSION)
 	{
 		if(WasBanker != GuildBanker)
 		{
@@ -281,7 +281,7 @@ void Client::RefreshGuildInfo()
 			if (ClientVersion() < EQ::versions::ClientVersion::RoF)
 				ClearGuildBank();
 
-			if (guild_id != GUILD_NONE)
+			if (guild_id != GUILD_NONE && GuildBanks->CanUseHere(this))
 				GuildBanks->SendGuildBank(this);
 		}
 	}
@@ -707,7 +707,7 @@ void EntityList::SendGuildMemberAdd(
 				c.second->SendGuildRankNames();
 			}
 
-			if (zone->GetZoneID() == Zones::GUILDHALL && GuildBanks) {
+			if (GuildBanks && GuildBanks->CanUseHere(c.second)) {
 				GuildBanks->SendGuildBank(c.second);
 			}
 

@@ -932,7 +932,7 @@ void Client::CompleteConnect()
 	CalcItemScale();
 	DoItemEnterZone();
 
-	if (zone->GetZoneID() == Zones::GUILDHALL && GuildBanks)
+	if (GuildBanks && GuildBanks->CanUseHere(this))
 		GuildBanks->SendGuildBank(this);
 
 	if (zone->GetZoneID() == Zones::BAZAAR) {
@@ -1593,7 +1593,7 @@ void Client::Handle_Connect_OP_ZoneEntry(const EQApplicationPacket *app)
 		if (guild_mgr.GetCharInfo(CharacterID(), cgi)) {
 			m_pp.guildrank = cgi.rank;
 		}
-		if (zone->GetZoneID() == Zones::GUILDHALL) {
+		if (zone->GetZoneID() == Zones::GUILDHALL || zone->GetInstanceVersion() == NMS_GUILD_HALL_VERSION) {
 			GuildBanker = (guild_mgr.IsGuildLeader(GuildID(), CharacterID()) ||
 				guild_mgr.GetBankerFlag(CharacterID()) ||
 				ClientVersion() >= EQ::versions::ClientVersion::RoF ? true : false
@@ -8140,8 +8140,17 @@ void Client::Handle_OP_GuildBank(const EQApplicationPacket *app)
 		return;
 	}
 
-	if (zone->GetZoneID() != Zones::GUILDHALL) {
-		Message(Chat::Red, "The Guild Bank is not available in this zone.");
+	bool bank_reloaded = false;
+	if (!GuildBanks->CanUseHere(this, &bank_reloaded)) {
+		Message(Chat::Red, IsInAGuild() && !DataBucket::GetData(fmt::format("gh_hall_current_{}", GuildID())).empty()
+			? "Your guild's bank is in your guild hall." : "The Guild Bank is not available in this zone.");
+		GuildBankAck();
+		return;
+	}
+	if (bank_reloaded) {
+		// This zone's copy was out of date: show the current bank and let the player try again
+		Message(Chat::Yellow, "The guild bank was changed elsewhere and has been refreshed. Please try again.");
+		GuildBanks->SendGuildBank(this);
 		GuildBankAck();
 		return;
 	}

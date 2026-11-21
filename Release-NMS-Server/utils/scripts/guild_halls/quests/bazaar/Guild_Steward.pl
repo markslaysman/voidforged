@@ -24,6 +24,9 @@ sub EVENT_SAY {
 		}
 	}
 
+	# Decoration store: categories, pages, search, buying (plugins/guild_halls.pl)
+	return if $client->GuildID() && plugin::GuildDecorStore($client, $text);
+
 	if (!$client->GuildID()) {
 		plugin::NPCTell("I keep the ledgers of the guilds. Join one, and I will keep yours.") if $text =~ /hail/i;
 		return;
@@ -51,6 +54,19 @@ sub EVENT_SAY {
 				$line .= " [" . quest::silent_saylink("buy blessings") . "]" if $s->{leader};
 			}
 			plugin::YellowText($line);
+
+			plugin::YellowText("Decorations for your hall: [" . quest::silent_saylink("decorations", "browse") . "]");
+
+			foreach my $am (plugin::GuildAmenityList($client->GuildID())) {
+				if ($am->{owned}) {
+					plugin::YellowText("Your hall has $am->{name}: $am->{desc}.");
+					next;
+				}
+				my $buy = sprintf("Hall upgrade: %s (%s) needs %s Infamy and %s platinum.", $am->{name}, $am->{desc},
+					plugin::GuildHallsCommify($am->{infamy}), plugin::GuildHallsCommify($am->{platinum}));
+				$buy .= " [" . quest::silent_saylink("buy $am->{id}", "buy") . "]" if $s->{leader};
+				plugin::YellowText($buy);
+			}
 		}
 
 	} elsif ($text =~ /^infamy$/i) {
@@ -71,6 +87,10 @@ sub EVENT_SAY {
 	} elsif ($text =~ /^buy blessings$/i) {
 		my $error = plugin::GuildBuffBuy($client);
 		plugin::NPCTell($error ne '' ? $error : "It is done. The Guild Hall Mystic will bless your members.");
+
+	} elsif ($text =~ /^buy (\w+)$/i) {
+		my $error = plugin::GuildAmenityBuy($client, $1);
+		plugin::NPCTell($error ne '' ? $error : "It is done. It will be ready in your hall within a minute.");
 	}
 }
 

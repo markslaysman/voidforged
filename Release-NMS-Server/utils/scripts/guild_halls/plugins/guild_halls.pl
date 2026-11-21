@@ -21,11 +21,18 @@ my $GH_BOSS_LOCKOUT     = 1800;    # multi-phase bosses: one award per boss per 
 my %GH_ERA_INFAMY = (0 => 10, 1 => 15, 2 => 20, 3 => 25, 4 => 30);
 
 # Hall tiers that can be bought, and where each hall is: a private instance per guild of that zone's guild
-# hall version. T1 is Highkeep's third floor (sql/2026_11_13_03_highkeep_hall.sql); T2-T5 are not built yet.
+# hall version. Members arrive outside the keep, between its two front doors (x -70), facing them (heading 384);
+# z is a little above the ground there so they settle onto it. T1 is Highkeep's third floor (sql/2026_11_13_03_highkeep_hall.sql); T2-T5 are not built yet.
 my %GH_HALL_TIERS = (
 	1 => { infamy => 1000, platinum => 250000, name => 'the High Keep hall',
-		zone => 'highkeep', zone_id => 6, version => 60, x => -200.34, y => 30.39, z => 74.35, h => 107.75 },
+		zone => 'highkeep', zone_id => 6, version => 60, x => -45, y => -9, z => 18, h => 384 },
 );
+# The T1 hall in its own zone: highpasskeep (412), High Keep with its decorations stripped from the client files
+# (sql/2026_11_20_01_highpasskeep_hall.sql). GMs (status 80+) go there now, to test on a client that has the files;
+# set $GH_HALL_412_LIVE to 1 once the files ship in a client patch, and everyone goes there.
+my $GH_HALL_412_LIVE = 0;
+my $GH_HALL_412 = { zone => 'highpasskeep', zone_id => 412, version => 60,
+	x => -45, y => -9, z => 18, h => 384 };
 my $GH_HALL_SECONDS = 90 * 86400;   # a hall instance lives 90 days, renewed every time a member enters
 
 # No levitation (owner 2026-11-13: no Spirit of Eagle). Guild Hall Mystic buff tiers, bought in order at the Steward (needs a hall). Hailing the Mystic applies every
@@ -43,6 +50,23 @@ my %GH_BUFF_TIERS = (
 		spells => [5257, 3235, 5513, 5507, 5358, 3463, 3417, 278] }, # Conviction, Focus of Soul, Clairvoyance, Speed of Salik, Nettle Shield, Ferocity, Spirit of the Predator, Spirit of Wolf
 );
 my $GH_BUFF_UNLOCK = 'buffs';
+
+# Hall amenities, one level each, bought by the leader at the Steward (nms_guild_unlocks.unlock_id = the key).
+# Draft prices from docs/guild_halls/GUILD_HALLS.md. The Hall Doorman checks every 30 seconds and spawns what the
+# guild owns (GuildHallAmenitiesSpawn); the Void way is an option on the Doorman itself.
+my %GH_AMENITIES = (
+	void     => { order => 1, min_tier => 1, infamy => 1500, platinum => 100000,
+		name => 'the way to The Void', desc => 'the Hall Doorman also sends members to The Void' },
+	merchant => { order => 2, min_tier => 1, infamy => 2000, platinum => 100000,
+		name => 'a Hall Provisioner', desc => 'a merchant with food, drink and spell reagents' },
+);
+# Amenity NPCs and where they stand in the T1 hall by default (third floor, beside the Banker; first guess until the
+# #loc walk). The leader can move one: /say "place <word>" in the hall saves their own spot (GuildHallPlaceAmenity).
+my %GH_AMENITY_SPAWNS = (
+	merchant => { npc => 1200125, word => 'provisioner', x => -148, y => 80, z => 65.63, h => 384 },
+);
+my $GH_HALL_VERSION = 60;   # every hall zone uses this version
+my $GH_VOID = { zone_id => 459, x => 25.33, y => 78.03, z => 1.21, h => 241.75 };   # rift_config.lua hub
 
 my %gh_bosses;          # npc id => era, loaded once per zone process
 my $gh_bosses_loaded = 0;
@@ -329,34 +353,32 @@ sub GuildHallsUnlockLevel {
 	return $row ? $row->[0] : 0;
 }
 
-# Guild Steward: the leader buys the next Mystic buff tier. Returns an error message, or '' on success.
-sub GuildBuffBuy {
-	my $client   = shift;
+# Guild Steward: the leader buys level $next of an unlock (Mystic tier or amenity) with Infamy and treasury platinum.
+# $cost: { infamy, platinum, min_tier (optional) }; $label starts the "needs" message; $what names it in the guild
+# message; $reason goes to the treasury log. Returns an error message, or '' on success.
+sub GuildUnlockPurchase {
+	my ($client, $unlock_id, $next, $cost, $label, $what, $reason) = @_;
 	my $guild_id = $client->GuildID();
 	my $dbh = plugin::GuildHallsDB() or return "The ledgers are closed. Try again later.";
 
 	if (!plugin::GuildHallsIsLeader($dbh, $guild_id, $client->CharacterID())) {
 		$dbh->disconnect();
-		return "Only your guild's leader may buy the Mystic's blessings.";
+		return "Only your guild's leader may buy $what.";
 	}
 
 	my ($infamy, $treasury, $hall) = plugin::GuildHallsGetGuild($dbh, $guild_id);
 	if (!$hall) {
 		$dbh->disconnect();
-		return "The Mystic serves in a guild hall. Buy a hall first.";
+		return "That serves in a guild hall. Buy a hall first.";
 	}
-
-	my $level = plugin::GuildHallsUnlockLevel($dbh, $guild_id, $GH_BUFF_UNLOCK);
-	my $next  = $level + 1;
-	my $cost  = $GH_BUFF_TIERS{$next};
-	if (!$cost) {
+	if ($hall < ($cost->{min_tier} || 1)) {
 		$dbh->disconnect();
-		return "Your guild already has the Mystic's highest blessings.";
+		return "$label needs hall tier $cost->{min_tier}.";
 	}
 	if ($infamy < $cost->{infamy} || $treasury < $cost->{platinum}) {
 		$dbh->disconnect();
-		return sprintf("Blessings tier %d needs %s Infamy and %s platinum in the treasury. You have %s Infamy and %s platinum.",
-			$next, plugin::GuildHallsCommify($cost->{infamy}), plugin::GuildHallsCommify($cost->{platinum}),
+		return sprintf("%s needs %s Infamy and %s platinum in the treasury. You have %s Infamy and %s platinum.",
+			$label, plugin::GuildHallsCommify($cost->{infamy}), plugin::GuildHallsCommify($cost->{platinum}),
 			plugin::GuildHallsCommify($infamy), plugin::GuildHallsCommify($treasury));
 	}
 
@@ -368,7 +390,7 @@ sub GuildBuffBuy {
 	my $set = $paid == 1 ? $dbh->do(
 		"INSERT INTO nms_guild_unlocks (guild_id, unlock_id, level) VALUES (?, ?, ?)
 		 ON DUPLICATE KEY UPDATE level = IF(level = ? - 1, VALUES(level), level)",
-		undef, $guild_id, $GH_BUFF_UNLOCK, $next, $next) : 0;
+		undef, $guild_id, $unlock_id, $next, $next) : 0;
 	# MariaDB reports 2 rows for an update through ON DUPLICATE KEY, 1 for a new row, 0 if level didn't match
 	if ($paid != 1 || ($set != 1 && $set != 2)) {
 		$dbh->rollback();
@@ -376,13 +398,134 @@ sub GuildBuffBuy {
 		return "The ledgers changed while you were speaking. Ask again.";
 	}
 	$dbh->do("INSERT INTO nms_guild_treasury_log (guild_id, char_id, amount, reason) VALUES (?, ?, ?, ?)",
-		undef, $guild_id, $client->CharacterID(), -$cost->{platinum}, "mystic blessings tier $next");
+		undef, $guild_id, $client->CharacterID(), -$cost->{platinum}, $reason);
 	$dbh->commit();
 	$dbh->disconnect();
 
-	plugin::GuildHallsTell($guild_id, sprintf("%s buys the Guild Hall Mystic's blessings, tier %d, for %s platinum.",
-		$client->GetCleanName(), $next, plugin::GuildHallsCommify($cost->{platinum})));
+	plugin::GuildHallsTell($guild_id, sprintf("%s buys %s for %s platinum.",
+		$client->GetCleanName(), $what, plugin::GuildHallsCommify($cost->{platinum})));
 	return '';
+}
+
+# Guild Steward: the leader buys the next Mystic buff tier. Returns an error message, or '' on success.
+sub GuildBuffBuy {
+	my $client = shift;
+	my $dbh = plugin::GuildHallsDB() or return "The ledgers are closed. Try again later.";
+	my $level = plugin::GuildHallsUnlockLevel($dbh, $client->GuildID(), $GH_BUFF_UNLOCK);
+	$dbh->disconnect();
+
+	my $next = $level + 1;
+	my $cost = $GH_BUFF_TIERS{$next} or return "Your guild already has the Mystic's highest blessings.";
+	return plugin::GuildUnlockPurchase($client, $GH_BUFF_UNLOCK, $next, $cost, "Blessings tier $next",
+		"the Guild Hall Mystic's blessings, tier $next", "mystic blessings tier $next");
+}
+
+# Guild Steward: the leader buys a hall amenity. Returns an error message, or '' on success.
+sub GuildAmenityBuy {
+	my ($client, $id) = @_;
+	my $amenity = $GH_AMENITIES{lc $id} or return "I have nothing like that for sale.";
+	return "Your guild already has $amenity->{name}." if plugin::GuildHasAmenity($client->GuildID(), lc $id);
+	return plugin::GuildUnlockPurchase($client, lc $id, 1, $amenity, ucfirst($amenity->{name}),
+		$amenity->{name}, "amenity " . lc $id);
+}
+
+sub GuildHasAmenity {
+	my ($guild_id, $id) = @_;
+	return 0 if !$guild_id;
+	my $dbh = plugin::GuildHallsDB() or return 0;
+	my $level = plugin::GuildHallsUnlockLevel($dbh, $guild_id, $id);
+	$dbh->disconnect();
+	return $level >= 1;
+}
+
+# Guild Steward: every amenity in store order, with whether the guild owns it
+sub GuildAmenityList {
+	my $guild_id = shift;
+	my $dbh = plugin::GuildHallsDB() or return ();
+	my @list;
+	foreach my $id (sort { $GH_AMENITIES{$a}{order} <=> $GH_AMENITIES{$b}{order} } keys %GH_AMENITIES) {
+		push @list, { %{ $GH_AMENITIES{$id} }, id => $id,
+			owned => plugin::GuildHallsUnlockLevel($dbh, $guild_id, $id) >= 1 };
+	}
+	$dbh->disconnect();
+	return @list;
+}
+
+# Hall Doorman's timer: spawn the amenity NPCs the hall's guild owns and that aren't up yet.
+# The guild comes from gh_hall_guild_<instance>, set by GuildHallEnter.
+sub GuildHallAmenitiesSpawn {
+	my $instance_id = shift;
+	return if !$instance_id;
+	plugin::GuildHallDecorSpawn($instance_id);
+	my $guild_id = quest::get_data("gh_hall_guild_$instance_id") or return;
+	my $entity_list = plugin::val('$entity_list');
+	my @missing = grep { !$entity_list->GetNPCByNPCTypeID(plugin::GuildHallsInt($GH_AMENITY_SPAWNS{$_}{npc})) }
+		sort keys %GH_AMENITY_SPAWNS;
+	return if !@missing;
+
+	my $dbh = plugin::GuildHallsDB() or return;
+	foreach my $id (@missing) {
+		next if plugin::GuildHallsUnlockLevel($dbh, $guild_id, $id) < 1;
+		plugin::GuildHallSpawnAmenity($guild_id, $id);
+	}
+	$dbh->disconnect();
+}
+
+# Spawn one amenity NPC at the guild's saved spot, or the default one
+sub GuildHallSpawnAmenity {
+	my ($guild_id, $id) = @_;
+	my $s = $GH_AMENITY_SPAWNS{$id} or return;
+	my ($x, $y, $z, $h) = ($s->{x}, $s->{y}, $s->{z}, $s->{h});
+	my $saved = quest::get_data("gh_amenity_pos_${guild_id}_$id");
+	($x, $y, $z, $h) = split(/,/, $saved) if $saved =~ /^-?[\d.]+,-?[\d.]+,-?[\d.]+,[\d.]+$/;
+	quest::spawn2(plugin::GuildHallsInt($s->{npc}), 0, 0, $x, $y, $z, $h);
+}
+
+# Hall player script EVENT_SAY: the leader says "place <word>" (e.g. "place provisioner") in their own hall to move
+# that amenity NPC to where they stand, facing the way they face. Returns 1 if the text was a place command.
+sub GuildHallPlaceAmenity {
+	my ($client, $text) = @_;
+	return 0 if $text !~ /^place (\w+)$/i;
+	my $word = lc $1;
+	my ($id) = grep { $GH_AMENITY_SPAWNS{$_}{word} eq $word } keys %GH_AMENITY_SPAWNS;
+	return 0 if !$id;
+
+	my $instance_id = plugin::val('$instanceid') || 0;
+	my $guild_id    = $client->GuildID();
+	if (!$instance_id || plugin::val('$instanceversion') != $GH_HALL_VERSION
+		|| !$guild_id || quest::get_data("gh_hall_guild_$instance_id") ne "$guild_id") {
+		$client->Message(13, "You can only place that in your own guild's hall.");
+		return 1;
+	}
+
+	my $dbh = plugin::GuildHallsDB() or return 1;
+	my $leader = plugin::GuildHallsIsLeader($dbh, $guild_id, $client->CharacterID());
+	my $owned  = plugin::GuildHallsUnlockLevel($dbh, $guild_id, $id) >= 1;
+	$dbh->disconnect();
+	if (!$leader) {
+		$client->Message(13, "Only your guild's leader can place the hall's helpers.");
+		return 1;
+	}
+	if (!$owned) {
+		$client->Message(13, "Your guild has no \u$word yet. The Guild Steward in the Bazaar sells it.");
+		return 1;
+	}
+
+	quest::set_data("gh_amenity_pos_${guild_id}_$id",
+		sprintf("%.2f,%.2f,%.2f,%.1f", $client->GetX(), $client->GetY(), $client->GetZ(), $client->GetHeading()));
+	my $npc = plugin::val('$entity_list')->GetNPCByNPCTypeID(plugin::GuildHallsInt($GH_AMENITY_SPAWNS{$id}{npc}));
+	$npc->Depop() if $npc;
+	plugin::GuildHallSpawnAmenity($guild_id, $id);
+	$client->Message(15, "The \u$word now stands here.");
+	return 1;
+}
+
+# Hall Doorman: send a member to The Void if their guild owns that way. Returns 1 if sent.
+sub GuildHallToVoid {
+	my $client = shift;
+	return 0 if !plugin::GuildHasAmenity($client->GuildID(), 'void');
+	$client->MovePC(plugin::GuildHallsInt($GH_VOID->{zone_id}), $GH_VOID->{x}, $GH_VOID->{y}, $GH_VOID->{z}, $GH_VOID->{h});
+	return 1;
 }
 
 # Guild Hall Mystic: buff the member and their pet with the guild's tier. Returns the tier used (0 = none).
@@ -422,6 +565,7 @@ sub GuildHallEnter {
 		$hall = $GH_HALL_TIERS{$t};
 	}
 	return "Your guild has no hall yet. Its leader can buy one from the Guild Steward." if !$hall;
+	$hall = $GH_HALL_412 if $hall == $GH_HALL_TIERS{1} && ($GH_HALL_412_LIVE || $client->Admin() >= 80);
 
 	# One instance per guild and hall zone; a new one if it expired or the guild moved up a tier
 	my $key = "gh_hall_instance_${guild_id}_$hall->{zone}_$hall->{version}";
@@ -434,6 +578,18 @@ sub GuildHallEnter {
 	} else {
 		quest::UpdateInstanceTimer(plugin::GuildHallsInt($instance_id), plugin::GuildHallsInt($GH_HALL_SECONDS));
 	}
+
+	# The hall's Doorman reads this to spawn the guild's amenities
+	quest::set_data("gh_hall_guild_$instance_id", "$guild_id");
+
+	# Decorations placed in another hall zone (an older tier) go back to storage
+	plugin::GuildDecorReturnOthers($guild_id, $hall->{zone});
+
+	# The guild's current hall copy, "<instance>:<time>", read by the server: the guild bank only opens there
+	# (GuildBankManager::CanUseHere) and the Waypoints map's Guild Hall entry goes there (nms_waypoints.cpp).
+	# Re-stamped only when the copy changes; a new stamp makes a zone reload its copy of the bank.
+	my ($current) = split(/:/, quest::get_data("gh_hall_current_$guild_id"));
+	quest::set_data("gh_hall_current_$guild_id", "$instance_id:" . time()) if ($current || 0) != $instance_id;
 
 	$instance_id = plugin::GuildHallsInt($instance_id);
 	quest::AssignToInstanceByCharID($instance_id, plugin::GuildHallsInt($client->CharacterID()));
@@ -474,4 +630,339 @@ sub GuildHallsStatus {
 		next_tier => $tier + 1,
 		recent   => $recent || [],
 	};
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Decorations (Phase 3, 2026-11-21). sql/2026_11_21_01_guild_decor.sql: nms_guild_decor_catalog (the store),
+# nms_guild_decor_owned (pieces bought and stored), nms_guild_decor_placed (pieces standing in a hall zone).
+# The leader buys at the Guild Steward (GuildDecorStore); the leader and officers place them in their own hall with
+# /say decor (GuildDecorCommand, from the hall zones' player.pl). Placed pieces are static ground objects with the
+# item's model, tagged with the entity variable gh_decor = placed id, spawned by the Hall Doorman's timer.
+# ---------------------------------------------------------------------------------------------------------------
+my %GH_DECOR_CAP  = (1 => 25, 2 => 50, 3 => 75, 4 => 110, 5 => 150);   # placed pieces per hall, by hall tier
+my $GH_DECOR_PAGE = 10;
+my $GH_DECOR_NEAR = 40;      # "decor near" radius
+my $GH_DECOR_VAR  = 'gh_decor';
+
+sub GuildDecorLink {
+	my ($text, $label) = @_;
+	return "[" . quest::silent_saylink($text, $label) . "]";
+}
+
+# Officers and up (rank 1 leader, 2 senior officer, 3 officer)
+sub GuildDecorIsOfficer {
+	my $client = shift;
+	my $rank = $client->GuildRank();
+	return $client->GuildID() && $rank >= 1 && $rank <= 3;
+}
+
+sub GuildDecorCategories {
+	my $dbh = shift;
+	my $rows = $dbh->selectall_arrayref(
+		"SELECT category, COUNT(*) FROM nms_guild_decor_catalog GROUP BY category ORDER BY category = 'Other', category");
+	return @{ $rows || [] };
+}
+
+sub GuildDecorPieceLine {
+	my ($client, $row, $leader, $tier) = @_;   # row: id, name, platinum, min_tier
+	my ($id, $name, $platinum, $min_tier) = @$row;
+	my $line = sprintf("  %s - %s platinum", $name, plugin::GuildHallsCommify($platinum));
+	if ($tier < $min_tier) {
+		$line .= " (needs hall tier $min_tier)";
+	} elsif ($leader) {
+		$line .= " " . plugin::GuildDecorLink("decor buy $id", "buy");
+	}
+	$client->Message(0, $line);
+}
+
+# Guild Steward: the decoration store. Returns 1 if $text was a store command.
+sub GuildDecorStore {
+	my ($client, $text) = @_;
+	return 0 if $text !~ /^(decorations|decor list \d+ \d+|decor buy \d+|decor stored|find .+)$/i;
+	my $guild_id = $client->GuildID() or return 0;
+	my $dbh = plugin::GuildHallsDB() or return 1;
+	my (undef, $treasury, $tier) = plugin::GuildHallsGetGuild($dbh, $guild_id);
+	my $leader = plugin::GuildHallsIsLeader($dbh, $guild_id, $client->CharacterID());
+	my @cats = plugin::GuildDecorCategories($dbh);
+
+	if ($text =~ /^decorations$/i) {
+		my @buttons = map { plugin::GuildDecorLink("decor list $_ 1", "$cats[$_][0] ($cats[$_][1])") } 0 .. $#cats;
+		$client->Message(15, "Decorations for your hall, bought from the treasury and placed by your leader or officers. "
+			. "Say 'find' and a word to search, e.g. 'find bench'.");
+		$client->Message(0, join("  ", @buttons, plugin::GuildDecorLink("decor stored", "your stored pieces")));
+
+	} elsif ($text =~ /^decor list (\d+) (\d+)$/i) {
+		my ($cat, $page) = ($1, $2);
+		if ($cat <= $#cats) {
+			my $name  = $cats[$cat][0];
+			my $pages = int(($cats[$cat][1] + $GH_DECOR_PAGE - 1) / $GH_DECOR_PAGE);
+			$page = 1 if $page < 1;
+			$page = $pages if $page > $pages;
+			my $rows = $dbh->selectall_arrayref(
+				"SELECT id, name, platinum, min_tier FROM nms_guild_decor_catalog WHERE category = ? ORDER BY name LIMIT ? OFFSET ?",
+				undef, $name, $GH_DECOR_PAGE, ($page - 1) * $GH_DECOR_PAGE);
+			$client->Message(15, "$name, page $page of $pages:");
+			plugin::GuildDecorPieceLine($client, $_, $leader, $tier) foreach @{ $rows || [] };
+			my @nav;
+			push @nav, plugin::GuildDecorLink("decor list $cat " . ($page - 1), "< back") if $page > 1;
+			push @nav, plugin::GuildDecorLink("decor list $cat " . ($page + 1), "next >") if $page < $pages;
+			push @nav, plugin::GuildDecorLink("decorations", "categories");
+			$client->Message(0, join("  ", @nav));
+		}
+
+	} elsif ($text =~ /^find (.+)$/i) {
+		my $word = substr($1, 0, 40);
+		$word =~ s/[%_]//g;
+		my $rows = $dbh->selectall_arrayref(
+			"SELECT id, name, platinum, min_tier FROM nms_guild_decor_catalog WHERE name LIKE ? ORDER BY name LIMIT 20",
+			undef, "%$word%");
+		$client->Message(15, @$rows ? "Decorations matching '$word'" . (@$rows == 20 ? " (first 20)" : "") . ":"
+			: "No decorations match '$word'.");
+		plugin::GuildDecorPieceLine($client, $_, $leader, $tier) foreach @$rows;
+
+	} elsif ($text =~ /^decor stored$/i) {
+		my $rows = $dbh->selectall_arrayref(
+			"SELECT c.name, o.stored FROM nms_guild_decor_owned o JOIN nms_guild_decor_catalog c ON c.id = o.catalog_id
+			 WHERE o.guild_id = ? AND o.stored > 0 ORDER BY c.name", undef, $guild_id);
+		$client->Message(15, @$rows ? "Your guild's stored decorations (place them in your hall with /say decor):"
+			: "Your guild has no stored decorations.");
+		$client->Message(0, "  $_->[0] x$_->[1]") foreach @$rows;
+
+	} elsif ($text =~ /^decor buy (\d+)$/i) {
+		my $error = plugin::GuildDecorBuy($dbh, $client, $1, $tier);
+		$client->Message($error ? 13 : 15, $error || "Bought. It waits in your guild's storage: place it in your hall with /say decor.");
+	}
+
+	$dbh->disconnect();
+	return 1;
+}
+
+# Returns an error message, or '' on success
+sub GuildDecorBuy {
+	my ($dbh, $client, $catalog_id, $tier) = @_;
+	my $guild_id = $client->GuildID();
+	return "Only your guild's leader may buy decorations." if !plugin::GuildHallsIsLeader($dbh, $guild_id, $client->CharacterID());
+	return "Decorations go in a guild hall. Buy a hall first." if !$tier;
+	my $piece = $dbh->selectrow_hashref("SELECT id, name, platinum, min_tier FROM nms_guild_decor_catalog WHERE id = ?",
+		undef, $catalog_id) or return "I don't sell that.";
+	return "$piece->{name} needs hall tier $piece->{min_tier}." if $tier < $piece->{min_tier};
+
+	$dbh->begin_work();
+	my $paid = $dbh->do("UPDATE nms_guild_halls SET treasury = treasury - ? WHERE guild_id = ? AND treasury >= ?",
+		undef, $piece->{platinum}, $guild_id, $piece->{platinum});
+	if ($paid != 1) {
+		$dbh->rollback();
+		return sprintf("%s costs %s platinum, more than your treasury holds.", $piece->{name},
+			plugin::GuildHallsCommify($piece->{platinum}));
+	}
+	$dbh->do("INSERT INTO nms_guild_decor_owned (guild_id, catalog_id, stored) VALUES (?, ?, 1)
+		ON DUPLICATE KEY UPDATE stored = stored + 1", undef, $guild_id, $piece->{id});
+	$dbh->do("INSERT INTO nms_guild_treasury_log (guild_id, char_id, amount, reason) VALUES (?, ?, ?, ?)",
+		undef, $guild_id, $client->CharacterID(), -$piece->{platinum}, substr("decor $piece->{name}", 0, 64));
+	$dbh->commit();
+	plugin::GuildHallsTell($guild_id, sprintf("%s buys a decoration for the hall: %s, %s platinum.",
+		$client->GetCleanName(), $piece->{name}, plugin::GuildHallsCommify($piece->{platinum})));
+	return '';
+}
+
+# The objects tagged as decorations in this zone: placed id => object
+sub GuildDecorObjects {
+	my %objects;
+	foreach my $obj (plugin::val('$entity_list')->GetObjectList()) {
+		next if !$obj || !$obj->EntityVariableExists($GH_DECOR_VAR);
+		$objects{ $obj->GetEntityVariable($GH_DECOR_VAR) } = $obj;
+	}
+	return %objects;
+}
+
+sub GuildDecorSpawnOne {
+	my $row = shift;   # placed id, model, x, y, z, heading
+	my ($pid, $model, $x, $y, $z, $h) = @$row;
+	my $ent = quest::creategroundobjectfrommodel($model, $x, $y, $z, $h, 0, 0);
+	my $obj = $ent ? plugin::val('$entity_list')->GetObjectByID($ent) : undef;
+	$obj->SetEntityVariable($GH_DECOR_VAR, "$pid") if $obj;
+	return $obj;
+}
+
+# Hall Doorman's timer: make the hall's objects match the guild's placed pieces for this zone
+sub GuildHallDecorSpawn {
+	my $instance_id = shift;
+	return if !$instance_id;
+	my $guild_id = quest::get_data("gh_hall_guild_$instance_id") or return;
+	my $dbh = plugin::GuildHallsDB() or return;
+	my $rows = $dbh->selectall_arrayref(
+		"SELECT p.id, c.model, p.x, p.y, p.z, p.heading FROM nms_guild_decor_placed p
+		 JOIN nms_guild_decor_catalog c ON c.id = p.catalog_id WHERE p.guild_id = ? AND p.zone = ?",
+		undef, $guild_id, plugin::val('$zonesn'));
+	$dbh->disconnect();
+
+	my %objects = plugin::GuildDecorObjects();
+	my %want = map { $_->[0] => $_ } @{ $rows || [] };
+	foreach my $pid (keys %objects) {
+		$objects{$pid}->Depop() if !$want{$pid};
+	}
+	foreach my $pid (keys %want) {
+		plugin::GuildDecorSpawnOne($want{$pid}) if !$objects{$pid};
+	}
+}
+
+# Hall player script EVENT_SAY: "decor" commands for the leader and officers in their own hall.
+# Returns 1 if $text was a decor command.
+sub GuildDecorCommand {
+	my ($client, $text) = @_;
+	return 0 if $text !~ /^decor(?:\s|$)/i;
+
+	my $instance_id = plugin::val('$instanceid') || 0;
+	my $guild_id    = $client->GuildID();
+	if (!$instance_id || plugin::val('$instanceversion') != $GH_HALL_VERSION
+		|| !$guild_id || quest::get_data("gh_hall_guild_$instance_id") ne "$guild_id") {
+		$client->Message(13, "Decorations can only be placed in your own guild's hall.");
+		return 1;
+	}
+	if (!plugin::GuildDecorIsOfficer($client)) {
+		$client->Message(13, "Only your guild's leader and officers can place decorations.");
+		return 1;
+	}
+
+	my $zone = plugin::val('$zonesn');
+	my $dbh = plugin::GuildHallsDB() or return 1;
+	my (undef, undef, $tier) = plugin::GuildHallsGetGuild($dbh, $guild_id);
+	my $cap = $GH_DECOR_CAP{$tier} || $GH_DECOR_CAP{1};
+
+	if ($text =~ /^decor(?: (\d+))?$/i) {
+		# Stored pieces, with [place] links
+		my $page = $1 || 1;
+		my ($placed) = $dbh->selectrow_array("SELECT COUNT(*) FROM nms_guild_decor_placed WHERE guild_id = ? AND zone = ?",
+			undef, $guild_id, $zone);
+		my $rows = $dbh->selectall_arrayref(
+			"SELECT c.id, c.name, o.stored FROM nms_guild_decor_owned o JOIN nms_guild_decor_catalog c ON c.id = o.catalog_id
+			 WHERE o.guild_id = ? AND o.stored > 0 ORDER BY c.name", undef, $guild_id) || [];
+		my $pages = int((@$rows + $GH_DECOR_PAGE - 1) / $GH_DECOR_PAGE) || 1;
+		$page = $pages if $page > $pages;
+		$client->Message(15, sprintf("Placed in this hall: %d of %d. Stand where a piece should go, facing the way it "
+			. "should face, and click [place].", $placed, $cap));
+		if (!@$rows) {
+			$client->Message(0, "  Nothing in storage. The Guild Steward in the Bazaar sells decorations.");
+		}
+		foreach my $r (@$rows[($page - 1) * $GH_DECOR_PAGE .. ($page * $GH_DECOR_PAGE > @$rows ? $#$rows : $page * $GH_DECOR_PAGE - 1)]) {
+			$client->Message(0, "  $r->[1] x$r->[2] " . plugin::GuildDecorLink("decor place $r->[0]", "place"));
+		}
+		my @nav;
+		push @nav, plugin::GuildDecorLink("decor " . ($page - 1), "< back") if $page > 1;
+		push @nav, plugin::GuildDecorLink("decor " . ($page + 1), "next >") if $page < $pages;
+		push @nav, plugin::GuildDecorLink("decor near", "pieces near me");
+		$client->Message(0, join("  ", @nav));
+
+	} elsif ($text =~ /^decor place (\d+)$/i) {
+		my $catalog_id = $1;
+		my ($placed) = $dbh->selectrow_array("SELECT COUNT(*) FROM nms_guild_decor_placed WHERE guild_id = ? AND zone = ?",
+			undef, $guild_id, $zone);
+		if ($placed >= $cap) {
+			$client->Message(13, "This hall holds $cap decorations at its tier. Remove one first.");
+		} else {
+			$dbh->begin_work();
+			my $took = $dbh->do("UPDATE nms_guild_decor_owned SET stored = stored - 1 WHERE guild_id = ? AND catalog_id = ? AND stored > 0",
+				undef, $guild_id, $catalog_id);
+			if ($took != 1) {
+				$dbh->rollback();
+				$client->Message(13, "Your guild has none of those in storage.");
+			} else {
+				$dbh->do("INSERT INTO nms_guild_decor_placed (guild_id, catalog_id, zone, x, y, z, heading, placed_by)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?)", undef, $guild_id, $catalog_id, $zone,
+					$client->GetX(), $client->GetY(), $client->GetZ(), $client->GetHeading(), $client->CharacterID());
+				my $pid = $dbh->last_insert_id(undef, undef, undef, undef);
+				$dbh->commit();
+				my $row = $dbh->selectrow_arrayref(
+					"SELECT p.id, c.model, p.x, p.y, p.z, p.heading FROM nms_guild_decor_placed p
+					 JOIN nms_guild_decor_catalog c ON c.id = p.catalog_id WHERE p.id = ?", undef, $pid);
+				plugin::GuildDecorSpawnOne($row) if $row;
+				plugin::GuildDecorPieceMenu($client, $pid, "Placed.");
+			}
+		}
+
+	} elsif ($text =~ /^decor near$/i) {
+		my $rows = $dbh->selectall_arrayref(
+			"SELECT p.id, c.name, p.x, p.y FROM nms_guild_decor_placed p JOIN nms_guild_decor_catalog c ON c.id = p.catalog_id
+			 WHERE p.guild_id = ? AND p.zone = ?", undef, $guild_id, $zone) || [];
+		my ($cx, $cy) = ($client->GetX(), $client->GetY());
+		my @near = sort { $a->[4] <=> $b->[4] } grep { $_->[4] <= $GH_DECOR_NEAR }
+			map { [@$_, sqrt(($_->[2] - $cx) ** 2 + ($_->[3] - $cy) ** 2)] } @$rows;
+		$client->Message(15, @near ? "Decorations near you, closest first:" : "No decorations within $GH_DECOR_NEAR feet of you.");
+		foreach my $r (@near[0 .. ($#near > 9 ? 9 : $#near)]) {
+			$client->Message(0, sprintf("  %s (%d ft) %s", $r->[1], $r->[4], plugin::GuildDecorLink("decor edit $r->[0]", "edit")));
+		}
+
+	} elsif ($text =~ /^decor edit (\d+)$/i) {
+		plugin::GuildDecorPieceMenu($client, $1, "");
+
+	} elsif ($text =~ /^decor (turn|move|remove) (\d+)(?: (-?\d+))?$/i) {
+		my ($action, $pid, $amount) = (lc $1, $2, $3 || 0);
+		my $row = $dbh->selectrow_hashref("SELECT * FROM nms_guild_decor_placed WHERE id = ? AND guild_id = ? AND zone = ?",
+			undef, $pid, $guild_id, $zone);
+		if (!$row) {
+			$client->Message(13, "That decoration isn't in this hall.");
+		} else {
+			my %objects = plugin::GuildDecorObjects();
+			$objects{$pid}->Depop() if $objects{$pid};
+			if ($action eq 'remove') {
+				$dbh->begin_work();
+				$dbh->do("DELETE FROM nms_guild_decor_placed WHERE id = ?", undef, $pid);
+				$dbh->do("INSERT INTO nms_guild_decor_owned (guild_id, catalog_id, stored) VALUES (?, ?, 1)
+					ON DUPLICATE KEY UPDATE stored = stored + 1", undef, $guild_id, $row->{catalog_id});
+				$dbh->commit();
+				$client->Message(15, "Removed. It's back in your guild's storage.");
+			} else {
+				if ($action eq 'turn') {
+					# headings run 0-512 for a full circle; $amount is in degrees
+					my $h = ($row->{heading} + $amount * 512 / 360) % 512;
+					$dbh->do("UPDATE nms_guild_decor_placed SET heading = ? WHERE id = ?", undef, $h, $pid);
+				} else {
+					$dbh->do("UPDATE nms_guild_decor_placed SET x = ?, y = ?, z = ?, heading = ? WHERE id = ?", undef,
+						$client->GetX(), $client->GetY(), $client->GetZ(), $client->GetHeading(), $pid);
+				}
+				my $spawn = $dbh->selectrow_arrayref(
+					"SELECT p.id, c.model, p.x, p.y, p.z, p.heading FROM nms_guild_decor_placed p
+					 JOIN nms_guild_decor_catalog c ON c.id = p.catalog_id WHERE p.id = ?", undef, $pid);
+				plugin::GuildDecorSpawnOne($spawn) if $spawn;
+				plugin::GuildDecorPieceMenu($client, $pid, $action eq 'turn' ? "Turned." : "Moved to where you stand.");
+			}
+		}
+	} else {
+		$client->Message(13, "Say 'decor' for your stored pieces, or 'decor near' for the ones around you.");
+	}
+
+	$dbh->disconnect();
+	return 1;
+}
+
+# One placed piece's controls
+sub GuildDecorPieceMenu {
+	my ($client, $pid, $prefix) = @_;
+	$client->Message(15, ($prefix ? "$prefix " : "") . "Adjust it:");
+	$client->Message(0, join("  ",
+		plugin::GuildDecorLink("decor turn $pid -45", "turn left"),
+		plugin::GuildDecorLink("decor turn $pid 45", "turn right"),
+		plugin::GuildDecorLink("decor turn $pid 180", "turn around"),
+		plugin::GuildDecorLink("decor move $pid", "move here"),
+		plugin::GuildDecorLink("decor remove $pid", "remove"),
+		plugin::GuildDecorLink("decor", "stored pieces")));
+}
+
+# Pieces the guild placed in any zone but $zone go back to its storage (the guild moved to another hall zone)
+sub GuildDecorReturnOthers {
+	my ($guild_id, $zone) = @_;
+	my $dbh = plugin::GuildHallsDB() or return;
+	my $rows = $dbh->selectall_arrayref(
+		"SELECT catalog_id, COUNT(*) FROM nms_guild_decor_placed WHERE guild_id = ? AND zone <> ? GROUP BY catalog_id",
+		undef, $guild_id, $zone);
+	if ($rows && @$rows) {
+		$dbh->begin_work();
+		foreach my $r (@$rows) {
+			$dbh->do("INSERT INTO nms_guild_decor_owned (guild_id, catalog_id, stored) VALUES (?, ?, ?)
+				ON DUPLICATE KEY UPDATE stored = stored + VALUES(stored)", undef, $guild_id, $r->[0], $r->[1]);
+		}
+		$dbh->do("DELETE FROM nms_guild_decor_placed WHERE guild_id = ? AND zone <> ?", undef, $guild_id, $zone);
+		$dbh->commit();
+	}
+	$dbh->disconnect();
 }

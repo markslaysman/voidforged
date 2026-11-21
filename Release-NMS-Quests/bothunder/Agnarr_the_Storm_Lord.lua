@@ -7,16 +7,27 @@ function event_combat(e)
 		eq.stop_timer("Reset")
 		eq.set_timer("Adds", 120 * 1000)
 	else
-		eq.set_timer("Reset", 300 * 1000)
+		-- NMS: a failed pull resets after 1 minute out of combat (was 5, and only his HP came back)
+		eq.set_timer("Reset", 60 * 1000)
 		eq.stop_timer("Adds")
 	end
 end
 
+-- NMS: his four storm lords and the storm adds from the portals; a reset clears them all
+local EVENT_ADDS = { 209104, 209105, 209106, 209115, 209107, 209124, 209125, 209126 }
+
 function event_timer(e)
 	if e.timer == "Reset" then
+		eq.stop_timer("Reset")
+		eq.stop_timer("Help")
+		for _, npc_id in ipairs(EVENT_ADDS) do
+			eq.depop_all(npc_id)
+		end
+		e.self:BuffFadeAll()
+		e.self:WipeHateList()
 		e.self:SetHP(e.self:GetMaxHP())
 		eq.set_next_hp_event(98)
-		eq.stop_timer("Reset")
+		eq.zone_emote(0, "The storm around Agnarr calms as he gathers his strength again.")
 	elseif e.timer == "Help" then
 		help_agnarr(e)
 		eq.stop_timer("Help")

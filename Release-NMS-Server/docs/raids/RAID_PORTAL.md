@@ -69,12 +69,22 @@ and 344 AC.
 Per added raid member, as settings:
 
 - HP: +100%, so 6 players fight 6x HP and 72 players fight 72x HP.
-- Damage: +5%, capped at +50%.
+- Melee damage: +10%, capped at +100% (raised from +5% / +50% on 2026-11-19).
+
+Raised 2026-11-19 because T1 was too easy for players past rift 100:
+
+- Boss spells scale with the tier like a Rift Guardian's: spellscale 100 x the damage factor, so 1,090% at T1 and
+  5,090% at T5. The per-boss `spellscale` field in raid_portal.lua is no longer used.
+- Every portal boss rolls champion affixes: one per 100 solo tiers plus one (2 at T1, 6 at T5). Summoner, Splitter
+  and Juggernaut are left out. Boss scripts get them from `portal.with_affixes()` on their last line.
+- An enrage 5 minutes after the pull (`SHARED.enrage_ms`): Blind Rage, the Guardian's enrage. A wipe reset starts
+  the clock and the affix state over.
+- Not yet covered: Saryrn, Solusek Ro and Muzlakh run their open-world scripts and the Matriarch runs an encounter,
+  so those four get the new spell and melee scaling but no affixes or enrage.
 
 Still to tune:
 
-- Boss spell damage. Rift scaling multiplies it by 10.9 at T100, which could one-shot players with a late-game boss's
-  big nuke. Each boss needs its own spell damage value.
+- Boss spell damage per boss, if a late-game boss's big nuke one-shots players at the tier scaling.
 - Adds and helper NPCs, which must be scaled when they spawn. The starting values are 2% of boss HP and 50% of boss
   melee.
 - Bosses are set to level 70 like the Guardian, unless testing shows a reason not to.

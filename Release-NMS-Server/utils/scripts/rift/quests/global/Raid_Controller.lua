@@ -31,7 +31,14 @@ function event_timer(e)
     local spawned = info and eq.get_entity_list():GetNPCByNPCTypeID(info.boss_id)
     if not spawned or not spawned.valid then return end
 
-    if spawned:IsEngaged() or spawned:GetHP() >= spawned:GetMaxHP() then
+    -- A pull counts until the boss has been out of combat for 30 seconds, even if it is back to full
+    -- HP by then (its adds would otherwise stay up)
+    if spawned:IsEngaged() then
+        e.self:SetEntityVariable("raid_fought", "1")
+        e.self:SetEntityVariable("raid_idle", "0")
+        return
+    end
+    if spawned:GetHP() >= spawned:GetMaxHP() and not e.self:EntityVariableExists("raid_fought") then
         e.self:SetEntityVariable("raid_idle", "0")
         return
     end
@@ -44,7 +51,9 @@ function event_timer(e)
         spawned:Heal()
         spawned:GMMove(boss.spawn[1], boss.spawn[2], boss.spawn[3], boss.spawn[4])
         spawned:DeleteEntityVariable("raid_adds")
+        eq.depop_all(portal.NPC.ADD) -- the shared "adds at 50%" mechanic's guardians
         eq.signal(info.boss_id, portal.RESET_SIGNAL) -- a boss with phases puts them back
         e.self:SetEntityVariable("raid_idle", "0")
+        e.self:DeleteEntityVariable("raid_fought")
     end
 end

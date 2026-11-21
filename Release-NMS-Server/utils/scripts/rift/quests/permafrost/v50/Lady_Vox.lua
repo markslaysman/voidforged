@@ -33,3 +33,6 @@ function event_timer(e)
         portal.shared_timer(e.self, e.timer)
     end
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

@@ -51,3 +51,6 @@ function event_signal(e)
         eq.set_timer("popadds", 2 * 1000)
     end
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

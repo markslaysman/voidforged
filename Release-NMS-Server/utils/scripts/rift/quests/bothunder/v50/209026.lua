@@ -69,3 +69,6 @@ function event_signal(e)
         eq.set_next_hp_event(98)
     end
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

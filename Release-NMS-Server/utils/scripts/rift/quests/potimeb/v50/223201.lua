@@ -89,3 +89,6 @@ end
 function event_death_complete(e)
     eq.depop_all(VORTEX)
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()

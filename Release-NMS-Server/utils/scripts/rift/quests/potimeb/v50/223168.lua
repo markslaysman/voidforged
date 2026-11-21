@@ -62,3 +62,6 @@ function event_signal(e)
         set_default_stats(e)
     end
 end
+
+-- Champion affixes and the enrage clock (lua_modules/raid_portal.lua)
+portal.with_affixes()
