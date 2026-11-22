@@ -6,8 +6,15 @@
 
 local portal = require("raid_portal")
 
+-- Her spell list (141) inherits the cleric list (1); at the raid's level 70 that let her cast
+-- Supernal Remedy, Complete Heal and the other cleric heals on herself. The raid Vox casts no heals.
+local CLERIC_HEALS = { 9, 12, 13, 15, 17, 200, 1518, 1519, 2182, 3465, 3480, 9755 }
+
 function event_spawn(e)
     portal.shared_spawn(e.self)
+    for _, spell_id in ipairs(CLERIC_HEALS) do
+        e.self:RemoveAISpell(spell_id)
+    end
 end
 
 function event_combat(e)

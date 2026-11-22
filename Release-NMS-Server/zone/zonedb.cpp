@@ -2946,7 +2946,10 @@ void ZoneDatabase::SaveBuffs(Client *client)
 	);
 
 	auto      buffs          = client->GetBuffs();
-	const int max_buff_slots = client->GetMaxBuffSlots();
+	// Long buffs and the song window. Stock saved only the long buffs, so every song vanished on
+	// a zone and the bard's auto re-pulse (spell_effects.cpp BuffProcess) had nothing to restart
+	// from. The disc slot stays out, as before.
+	const int max_buff_slots = client->GetMaxBuffSlots() + client->GetMaxSongSlots();
 
 	std::vector<CharacterBuffsRepository::CharacterBuffs> v;
 
@@ -2958,6 +2961,10 @@ void ZoneDatabase::SaveBuffs(Client *client)
 		if (!IsValidOrSuppressedSpell(buffs[slot_id].spellid)) {
 			continue;
 		}
+		// Only helpful songs and short buffs carry through a zone, never a debuff
+		if (slot_id >= client->GetMaxBuffSlots() && IsDetrimentalSpell(buffs[slot_id].spellid)) {
+			continue;
+		}
 
 		character_buff_count++;
 	}
@@ -2966,6 +2973,10 @@ void ZoneDatabase::SaveBuffs(Client *client)
 
 	for (int slot_id = 0; slot_id < max_buff_slots; slot_id++) {
 		if (!IsValidOrSuppressedSpell(buffs[slot_id].spellid)) {
+			continue;
+		}
+		// Only helpful songs and short buffs carry through a zone, never a debuff
+		if (slot_id >= client->GetMaxBuffSlots() && IsDetrimentalSpell(buffs[slot_id].spellid)) {
 			continue;
 		}
 
@@ -3021,7 +3032,8 @@ void ZoneDatabase::SaveBuffs(Client *client)
 void ZoneDatabase::LoadBuffs(Client *client)
 {
 	auto buffs          = client->GetBuffs();
-	int  max_buff_slots = client->GetMaxBuffSlots();
+	// Song window included, to match SaveBuffs
+	int  max_buff_slots = client->GetMaxBuffSlots() + client->GetMaxSongSlots();
 
 	for (int slot_id = 0; slot_id < max_buff_slots; ++slot_id) {
 		buffs[slot_id].spellid = SPELL_UNKNOWN;

@@ -195,7 +195,10 @@ sub GuildInfamyNPCDeath {
 
 		my $per = int($tier / $GH_RIFT_DIVISOR);
 		$per = 1 if $per < 1;
-		my @char_ids = map { $_->CharacterID() } plugin::val('$entity_list')->GetClientList();
+		# Everyone in the zone plus every member still assigned to the rift (dead at bind, camped)
+		my %seen = map { $_->CharacterID() => 1 } plugin::val('$entity_list')->GetClientList();
+		$seen{$_} = 1 foreach (quest::GetCharactersInInstance($instance_id) =~ /\((\d+)\)/g);
+		my @char_ids = keys %seen;
 		plugin::GuildInfamyAward(\@char_ids, $per, 'rift', '', "Tier $tier rift cleared");
 		return;
 	}

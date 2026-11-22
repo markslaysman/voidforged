@@ -553,6 +553,12 @@ bool DynamicItemsManager::SyncRiftHeart(Client *c)
 		bool changed = false;
 		if (inst->IsRiftHeart()) {
 			changed |= sync(inst, ItemInstance::RIFT_HEART_KEY, heart_level);
+			// Radiant Cure is unlimited (maxcharges -1, 2026-11-22). Hearts made before that kept 0 charges,
+			// and the click checks the item's own charges ("out of charges"), so put them on unlimited too.
+			if (inst->GetCharges() != -1) {
+				inst->SetCharges(-1);
+				changed = true;
+			}
 		} else if (inst->IsRaidCore()) {
 			changed |= sync(inst, ItemInstance::RAID_CORE_KEY, core_level);
 		}

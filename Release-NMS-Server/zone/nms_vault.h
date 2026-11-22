@@ -76,10 +76,16 @@ void NmsVaultKeepClickies(Client *c);
 const EQ::ItemData *NmsVaultProcItem(Client *c, uint16 hand);
 int NmsVaultProcAugs(Client *c, uint16 hand, const EQ::ItemData **out_augs, int max_augs);
 void NmsVaultApplyLockerBonuses(Client *c, StatBonuses *b);
+EQ::ItemInstance *NmsVaultLockerBonusItem(Client *c);
 bool NmsVaultBankAccess(Client *c);
 bool NmsVaultIsMerchant(Client *c, uint16 entity_id);
 void NmsVaultApplyModBonuses(Client *c, StatBonuses *b);
 int NmsVaultLockerFocusList(Client *c, const EQ::ItemData **out, int max);
+
+// Vault Resonance (docs/vault/VAULT_RESONANCE.md): one buff slot carries every stat-only vault clicky
+bool NmsVaultIsResonanceSpell(uint16 spell_id);
+void NmsVaultResonanceBonuses(Client *c, StatBonuses *b, int slot);
+bool NmsVaultResonanceBlocks(Client *c, uint16 spell_id, int caster_level);
 int NmsVaultTryDepositInstance(Client *c, EQ::ItemInstance *inst);
 
 #endif

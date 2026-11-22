@@ -107,6 +107,7 @@ Copyright (C) 2001-2002 EQEMu Development Team (http://eqemu.org)
 #include "mob.h"
 #include "water_map.h"
 #include "nms_weapon_procs.h"
+#include "nms_vault.h"
 
 extern Zone         *zone;
 extern volatile bool is_zone_loaded;
@@ -3920,6 +3921,32 @@ bool Mob::HasDiscBuff()
 // stacking problems, and -2 if this is not a buff
 // if caster is null, the buff will be added with the caster level being
 // the level of the mob
+// Index of spell_id in Custom:StackingPromiseSpells (weakest tier first), or -1 when it is not a stacking promise
+int StackingPromiseRank(uint16 spell_id)
+{
+	if (!IsValidSpell(spell_id)) {
+		return -1;
+	}
+	static std::string cached_rule;
+	static std::vector<uint16> ids;
+	const std::string rule = RuleS(Custom, StackingPromiseSpells);
+	if (rule != cached_rule) {
+		cached_rule = rule;
+		ids.clear();
+		for (const auto &s : Strings::Split(rule, ',')) {
+			if (Strings::IsNumber(s)) {
+				ids.push_back(static_cast<uint16>(Strings::ToUnsignedInt(s)));
+			}
+		}
+	}
+	for (size_t i = 0; i < ids.size(); i++) {
+		if (ids[i] == spell_id) {
+			return static_cast<int>(i);
+		}
+	}
+	return -1;
+}
+
 int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_override, bool disable_buff_overwrite)
 {
 	int buffslot, ret, caster_level, emptyslot = -1;
@@ -3943,8 +3970,44 @@ int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_overrid
 		return -2;	// no duration? this isn't a buff
 	}
 
+	// Stacking promise (Custom:StackingPromiseSpells): a new one adds a stack to the promise already
+	// waiting instead of replacing it, so no heal is lost. The timer is left alone, so the stacks land
+	// together when the first promise runs out; a stronger tier upgrades the waiting promise.
+	if (const int new_rank = StackingPromiseRank(spell_id); new_rank >= 0) {
+		const int slots = GetMaxTotalSlots();
+		for (int slot = 0; slot < slots; slot++) {
+			const int old_rank = StackingPromiseRank(buffs[slot].spellid);
+			if (old_rank < 0) {
+				continue;
+			}
+			// One promise per caster: another Paladin's promise is its own buff, with its own stacks and timer
+			if (strcasecmp(buffs[slot].caster_name, caster ? caster->GetCleanName() : "") != 0) {
+				continue;
+			}
+			const int max_stacks = std::max(1, RuleI(Custom, PromiseMaxStacks));
+			buffs[slot].promise_stacks = static_cast<uint8>(std::min(max_stacks, std::max<int>(1, buffs[slot].promise_stacks) + 1));
+			if (new_rank > old_rank) {
+				buffs[slot].spellid     = spell_id;
+				buffs[slot].casterlevel = caster_level;
+				buffs[slot].UpdateClient = true;
+			}
+			LogSpells("Buff [{}] stacked onto promise [{}] in slot [{}], now [{}] stacks", spell_id, buffs[slot].spellid, slot, buffs[slot].promise_stacks);
+			return slot;
+		}
+	}
+
 	LogSpells("Trying to add buff [{}] cast by [{}] (cast level [{}]) with duration [{}]",
 		spell_id, caster?caster->GetName():"UNKNOWN", caster_level, duration);
+
+	// A stronger folded vault clicky (Vault Resonance, zone/nms_vault.cpp) blocks it like a real buff would
+	if (IsClient() && NmsVaultResonanceBlocks(CastToClient(), spell_id, caster_level)) {
+		LogSpells("Adding buff [{}] failed: blocked by a Vault Resonance spell", spell_id);
+		if (caster && caster->IsClient() && RuleB(Client, UseLiveBlockedMessage) && caster->GetClass() != Class::Bard) {
+			caster->Message(Chat::Red, fmt::format("Your {} did not take hold on {}. (Blocked by {}.)",
+				spells[spell_id].name, GetName(), spells[RuleI(Custom, VaultResonanceSpell)].name).c_str());
+		}
+		return -1;
+	}
 
 	// first we loop through everything checking that the spell
 	// can stack with everything. this is to avoid stripping the spells
@@ -3965,6 +4028,12 @@ int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_overrid
 
 		if (IsValidOrSuppressedSpell(curbuf.spellid)) {
 			uint16 buff_spellid = curbuf.spellid == SPELL_SUPPRESSED ? curbuf.suppressedid : curbuf.spellid;
+
+			// Stacking promises from different casters sit side by side (see the promise check above)
+			if (StackingPromiseRank(spell_id) >= 0 && StackingPromiseRank(buff_spellid) >= 0 &&
+				strcasecmp(curbuf.caster_name, caster ? caster->GetCleanName() : "") != 0) {
+				continue;
+			}
 
 			// there's a buff in this slot
 			ret = CheckStackConflict(
@@ -4162,6 +4231,7 @@ int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_overrid
 	buffs[emptyslot].virus_spread_time = 0;
 	buffs[emptyslot].instrument_mod = caster ? caster->GetInstrumentMod(spell_id) : 10;
 	buffs[emptyslot].ticsinitial = duration;
+	buffs[emptyslot].promise_stacks = StackingPromiseRank(spell_id) >= 0 ? 1 : 0;
 
 	buffs[emptyslot].InitExpirationTimer();
 
@@ -4216,6 +4286,11 @@ int Mob::CanBuffStack(uint16 spellid, uint8 caster_level, bool iFailIfOverwrite)
 	int i, ret, firstfree = -2;
 
 	LogAIDetail("Checking if buff [{}] cast at level [{}] can stack on me.[{}]", spellid, caster_level, iFailIfOverwrite?" failing if we would overwrite something":"");
+
+	// A stronger folded vault clicky (Vault Resonance) blocks it like a real buff would
+	if (IsClient() && NmsVaultResonanceBlocks(CastToClient(), spellid, caster_level)) {
+		return -1;
+	}
 
 	int buff_count = GetMaxTotalSlots();
 	for (i=0; i < buff_count; i++)

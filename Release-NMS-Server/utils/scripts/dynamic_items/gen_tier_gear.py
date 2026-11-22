@@ -203,7 +203,8 @@ for t in tiers:
         iid = tier_item_id(t['tier'], tg['augment_block'] + n)
         name = name_of(t['prefix'] or v['tier1_prefix'], a['name'])
         over = {'id': str(iid), 'Name': quote(name), 'lore': quote(name), 'itemtype': '54', 'augtype': str(tg['augment_type']),
-                'slots': str(tg['augment_slots']), 'classes': '65535', 'races': '65535', 'icon': str(a['icon']),
+                'slots': str(tg['augment_slots']), 'classes': '65535', 'races': '65535',
+                'icon': str(a['icons_by_tier'][t['tier'] - 1] if 'icons_by_tier' in a else a['icon']),
                 'price': '0'}
         for i in range(1, 7):
             over[f'augslot{i}type'] = '0'
@@ -224,19 +225,23 @@ for c in tg['scale_columns']:
         sys.exit(f'unknown items column {c}')
 
 
-def scaled_copy(source_id, iid, prefix, mult, extra=None):
-    """Copy of a Legendary item: tier prefix in place of the ' (Legendary)' suffix, stats x mult (as scaled()), No Trade."""
+def scaled_copy(source_id, iid, prefix, mult, extra=None, step=0):
+    """Copy of a Legendary item: tier prefix in place of the ' (Legendary)' suffix, stats x mult (as scaled()), No Trade.
+    step: the tier's place above the Legendary (T0). A stat is at least the source's + step, so a small one (a +1 heroic)
+    still goes up every tier instead of rounding to the same number twice (2026-11-22)."""
     name = f"CONCAT({quote(prefix + ' ')}, REPLACE(`Name`, ' (Legendary)', ''))"
     over = {'id': str(iid), 'Name': name, 'lore': name, 'nodrop': '0', 'price': '0'}
     for c in tg['scale_columns']:
-        over[c] = f'IF(`{c}` > 0, GREATEST(1, ROUND(`{c}` * {mult})), ROUND(`{c}` * {mult}))'
+        over[c] = f'IF(`{c}` > 0, GREATEST(1, ROUND(`{c}` * {mult}), `{c}` + {step}), ROUND(`{c}` * {mult}))'
     over.update(extra or {})
     return copy_row('items', item_cols, source_id, over)
 
 
 TWO_HAND_TYPES = {1, 4, 35}  # 2H slashing, blunt, piercing
-weapon_src = {int(r[0]): (int(r[1]), int(r[2]), int(r[3])) for r in query(
-    f"SELECT id, classes, itemtype, slots FROM items WHERE id IN ({', '.join(str(s) for s in tg['weapons'])})")}
+weapon_src = {int(r[0]): (int(r[1]), int(r[2]), int(r[3]), int(r[4])) for r in query(
+    f"SELECT id, classes, itemtype, slots, focuseffect FROM items WHERE id IN ({', '.join(str(s) for s in tg['weapons'])})")}
+# Focus effects step up per gear tier (weapon_effect_ladders: source spell -> one spell per gear tier)
+weapon_ladders = {int(k): v for k, v in tg.get('weapon_effect_ladders', {}).items()}
 missing = [s for s in tg['weapons'] if s not in weapon_src]
 if missing:
     sys.exit(f'weapon sources not in items: {missing}')
@@ -245,7 +250,7 @@ sql.append('-- Weapons and shields, gear tiers 1-5 (copies of the Legendary Plan
 for t in tiers:
     vendor_items[('weapons', t['tier'])] = []
     for n, src in enumerate(tg['weapons']):
-        src_classes, itemtype, slots = weapon_src[src]
+        src_classes, itemtype, slots, focus = weapon_src[src]
         kind = 'two_hand' if itemtype in TWO_HAND_TYPES else 'range' if slots == 2048 else 'other'
         # Weapons scale a step ahead of armor (2026-11-12): tier 1 is 1.5x the Legendary, not a plain copy of it
         wmult = t.get('weapon_mult', t['mult'])
@@ -258,7 +263,10 @@ for t in tiers:
             # weapon_slots: a slot mask that replaces the source's (2026-11-21: Jagged Timeforged Blade also fits range)
             if str(src) in tg.get('weapon_slots', {}):
                 over['slots'] = str(tg['weapon_slots'][str(src)])
-            sql.append(scaled_copy(src, iid, t['prefix'] or v['tier1_prefix'], wmult, over))
+            if focus in weapon_ladders:
+                sid = weapon_ladders[focus][t['tier'] - 1]
+                over['focuseffect'] = str(spell_ids[sid] if isinstance(sid, str) else sid)
+            sql.append(scaled_copy(src, iid, t['prefix'] or v['tier1_prefix'], wmult, over, t['tier']))
             dynamic_rows.append((iid, cid, t['tier'], roll, 'Tier weapon'))
             vendor_items[('weapons', t['tier'])].append((iid, 1 << (cid - 1)))
 sql.append('')
@@ -280,7 +288,7 @@ for rt in range(1, ra['raid_tiers'] + 1):
             if fx in raid_ladders:
                 sid = raid_ladders[fx][rt - 1]
                 extra[col] = str(spell_ids[sid] if isinstance(sid, str) else sid)
-        sql.append(scaled_copy(src, iid, gear['prefix'], gear['mult'], extra))
+        sql.append(scaled_copy(src, iid, gear['prefix'], gear['mult'], extra, rt))
         raid_items[rt].append(iid)
 sql.append('')
 

@@ -36,7 +36,7 @@ added = replaced = 0
 for s in spells:
     parts = by_id[s['copy']].split('^')
     parts[0], parts[1] = str(s['id']), s['name']
-    if s['key'].startswith('raid_'):  # raid augment ranks show their values; older entries keep the copied line
+    if s['key'].startswith(('raid_', 'vault_', 'wfocus_')):  # raid augment ranks and vault spells show their own values; older entries keep the copied line
         set_effects(parts, s['effects'])
     if s['id'] in by_id:
         replaced += 1

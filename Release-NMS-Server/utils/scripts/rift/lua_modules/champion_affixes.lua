@@ -158,6 +158,12 @@ function affixes.try_initialize(npc, opts)
         table.insert(chosen, table.remove(pool, math.random(1, #pool)))
     end
     npc:SetEntityVariable("champion_affix", table.concat(chosen, ","))
+    if opts.record then
+        -- Raid bosses: keep a copy for staff (data_buckets raid_affix_<instance>_<npc type>, 2 days)
+        eq.set_data("raid_affix_" .. eq.get_zone_instance_id() .. "_" .. npc:GetNPCTypeID(),
+            os.date("!%Y-%m-%d %H:%M:%S") .. "|" .. eq.get_zone_short_name() .. "|" .. npc:GetCleanName() .. "|" .. table.concat(chosen, ","),
+            "172800")
+    end
 
     -- Show the affixes as a surname under the mob's name
     local title = opts.title

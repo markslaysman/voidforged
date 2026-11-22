@@ -18,6 +18,7 @@
 #include "string_ids.h"
 
 #include <fmt/format.h>
+#include <algorithm>
 #include <unordered_map>
 #include <vector>
 
@@ -45,6 +46,7 @@ namespace {
 		LockerModItem mods[4];
 		std::vector<uint32> clicky_items;
 		time_t next_clicky_check = 0;
+		std::vector<uint16> folded; // Vault Resonance: usable stat-only clicky spells, one each, vault order
 	};
 
 	std::unordered_map<uint32, LockerCache> locker_cache;
@@ -326,6 +328,244 @@ namespace {
 		}
 	}
 
+	// ---- Vault Resonance (docs/vault/VAULT_RESONANCE.md) ----
+	// Every stat-only vault clicky is carried by one Vault Resonance buff instead of a buff each. Its
+	// bonuses are applied in Mob::CalcSpellBonuses (NmsVaultResonanceBonuses), stacking is checked against
+	// real buffs and the other folded spells with the stock CheckStackConflict, so only the strongest counts.
+
+	uint16 ResonanceSpellId()
+	{
+		return static_cast<uint16>(RuleI(Custom, VaultResonanceSpell));
+	}
+
+	// Off by rule, or the spell row isn't in the database yet (it ships with its client patch)
+	bool ResonanceOn()
+	{
+		return RuleB(Custom, VaultResonance) && ResonanceSpellId() != 0 && IsValidSpell(ResonanceSpellId());
+	}
+
+	// Allow-list: effects that work entirely through ApplySpellsBonuses and need no buff of their own.
+	// Anything not listed (movement, see invis, illusions, runes, procs, focus effects...) keeps a real buff.
+	bool IsResonanceStatEffect(uint16 spell_id, int i)
+	{
+		const auto &sp = spells[spell_id];
+		switch (sp.effect_id[i]) {
+			case SE_CurrentHP:
+			case SE_CurrentMana:
+			case SE_CurrentEndurance:
+				return sp.base_value[i] >= 0; // regen (applied by bonuses), never a drain
+			case SE_ArmorClass:
+			case SE_ATK:
+			case SE_STR:
+			case SE_DEX:
+			case SE_AGI:
+			case SE_STA:
+			case SE_INT:
+			case SE_WIS:
+			case SE_CHA:
+			case SE_AllStats:
+			case SE_AttackSpeed:
+			case SE_AttackSpeed2:
+			case SE_AttackSpeed3:
+			case SE_ResistFire:
+			case SE_ResistCold:
+			case SE_ResistPoison:
+			case SE_ResistDisease:
+			case SE_ResistMagic:
+			case SE_ResistCorruption:
+			case SE_ResistAll:
+			case SE_DamageShield:
+			case SE_TotalHP:
+			case SE_MaxHPChange:
+			case SE_ManaPool:
+			case SE_EndurancePool:
+			case SE_ManaRegen_v2:
+			case SE_CriticalHitChance:
+			case SE_CriticalSpellChance:
+			case SE_Accuracy:
+			case SE_AvoidMeleeChance:
+			case SE_MeleeMitigation:
+			case SE_StrikeThrough2:
+			case SE_DamageModifier:
+			case SE_SkillDamageAmount:
+			case SE_StackingCommand_Block:
+			case SE_StackingCommand_Overwrite:
+			case SE_Blank:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	bool IsFoldableSpell(uint16 spell_id)
+	{
+		if (!IsValidSpell(spell_id) || !IsPermanentVaultClicky(spell_id)) {
+			return false;
+		}
+		const auto &sp = spells[spell_id];
+		if (sp.short_buff_box || sp.hit_number > 0 || IsBardSong(spell_id)) {
+			return false;
+		}
+		bool any = false;
+		for (int i = 0; i < EFFECT_COUNT; ++i) {
+			if (IsBlankSpellEffect(spell_id, i)) {
+				continue;
+			}
+			if (!IsResonanceStatEffect(spell_id, i)) {
+				return false;
+			}
+			any = true;
+		}
+		return any;
+	}
+
+	bool FoldsIntoResonance(uint16 spell_id)
+	{
+		return ResonanceOn() && IsFoldableSpell(spell_id);
+	}
+
+	std::vector<uint16> BuildFolded(Client *c, const std::vector<uint32> &clicky_items)
+	{
+		std::vector<uint16> folded;
+		if (!ResonanceOn()) {
+			return folded;
+		}
+		for (const auto item_id : clicky_items) {
+			const auto *item = database.GetItem(item_id);
+			if (!CanUseVaultClicky(c, item)) {
+				continue;
+			}
+			const auto spell_id = static_cast<uint16>(item->Click.Effect);
+			if (IsFoldableSpell(spell_id) && std::find(folded.begin(), folded.end(), spell_id) == folded.end()) {
+				folded.push_back(spell_id);
+			}
+		}
+		return folded;
+	}
+
+	int FindResonanceSlot(Client *c)
+	{
+		const uint16 res = ResonanceSpellId();
+		auto *buffs = c->GetBuffs();
+		const int buff_count = c->GetMaxTotalSlots();
+		for (int slot = 0; slot < buff_count; ++slot) {
+			if (buffs[slot].spellid == res) {
+				return slot;
+			}
+		}
+		return -1;
+	}
+
+	// The folded spells that count right now: not beaten by a real buff (the same spell as a real buff counts
+	// once, through that buff), and among themselves only the winner of each stacking conflict.
+	std::vector<uint16> ResonanceActive(Client *c, const std::vector<uint16> &folded, int res_slot)
+	{
+		std::vector<uint16> active;
+		auto *buffs = c->GetBuffs();
+		const int buff_count = c->GetMaxTotalSlots();
+		const uint16 res = ResonanceSpellId();
+
+		for (const auto spell_id : folded) {
+			const int level = c->GetCasterLevel(spell_id);
+
+			bool blocked = false;
+			for (int slot = 0; slot < buff_count && !blocked; ++slot) {
+				const uint16 buff_spell = buffs[slot].spellid;
+				if (slot == res_slot || buff_spell == res || !IsValidSpell(buff_spell)) {
+					continue;
+				}
+				blocked = buff_spell == spell_id ||
+					c->CheckStackConflict(buff_spell, buffs[slot].casterlevel, spell_id, level, nullptr, c, slot) == -1;
+			}
+			if (blocked) {
+				continue;
+			}
+
+			bool keep = true;
+			for (auto it = active.begin(); it != active.end();) {
+				const int ret = c->CheckStackConflict(*it, c->GetCasterLevel(*it), spell_id, level, c, c, res_slot);
+				if (ret == -1) {
+					keep = false;
+					break;
+				}
+				if (ret == 1) {
+					it = active.erase(it); // the new one is stronger
+					continue;
+				}
+				++it;
+			}
+			if (keep) {
+				active.push_back(spell_id);
+			}
+		}
+		return active;
+	}
+
+	// Keeps the one buff in step with the folded list: fades the vault's old separate copies of folded
+	// spells and any weaker real buff a folded spell beats (a separate vault buff would have overwritten
+	// it), adds Vault Resonance when something folds and removes it when nothing does.
+	void ResonanceSync(Client *c, bool recalc)
+	{
+		if (!c) {
+			return;
+		}
+		std::vector<uint16> folded;
+		auto cached = locker_cache.find(c->CharacterID());
+		if (cached != locker_cache.end() && ResonanceOn()) {
+			folded = cached->second.folded;
+		}
+
+		int res_slot = ResonanceSpellId() ? FindResonanceSlot(c) : -1;
+		if (folded.empty()) {
+			if (res_slot >= 0) {
+				c->BuffFadeBySlot(res_slot);
+			}
+			return;
+		}
+
+		const int before = c->GetBuffs() ? c->GetMaxTotalSlots() : 0;
+		int faded = 0;
+		for (const auto spell_id : folded) {
+			auto *b = c->GetBuffs();
+			for (int slot = 0; slot < before; ++slot) {
+				if (b[slot].spellid == spell_id && b[slot].ticsremaining == PERMANENT_BUFF_DURATION) {
+					c->BuffFadeBySlot(slot, false); // the vault's old separate copy (changeover)
+					++faded;
+					break;
+				}
+			}
+		}
+		if (faded) {
+			res_slot = FindResonanceSlot(c);
+		}
+
+		auto *buffs = c->GetBuffs();
+		const int buff_count = c->GetMaxTotalSlots();
+		for (const auto spell_id : ResonanceActive(c, folded, res_slot)) {
+			const int level = c->GetCasterLevel(spell_id);
+			for (int slot = 0; slot < buff_count; ++slot) {
+				const uint16 buff_spell = buffs[slot].spellid;
+				if (slot == res_slot || buff_spell == ResonanceSpellId() || buff_spell == spell_id ||
+					!IsValidSpell(buff_spell) || !IsBeneficialSpell(buff_spell)) {
+					continue;
+				}
+				if (c->CheckStackConflict(buff_spell, buffs[slot].casterlevel, spell_id, level, nullptr, c, slot) == 1) {
+					LogSpells("Vault Resonance: [{}] beats [{}] in slot [{}], fading it", spell_id, buff_spell, slot);
+					c->BuffFadeBySlot(slot, false);
+					++faded;
+				}
+			}
+		}
+
+		if (FindResonanceSlot(c) < 0) {
+			c->ApplySpellBuff(ResonanceSpellId(), PERMANENT_BUFF_DURATION);
+			recalc = true;
+		}
+		if (recalc || faded) {
+			c->CalcBonuses();
+		}
+	}
+
 	void ApplyVaultClicky(Client *c, const EQ::ItemData *item)
 	{
 		if (!CanUseVaultClicky(c, item)) {
@@ -335,6 +575,9 @@ namespace {
 			return;
 		}
 		const auto spell_id = static_cast<uint16>(item->Click.Effect);
+		if (FoldsIntoResonance(spell_id)) {
+			return; // carried by Vault Resonance (ResonanceSync)
+		}
 		if (IsPermanentVaultClicky(spell_id)) {
 			KeepVaultClickyBuff(c, spell_id);
 		} else {
@@ -729,6 +972,7 @@ namespace {
 			c->CalcBonuses();
 		}
 		FadeClickySpells(c, fade_spells);
+		ResonanceSync(c, slot >= NMS_VAULT_CLICKY_BEGIN && slot <= NMS_VAULT_CLICKY_END);
 	}
 
 	void DepopVaultMerchant(Client *c)
@@ -904,6 +1148,7 @@ void NmsVaultRefreshCache(Client *c)
 			cache.clicky_items.push_back(row.item_id);
 		}
 	}
+	cache.folded = BuildFolded(c, cache.clicky_items);
 	locker_cache[c->CharacterID()] = cache;
 }
 
@@ -1613,6 +1858,7 @@ void NmsVaultApplyClickies(Client *c)
 			ApplyVaultClicky(c, database.GetItem(inner.item_id));
 		}
 	}
+	ResonanceSync(c, true);
 }
 
 // Runs on the client's buff tic. Brings back vault clicky buffs lost to a dispel or death, and
@@ -1634,10 +1880,12 @@ void NmsVaultKeepClickies(Client *c)
 
 	for (const auto item_id : cached->second.clicky_items) {
 		const auto *item = database.GetItem(item_id);
-		if (CanUseVaultClicky(c, item) && IsPermanentVaultClicky(static_cast<uint16>(item->Click.Effect))) {
+		if (CanUseVaultClicky(c, item) && IsPermanentVaultClicky(static_cast<uint16>(item->Click.Effect)) &&
+			!FoldsIntoResonance(static_cast<uint16>(item->Click.Effect))) {
 			KeepVaultClickyBuff(c, static_cast<uint16>(item->Click.Effect));
 		}
 	}
+	ResonanceSync(c, false); // brings Vault Resonance back after a death or a click-off
 }
 
 void NmsVaultOnZoneIn(Client *c)
@@ -1853,23 +2101,25 @@ int NmsVaultProcAugs(Client *c, uint16 hand, const EQ::ItemData **out_augs, int 
 	return count;
 }
 
-void NmsVaultApplyLockerBonuses(Client *c, StatBonuses *b)
+// The locker shield as Mob::CalcItemBonuses counts it (two-hander or empty off hand, wearable), or nullptr.
+// The caller deletes it. #dyninfo uses this too, so its worn totals match the server's.
+EQ::ItemInstance *NmsVaultLockerBonusItem(Client *c)
 {
-	if (!c || !b || !NmsVaultEnabled()) {
-		return;
+	if (!c || !NmsVaultEnabled()) {
+		return nullptr;
 	}
 
 	auto it = locker_cache.find(c->CharacterID());
 	if (it == locker_cache.end() || !it->second.secondary) {
-		return;
+		return nullptr;
 	}
 
 	if (!it->second.secondary_is_shield) {
-		return;
+		return nullptr;
 	}
 	if (const auto *worn = c->GetInv().GetItem(EQ::invslot::slotSecondary)) {
 		if (worn->GetItem() && worn->GetItem()->ItemType == EQ::item::ItemTypeShield) {
-			return;
+			return nullptr;
 		}
 	}
 
@@ -1884,7 +2134,7 @@ void NmsVaultApplyLockerBonuses(Client *c, StatBonuses *b)
 		it->second.secondary_aug[5]
 	);
 	if (!inst) {
-		return;
+		return nullptr;
 	}
 
 	// A locker item grants nothing to a character who could not wear it. The vault is
@@ -1899,6 +2149,19 @@ void NmsVaultApplyLockerBonuses(Client *c, StatBonuses *b)
 	// (classes.h), so the whole mask fits. Explicit only to keep MSVC quiet on new code.
 	if (!inst->IsEquipable(c->GetBaseRace(), static_cast<uint16>(c->GetClassesBits()))) {
 		safe_delete(inst);
+		return nullptr;
+	}
+
+	return inst;
+}
+
+void NmsVaultApplyLockerBonuses(Client *c, StatBonuses *b)
+{
+	if (!b) {
+		return;
+	}
+	auto *inst = NmsVaultLockerBonusItem(c);
+	if (!inst) {
 		return;
 	}
 
@@ -2071,4 +2334,56 @@ int NmsVaultLockerFocusList(Client *c, const EQ::ItemData **out, int max)
 		}
 	}
 	return count;
+}
+
+// ---- Vault Resonance, called from the spell code ----
+
+bool NmsVaultIsResonanceSpell(uint16 spell_id)
+{
+	return spell_id != 0 && spell_id == ResonanceSpellId() && IsValidSpell(spell_id);
+}
+
+// Mob::CalcSpellBonuses, for the Vault Resonance slot: every folded spell that counts right now, as if it
+// were its own buff
+void NmsVaultResonanceBonuses(Client *c, StatBonuses *b, int slot)
+{
+	if (!c || !b || !ResonanceOn()) {
+		return;
+	}
+	auto cached = locker_cache.find(c->CharacterID());
+	if (cached == locker_cache.end() || cached->second.folded.empty()) {
+		return;
+	}
+	for (const auto spell_id : ResonanceActive(c, cached->second.folded, slot)) {
+		c->ApplySpellsBonuses(spell_id, static_cast<uint8>(c->GetCasterLevel(spell_id)), b, c->GetID(), 0,
+			PERMANENT_BUFF_DURATION, slot);
+	}
+}
+
+// Mob::AddBuff / CanBuffStack: true when a folded spell that counts beats the incoming buff, so a weaker
+// buff doesn't take hold, exactly as if the vault spell were its own buff. The same spell is let through:
+// it lands, and the folded copy steps aside while it lasts.
+bool NmsVaultResonanceBlocks(Client *c, uint16 spell_id, int caster_level)
+{
+	if (!c || !ResonanceOn() || spell_id == ResonanceSpellId() || !IsValidSpell(spell_id) ||
+		!IsBeneficialSpell(spell_id)) {
+		return false;
+	}
+	auto cached = locker_cache.find(c->CharacterID());
+	if (cached == locker_cache.end() || cached->second.folded.empty()) {
+		return false;
+	}
+	const int res_slot = FindResonanceSlot(c);
+	if (res_slot < 0) {
+		return false;
+	}
+	for (const auto folded : ResonanceActive(c, cached->second.folded, res_slot)) {
+		if (folded == spell_id) {
+			continue;
+		}
+		if (c->CheckStackConflict(folded, c->GetCasterLevel(folded), spell_id, caster_level, c, nullptr, res_slot) == -1) {
+			return true;
+		}
+	}
+	return false;
 }

@@ -73,6 +73,36 @@ PH version exactly the same,  Bloodthirsty Vegerog PH instead of Named.
 
 --]]
 
+-- Ring progress is kept in the zone's memory AND a data bucket per zone copy, so a zone reboot mid-event (server
+-- restart, crash) keeps the rings already done. 2026-11-22: a restart wiped them and the Arbitor could never spawn.
+local RING_TTL = "604800" -- a week, longer than any instance lives
+
+local function ring_key(name)
+	return "poeartha_ring_" .. tostring(eq.get_zone_instance_id()) .. "_" .. name
+end
+
+function RingGet(name)
+	local v = eq.get_zone():GetVariable(name)
+	if v == nil or v == "" then
+		v = eq.get_data(ring_key(name))
+		if v ~= nil and v ~= "" then
+			eq.get_zone():SetVariable(name, v)
+		end
+	end
+	return v or ""
+end
+
+function RingSet(name, value)
+	eq.get_zone():SetVariable(name, value)
+	eq.set_data(ring_key(name), value, RING_TTL)
+end
+
+-- A spawn restored by zone state after a reboot is not a new round of the ring: keep its progress
+local function resumed(e)
+	return e and e.self and e.self:IsNPC() and e.self:CastToNPC():IsResumedFromZoneSuspend()
+end
+
+
 
 local Sludge_hitpoints=100;
 
@@ -219,7 +249,7 @@ end
 function Placeholder_Spawn(e)
 	-- only execuite this if this is a non-respawning DZ
 	if not e.self:CastToNPC():IsResumedFromZoneSuspend() then
-        	eq.get_zone():SetVariable("stone_counter","0");
+        	RingSet("stone_counter", "0");
         	eq.get_zone():SetVariable("heap_dead","0");
         	eq.depop(218049); -- Depop Peregin(Fake)
         	eq.depop(218121); -- Depop Peregin(Real)
@@ -269,7 +299,7 @@ end
 
 function Peregin_Death(e) -- Named Death
                 local el = eq.get_entity_list();
-                eq.get_zone():SetVariable("stone_counter","1");
+                RingSet("stone_counter", "1");
 		
 		eq.debug("Peregin_Death: " .. PrintProgress());
                 if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
@@ -300,7 +330,7 @@ function Encrusted_Timer(e)
 end
 
 function Encrusted_Death(e) --PH Death
-                eq.get_zone():SetVariable("stone_counter","1");
+                RingSet("stone_counter", "1");
 		eq.debug("Encrusted_Death: " .. PrintProgress());
                 if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
                     eq.spawn2(218053,0,0,1520.9,-2745.2,6.1,376.4); -- Spawn Mystical Arbitor of Earth
@@ -310,7 +340,8 @@ function Encrusted_Death(e) --PH Death
 end
 
 function UntargSludge_Spawn(e)
-                eq.get_zone():SetVariable("mud_counter","0");
+                if resumed(e) then return end -- restored after a reboot: keep progress
+                RingSet("mud_counter", "0");
                 eq.depop_all(218130); -- depop Filth Gorger(1)
                 eq.depop_all(218042); -- depop Filth Gorger(2)
                 eq.depop(218070); -- depop Sludge Lurker(1)
@@ -396,7 +427,7 @@ function Mudslinger_HP(e)
 end
 
 function Mudslinger_Death(e)
-	eq.get_zone():SetVariable("mud_counter","1");
+	RingSet("mud_counter", "1");
 	eq.debug("Mudslinger_Death: " .. PrintProgress());
         eq.stop_timer('mud_box');
         if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
@@ -545,7 +576,7 @@ end
 
 function Monstrous_Death(e)
         eq.depop_with_timer(218090); -- Depop with timer ## Mud Trigger ## So we can still do trial later with PHs
-	eq.get_zone():SetVariable("mud_counter","1");
+	RingSet("mud_counter", "1");
 	eq.debug("Monstrous_Death: " .. PrintProgress());
         eq.stop_timer('mud_box');
         if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
@@ -556,7 +587,8 @@ function Monstrous_Death(e)
 end
 
 function Dusty_Spawn(e)
-        eq.get_zone():SetVariable("dust_counter","0");
+        if resumed(e) then return end -- restored after a reboot: keep progress
+        RingSet("dust_counter", "0");
         eq.depop_all(218064);  -- depop devotees
         eq.depop_all(218122); -- depop followers
         eq.depop_all(218045); -- depop triumvirate of soils
@@ -649,7 +681,7 @@ end
 
 function Follower_Death(e)
         if not eq.is_npc_spawned({ 218122 }) then
-	    eq.get_zone():SetVariable("dust_counter","1");
+	    RingSet("dust_counter", "1");
 	    eq.debug(PrintProgress());
             if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
                     eq.spawn2(218053,0,0,1520.9,-2745.2,6.1,376.4); -- Spawn Mystical Arbitor of Earth
@@ -784,12 +816,12 @@ function Warder_HP(e)
 end
 
 function PrintProgress()
-	return tostring("Dust: " .. eq.get_zone():GetVariable("dust_counter") .. " Vine: " .. eq.get_zone():GetVariable("vine_counter") .. " Stone: " .. eq.get_zone():GetVariable("stone_counter") .. " Mud: " .. eq.get_zone():GetVariable("mud_counter")); 
+	return tostring("Dust: " .. RingGet("dust_counter") .. " Vine: " .. RingGet("vine_counter") .. " Stone: " .. RingGet("stone_counter") .. " Mud: " .. RingGet("mud_counter")); 
 end
 
 function Warder_Death(e)
         local el = eq.get_entity_list();
-        eq.get_zone():SetVariable("dust_counter","1");
+        RingSet("dust_counter", "1");
 	eq.debug("Warder_Death: " .. PrintProgress());
         if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
                 eq.spawn2(218053,0,0,1520.9,-2745.2,6.1,376.4); -- Spawn Mystical Arbitor of Earth
@@ -799,7 +831,8 @@ function Warder_Death(e)
 end
 
 function Deruph_Spawn(e)
-    eq.get_zone():SetVariable("vine_counter",tostring("0"));
+    if resumed(e) then return end -- restored after a reboot: keep progress
+    RingSet("vine_counter", "0");
     eq.depop_all(218040); -- depop bloodthirsty(1) (Targetable version)
     eq.depop(218128); -- depop Bloodsoaked Vegerog
     eq.depop(218058); -- depop Deru Named
@@ -844,7 +877,7 @@ function Bloodthirsty_Death(e)
 end
 
 function Deru_Death(e)
-        eq.get_zone():SetVariable("vine_counter","1");
+        RingSet("vine_counter", "1");
 	eq.debug("Deru_Death: " .. PrintProgress());
         if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
                 eq.spawn2(218053,0,0,1520.9,-2745.2,6.1,376.4); -- Spawn Mystical Arbitor of Earth
@@ -894,7 +927,7 @@ function Bloodsoaked_Timer(e)
 end
 
 function Bloodsoaked_Death(e)
-        eq.get_zone():SetVariable("vine_counter","1");
+        RingSet("vine_counter", "1");
         if AllRingsComplete() and eq.is_npc_spawned({ 218094 }) then -- Are Stone/Dust/Vine/Mud all complete & is the Final Trigger mob Up? If so spawn Arbitor.
                 eq.spawn2(218053,0,0,1520.9,-2745.2,6.1,376.4); -- Spawn Mystical Arbitor of Earth
                 eq.depop_with_timer(218094); -- Despawn the Trigger mob ##Final_Trigger## so event can't be repeated multiple times.
@@ -938,14 +971,14 @@ function Mystical_Death(e)
 end
 
 function ResetCounters()
-    eq.get_zone():SetVariable("stone_counter","0");
-    eq.get_zone():SetVariable("vine_counter","0");
-    eq.get_zone():SetVariable("mud_counter","0");
-    eq.get_zone():SetVariable("dust_counter","0");
+    RingSet("stone_counter", "0");
+    RingSet("vine_counter", "0");
+    RingSet("mud_counter", "0");
+    RingSet("dust_counter", "0");
 end
 
 function AllRingsComplete()
-	if eq.get_zone():GetVariable("stone_counter") == "1" and eq.get_zone():GetVariable("vine_counter") == "1" and eq.get_zone():GetVariable("mud_counter") == "1" and eq.get_zone():GetVariable("dust_counter") == "1" then
+	if RingGet("stone_counter") == "1" and RingGet("vine_counter") == "1" and RingGet("mud_counter") == "1" and RingGet("dust_counter") == "1" then
 		return true
 	else
 		return false

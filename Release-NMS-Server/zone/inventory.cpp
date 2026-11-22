@@ -2268,6 +2268,27 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 		return false;
 	}
 
+	// No bag inside a bag. Bags that take Large or Giant items (the 100 slot rucksacks) pass the
+	// size check, and a bag the server lets in desyncs the RoF2 client: one locked up right after
+	// a withdrawn vault bank box went into a rucksack (2026-11-22). Only the move into a bag is
+	// refused; a bag already nested can still be taken out. Tradeskill containers are world
+	// slots and stay allowed, since some recipes use bags.
+	{
+		const auto is_bag_slot = [](int16 slot) {
+			return EQ::ValueWithin(slot, EQ::invbag::GENERAL_BAGS_BEGIN, EQ::invbag::GENERAL_BAGS_END) ||
+				EQ::ValueWithin(slot, EQ::invbag::CURSOR_BAG_BEGIN, EQ::invbag::CURSOR_BAG_END) ||
+				EQ::ValueWithin(slot, EQ::invbag::BANK_BAGS_BEGIN, EQ::invbag::BANK_BAGS_END) ||
+				EQ::ValueWithin(slot, EQ::invbag::SHARED_BANK_BAGS_BEGIN, EQ::invbag::SHARED_BANK_BAGS_END);
+		};
+		const bool bag_into_bag = (src_inst && src_inst->IsClassBag() && is_bag_slot(dst_slot_id)) ||
+			(dst_inst && dst_inst->IsClassBag() && is_bag_slot(src_slot_id));
+		if (bag_into_bag) {
+			Message(Chat::Red, "You cannot put a container inside another container.");
+			LogInventory("Refused a bag into a bag for [{}] (from [{}] to [{}])", GetName(), src_slot_id, dst_slot_id);
+			return false;
+		}
+	}
+
 	// Step 3: Check for interaction with World Container (tradeskills)
 	if(m_tradeskill_object != nullptr) {
 		if (src_slot_id >= EQ::invslot::WORLD_BEGIN && src_slot_id <= EQ::invslot::WORLD_END) {

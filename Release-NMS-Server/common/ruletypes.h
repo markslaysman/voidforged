@@ -1366,6 +1366,10 @@ RULE_INT(Custom,    ReforgeCurrencyBase,					50, "Alternate currency for the fir
 RULE_INT(Custom,    ReforgeCurrencyID,						2, "Alternate currency #reforge charges (2 = Chronal Shards)")
 RULE_INT(Custom,    ReforgeCostGrowthPct,					25, "Each reforge of the same item costs this much more, in percent of the first")
 RULE_INT(Custom,    ReforgeCostMaxPct,						500, "Reforge costs stop rising at this percent of the first")
+RULE_STRING(Custom, StackingPromiseSpells,				"44135,44136,44137,44138,44139", "Promise buffs (cast on fade) that stack instead of overwriting, weakest tier first: Voidlight Promise I-V (Hopebringer)")
+RULE_INT(Custom,    PromiseMaxStacks,						5, "Most stacks a stacking promise buff holds; its fade spell lands once per stack")
+RULE_BOOL(Custom,   VaultResonance,						true, "Stat-only vault clickies share one Vault Resonance buff slot instead of one buff each (docs/vault/VAULT_RESONANCE.md); off = one buff per clicky")
+RULE_INT(Custom,    VaultResonanceSpell,					44690, "Spell id of the Vault Resonance buff; folding stays off until this spell exists")
 
 RULE_CATEGORY_END()
 

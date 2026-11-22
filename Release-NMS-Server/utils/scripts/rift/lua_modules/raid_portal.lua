@@ -386,7 +386,7 @@ function portal.with_affixes()
         if not is_boss then return end
         e.self:SetEntityVariable("raid_delay", tostring(e.self:GetAttackDelay()))
         affixes.try_initialize(e.self, { chance = 100, hp_mult = 1, title = false,
-            exclude = portal.SHARED.affix_exclude, count = affixes.count_for_tier(info.tier * 100) })
+            exclude = portal.SHARED.affix_exclude, count = affixes.count_for_tier(info.tier * 100), record = true })
     end
 
     env.event_combat = function(e)

@@ -1,0 +1,73 @@
+{
+  "_comment": "Client spells for the vault (docs/vault/VAULT_RESONANCE.md): python rift/client/add_spells.py <spells_us.txt> vault/vault_spells.json, with the matching SQL (vault/sql).",
+  "custom_spells": [
+    {
+      "key": "vault_resonance",
+      "name": "Vault Resonance",
+      "id": 44690,
+      "copy": 2970,
+      "effects": {
+        "1": [
+          254,
+          0,
+          0
+        ],
+        "2": [
+          254,
+          0,
+          0
+        ],
+        "3": [
+          254,
+          0,
+          0
+        ],
+        "4": [
+          254,
+          0,
+          0
+        ],
+        "5": [
+          254,
+          0,
+          0
+        ],
+        "6": [
+          254,
+          0,
+          0
+        ],
+        "7": [
+          254,
+          0,
+          0
+        ],
+        "8": [
+          254,
+          0,
+          0
+        ],
+        "9": [
+          254,
+          0,
+          0
+        ],
+        "10": [
+          254,
+          0,
+          0
+        ],
+        "11": [
+          254,
+          0,
+          0
+        ],
+        "12": [
+          254,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

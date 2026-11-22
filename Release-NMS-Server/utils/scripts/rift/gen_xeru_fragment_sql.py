@@ -55,7 +55,7 @@ for rt in range(1, ra['raid_tiers'] + 1):
         name = f"CONCAT({sq(gear['prefix'] + ' ')}, `Name`)"
         # lore before Name: MySQL applies SET left to right, so Name must still be the base name here
         sets = [f'id = {iid}', f'lore = {name}', f'`Name` = {name}', 'nodrop = 0', 'price = 0']
-        sets += [f'`{c}` = IF(`{c}` > 0, GREATEST(1, ROUND(`{c}` * {mult})), ROUND(`{c}` * {mult}))'
+        sets += [f'`{c}` = IF(`{c}` > 0, GREATEST(1, ROUND(`{c}` * {mult}), `{c}` + {rt}), ROUND(`{c}` * {mult}))'
                  for c in tg['scale_columns']]
         for col, base in zip(('focuseffect', 'worneffect'), fx[src]):
             if base in ladders:

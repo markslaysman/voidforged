@@ -6,8 +6,8 @@
 
 CREATE TEMPORARY TABLE ch_item SELECT * FROM items WHERE id = 33764;
 UPDATE ch_item SET id = 980100, Name = 'Chronal Heart', lore = '*Chronal Heart', loregroup = -1,
-	nodrop = 0, norent = 1, icon = 1001, weight = 0, reqlevel = 0, reclevel = 0, classes = 65535, races = 65535,
-	clicktype = 4, clickeffect = 3297, clicklevel = 1, clicklevel2 = 1, casttime = 0, maxcharges = 0,
+	nodrop = 0, norent = 1, icon = 1003, weight = 0, reqlevel = 0, reclevel = 0, classes = 65535, races = 65535,
+	clicktype = 4, clickeffect = 3297, clicklevel = 1, clicklevel2 = 1, casttime = 0, maxcharges = -1,
 	recastdelay = 0, recasttype = 0, idfile = 'IT63';
 INSERT INTO items SELECT * FROM ch_item;
 DROP TEMPORARY TABLE ch_item;

@@ -9,7 +9,7 @@ UPDATE items SET augslot1type = 23, augslot1visible = 1 WHERE id = 980100;
 
 CREATE TEMPORARY TABLE pc_item SELECT * FROM items WHERE id = 33764;
 UPDATE pc_item SET id = 980101, Name = 'Prismatic Core', lore = '*Prismatic Core', loregroup = -1,
-	itemtype = 54, augtype = 4194304, slots = 2097152, nodrop = 0, norent = 1, icon = 6478, weight = 0,
+	itemtype = 54, augtype = 4194304, slots = 2097152, nodrop = 0, norent = 1, icon = 6480, weight = 0,
 	reqlevel = 0, reclevel = 0, classes = 65535, races = 65535, clicktype = 0, clickeffect = 0;
 INSERT INTO items SELECT * FROM pc_item;
 DROP TEMPORARY TABLE pc_item;

@@ -1929,6 +1929,11 @@ void Mob::CalcSpellBonuses(StatBonuses* newbon)
 	int buff_count = GetMaxTotalSlots();
 	for (i = 0; i < buff_count; i++) {
 		if (IsValidSpell(buffs[i].spellid)) {
+			// Vault Resonance carries the folded vault clickies' bonuses (zone/nms_vault.cpp)
+			if (IsClient() && NmsVaultIsResonanceSpell(buffs[i].spellid)) {
+				NmsVaultResonanceBonuses(CastToClient(), newbon, i);
+				continue;
+			}
 			ApplySpellsBonuses(buffs[i].spellid, buffs[i].casterlevel, newbon, buffs[i].casterid, 0, buffs[i].ticsremaining, i, buffs[i].instrument_mod);
 
 			if (buffs[i].hit_number > 0) {

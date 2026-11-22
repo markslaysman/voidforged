@@ -30,6 +30,7 @@ sub EVENT_ENTERZONE {
     $client->ChangeSize($default_size);
 
 	plugin::CommonCharacterUpdate($client);
+	plugin::RiftClaim($client);        # before RaidPortalClaim: its vendor sync reads the deepest rift
 	plugin::RaidPortalClaim($client);
 
 	# Greater Rifts can be in zones from later expansions; the rift itself is the gate

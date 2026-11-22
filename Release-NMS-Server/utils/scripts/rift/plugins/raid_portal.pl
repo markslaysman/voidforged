@@ -67,6 +67,7 @@ sub RaidPortalSpawn {
 	}
 
 	$npc->ClearItemList();
+	$npc->SetEntityVariable("no_loot_offers", "1"); # the loot window rolls from the loot table, not the item list
 	$npc->RemoveCash();
 
 	my $resist_add = plugin::RaidPortalByTier(0, 0.25, 100, $solo_tier);
@@ -91,6 +92,7 @@ sub RaidPortalSpawn {
 	# Every NPC in a raid instance: no charm, fear or blind (blind needs the zone build of 2026-11-20)
 	$npc->SetSpecialAbility(14, 1);  # Charm Immunity
 	$npc->SetSpecialAbility(17, 1);  # Fear Immunity
+	$npc->SetSpecialAbility(21, 1);  # Fleeing Immunity: no running at low health (2026-11-22)
 	$npc->SetEntityVariable("immune_blind", "1");
 
 	# The portal boss and its partners are KOS: faction -4 attacks every player on sight (aggro range, line of
@@ -220,6 +222,81 @@ sub RaidPortalClaim {
 	quest::delete_data($key);
 	$client->AddAlternateCurrencyValue($RAID_CURRENCY, $amount);
 	$client->Message(15, "You receive $amount Chronal Prisms from a raid you helped finish.");
+}
+
+# Greater Rift clears owed to a member who wasn't in the zone when the Guardian died (rift_core.lua
+# rift.add_pending). Pays the shards, platinum and deepest-tier progress the in-zone members got.
+sub RiftClaim {
+	my $client  = shift;
+	my $char_id = $client->CharacterID();
+	my $key     = "gr_pending_$char_id";
+	my $raw     = quest::get_data($key);
+	return if !$raw;
+	quest::delete_data($key);
+
+	# Lowest tier first, so the deepest tier can climb one step per clear
+	my @entries = sort { $a->[0] <=> $b->[0] } map { [split /,/] } grep { $_ ne '' } split /;/, $raw;
+	foreach my $entry (@entries) {
+		my ($tier, $shards, $platinum, $instance_id, $fortune_id, $fortune_pct, $max_tier, $announce_every,
+			$currency, $deepest_bucket) = @$entry;
+		next if !$tier;
+
+		# Chronal Fortune bought for that rift: bucket "<instance id>|<tribute id>:<tier>,..."
+		my $bonus = 0;
+		my $tributes = $client->GetBucket("chronal_tributes") || '';
+		if ($fortune_id && $fortune_pct && $tributes =~ /^(\d+)\|(.*)$/ && $1 == $instance_id) {
+			foreach my $pair (split /,/, $2) {
+				my ($id, $t) = split /:/, $pair;
+				$bonus = int($shards * $t * $fortune_pct / 100) if $id && $id == $fortune_id;
+			}
+		}
+		$shards += $bonus;
+
+		$client->AddAlternateCurrencyValue($currency + 0, $shards + 0);
+		$client->AddMoneyToPP(0, 0, 0, $platinum + 0, 1) if $platinum > 0;
+		$client->Message(15, "You receive $shards Chronal Shards"
+			. ($platinum > 0 ? " and $platinum platinum" : "") . " from a Tier $tier Fracture you helped seal.");
+
+		plugin::RiftRecordClear($client, $tier + 0, $max_tier + 0, $announce_every + 0, $deepest_bucket);
+	}
+}
+
+# Same rule as rift_core.lua record_clear: one step past the deepest tier, deeper clears are banked in
+# gr_banked_<char id> and pulled in once the deepest reaches the tier below them.
+sub RiftRecordClear {
+	my ($client, $tier, $max_tier, $announce_every, $deepest_bucket) = @_;
+	my $char_id    = $client->CharacterID();
+	my $banked_key = "gr_banked_$char_id";
+	my $deepest    = (quest::get_data("gr_deepest_$char_id") || 0) + 0;
+	my %banked     = map { $_ => 1 } grep { /^\d+$/ } split /,/, (quest::get_data($banked_key) || '');
+	my $save = sub {
+		my @list = sort { $a <=> $b } keys %banked;
+		if (@list) { quest::set_data($banked_key, join(',', @list)); } else { quest::delete_data($banked_key); }
+	};
+
+	if ($tier > $deepest + 1) {
+		if (!$banked{$tier}) { $banked{$tier} = 1; $save->(); }
+		$client->Message(15, "The Tier $tier clear was beyond your own reach; your deepest remains Tier $deepest. "
+			. "It is banked: it counts once your deepest reaches Tier " . ($tier - 1) . ".");
+		return;
+	}
+	return if $tier != $deepest + 1;
+
+	my $new = $tier;
+	$new++ while $banked{$new + 1} && $new < $max_tier;
+	delete $banked{$_} foreach grep { $_ <= $new } keys %banked;
+	$save->();
+
+	quest::set_data("gr_deepest_$char_id", "$new");
+	$client->SetBucket($deepest_bucket, "$new") if $deepest_bucket;
+	eval { $client->SyncRiftHeart(); };
+	$client->Message(15, "Your banked clears carry you forward from Tier $tier to Tier $new.") if $new > $tier;
+	my $next = $new + 1 > $max_tier ? $max_tier : $new + 1;
+	$client->Message(15, "Your deepest Fracture is now Tier $new. Tier $next is open to you.");
+	if ($announce_every > 0 && int($new / $announce_every) > int($deepest / $announce_every)) {
+		quest::worldwidemessage(15, $client->GetCleanName() . " has completed Chronal Rift "
+			. (int($new / $announce_every) * $announce_every));
+	}
 }
 
 return 1;

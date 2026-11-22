@@ -1,3 +1,4 @@
+#include "../nms_vault.h"
 #include "../client.h"
 #include "../command.h"
 #include "../dialogue_window.h"
@@ -1075,6 +1076,31 @@ namespace {
 					augs_worn++;
 				}
 			}
+		}
+
+		// The vault locker shield counts as worn when the off hand is free (Mob::CalcItemBonuses)
+		if (auto *locker = NmsVaultLockerBonusItem(c)) {
+			if (counts(locker)) {
+				if (mgr->IsDynamicItem(locker->GetID())) {
+					for (const auto &line : FullStats(locker->GetUnscaledItem(), mgr->Roll(*locker))) {
+						totals[line.affix].dynamic += line.value;
+					}
+					dynamic_worn++;
+				} else {
+					AddItemStats(locker->GetItem(), totals, other);
+					items_worn++;
+				}
+				add_worn_effect(locker->GetItem());
+				for (int a = EQ::invaug::SOCKET_BEGIN; a <= EQ::invaug::SOCKET_END; ++a) {
+					const auto aug = locker->GetAugment(a);
+					if (aug && aug->GetAugmentType() && aug->GetItem()) {
+						AddItemStats(aug->GetItem(), totals, other);
+						add_worn_effect(aug->GetItem());
+						augs_worn++;
+					}
+				}
+			}
+			safe_delete(locker);
 		}
 
 		// Same piece counting and bonus rules as Client::CheckArmorSetBonuses

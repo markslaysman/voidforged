@@ -175,24 +175,71 @@ function rift.is_allowed_tier(char_id, tier)
     return tier ~= nil and tier >= 1 and tier <= rift.max_tier(char_id)
 end
 
--- A clear only counts toward a character's own progression if they could have opened that tier
--- themselves; being carried deeper pays the same rewards but unlocks nothing
+-- Clears a character was carried through beyond their reach: gr_banked_<char id> (no expiry), a comma list of
+-- tiers. plugins/raid_portal.pl RiftClaim reads and writes the same bucket.
+function rift.key_banked(char_id) return "gr_banked_" .. char_id end
+
+local function load_banked(char_id)
+    local set = {}
+    for t in (eq.get_data(rift.key_banked(char_id)) or ""):gmatch("%d+") do
+        set[tonumber(t)] = true
+    end
+    return set
+end
+
+local function save_banked(char_id, set)
+    local list = {}
+    for t in pairs(set) do table.insert(list, t) end
+    table.sort(list)
+    if #list == 0 then
+        eq.delete_data(rift.key_banked(char_id))
+    else
+        eq.set_data(rift.key_banked(char_id), table.concat(list, ","))
+    end
+end
+
+-- A clear moves a character's deepest tier only one step past it. A carried clear deeper than that is banked,
+-- and counts once the character's own deepest reaches the tier below it: each new deepest then pulls in any
+-- banked tiers that follow it in an unbroken run (deepest 50, banked 52-60: clearing 51 lands on 60).
 local function record_clear(client, tier)
-    local deepest = rift.get_deepest(client:CharacterID())
-    if tier == deepest + 1 then
-        eq.set_data(rift.key_deepest(client:CharacterID()), tostring(tier))
-        -- Character-scoped copy: the tier gear vendors hide items until it reaches their unlock tier
-        client:SetBucket(cfg.gear_unlock_bucket, tostring(tier))
-        -- The Chronal Heart (Zebuxoruk's power source item) grows with it; pcall: SyncRiftHeart is new in the
-        -- 2026-11-21 server build
-        pcall(function() client:SyncRiftHeart() end)
-        client:Message(15, string.format("Your deepest Fracture is now Tier %d. Tier %d is open to you.", tier, math.min(tier + 1, rift.MAX_TIER)))
-        -- Milestones go to the whole server, once per character (only a new deepest clear gets here)
-        if cfg.announce_every and cfg.announce_every > 0 and tier % cfg.announce_every == 0 then
-            eq.world_wide_message(15, string.format("%s has completed Chronal Rift %d", client:GetCleanName(), tier))
+    local char_id = client:CharacterID()
+    local deepest = rift.get_deepest(char_id)
+    local banked  = load_banked(char_id)
+
+    if tier > deepest + 1 then
+        if not banked[tier] then
+            banked[tier] = true
+            save_banked(char_id, banked)
         end
-    elseif tier > deepest + 1 then
-        client:Message(15, string.format("This Fracture was beyond your own reach; your deepest remains Tier %d.", deepest))
+        client:Message(15, string.format("This Fracture was beyond your own reach; your deepest remains Tier %d. "
+            .. "The clear is banked: it counts once your deepest reaches Tier %d.", deepest, tier - 1))
+        return
+    end
+    if tier ~= deepest + 1 then return end
+
+    local new = tier
+    while banked[new + 1] and new < rift.MAX_TIER do
+        new = new + 1
+    end
+    for t in pairs(banked) do
+        if t <= new then banked[t] = nil end
+    end
+    save_banked(char_id, banked)
+
+    eq.set_data(rift.key_deepest(char_id), tostring(new))
+    -- Character-scoped copy: the tier gear vendors hide items until it reaches their unlock tier
+    client:SetBucket(cfg.gear_unlock_bucket, tostring(new))
+    -- The Chronal Heart (Zebuxoruk's power source item) grows with it; pcall: SyncRiftHeart is new in the
+    -- 2026-11-21 server build
+    pcall(function() client:SyncRiftHeart() end)
+    if new > tier then
+        client:Message(15, string.format("Your banked clears carry you forward from Tier %d to Tier %d.", tier, new))
+    end
+    client:Message(15, string.format("Your deepest Fracture is now Tier %d. Tier %d is open to you.", new, math.min(new + 1, rift.MAX_TIER)))
+    -- Milestones go to the whole server, once per character: the highest one crossed by this step
+    local every = cfg.announce_every or 0
+    if every > 0 and math.floor(new / every) > math.floor(deepest / every) then
+        eq.world_wide_message(15, string.format("%s has completed Chronal Rift %d", client:GetCleanName(), math.floor(new / every) * every))
     end
 end
 
@@ -390,11 +437,24 @@ function rift.complete(x, y, z, h)
     rift.announce(15, string.format("GREATER RIFT CLEARED! The Chrono-Anchor re-stitches the Fabric. Time: %02d:%02d (Tier %d)",
         math.floor(clear_time / 60), clear_time % 60, state.tier))
 
+    local paid = {}
     each_client(function(client)
+        paid[client:CharacterID()] = true
         eq.delete_data(rift.key_active(client:CharacterID()))
         rift.grant_rewards(client, state.tier, clear_time)
         record_clear(client, state.tier)
     end)
+
+    -- Everyone assigned to this rift is paid, not only those in the zone right now: a member who is dead at
+    -- bind, camped or linkdead collects on their next zone-in (plugins/raid_portal.pl RiftClaim, from
+    -- global_player.pl EVENT_ENTERZONE). A member who said "close" was removed from the instance and isn't paid.
+    local instance_id = eq.get_zone_instance_id()
+    for _, char_id in ipairs(eq.get_characters_in_instance(instance_id) or {}) do
+        if not paid[char_id] then
+            eq.delete_data(rift.key_active(char_id))
+            rift.add_pending(char_id, state.tier, clear_time, instance_id)
+        end
+    end
 
     eq.spawn2(rift.NPC.PORTAL, 0, 0, x + 5, y + 5, z, h)
     rift.announce(15, "A rift portal leading back to The Void has opened!")
@@ -464,6 +524,21 @@ function rift.grant_rewards(client, tier, clear_time)
         client:AddMoneyToPP(0, 0, 0, platinum, true)
         client:Message(15, string.format("You receive %d platinum.", platinum))
     end
+end
+
+-- A clear owed to a member who wasn't in the zone. One entry per clear in gr_pending_<char id> (no expiry),
+-- ";"-separated: tier,shards,platinum,instance,fortune id,fortune % per tier,max tier,announce every,
+-- currency id,deepest bucket. Chronal Fortune is applied at claim time, from the character's own bucket.
+function rift.add_pending(char_id, tier, clear_time, instance_id)
+    local r = rift.REWARD
+    local entry = table.concat({
+        tier, rift.reward_amount(tier, clear_time), r.PLATINUM_PER_TIER * tier, instance_id,
+        r.FORTUNE_TRIBUTE_ID, r.FORTUNE_PCT_PER_TIER, rift.MAX_TIER, cfg.announce_every or 0,
+        r.CURRENCY_ID, cfg.gear_unlock_bucket,
+    }, ",")
+    local key = "gr_pending_" .. char_id
+    local old = eq.get_data(key)
+    eq.set_data(key, (old ~= nil and old ~= "") and (old .. ";" .. entry) or entry)
 end
 
 function rift.send_to_hub(client)

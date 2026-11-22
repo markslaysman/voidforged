@@ -89,6 +89,7 @@ services:
     environment:
       DISCORD_TOKEN: ${DISCORD_TOKEN:-}
       DISCORD_BUG_CHANNEL_ID: ${DISCORD_BUG_CHANNEL_ID:-}
+      DISCORD_CHANNELS: ${DISCORD_CHANNELS:-}
       OUT_DIR: /out
     volumes:
       - ${BUG_REPORTS_DIR:-./bug_reports}:/out

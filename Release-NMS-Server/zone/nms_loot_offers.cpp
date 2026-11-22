@@ -757,6 +757,10 @@ void NmsLootOfferOnCorpseCreated(Corpse *corpse, Client *credit, NPC *source)
 	if (corpse->IsPlayerCorpse()) {
 		return;
 	}
+	// Raid portal spawns (plugins/raid_portal.pl) pay out Prisms only: no personal rolls from their loot tables
+	if (source->EntityVariableExists("no_loot_offers")) {
+		return;
+	}
 
 	std::vector<Client *> recipients;
 	CollectPartyClientsInZone(credit, recipients);
