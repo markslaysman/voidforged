@@ -80,6 +80,19 @@ services:
       CONSOLE_USER: ${CONSOLE_USER:-discordbridge}
       CONSOLE_PASSWORD: ${CONSOLE_PASSWORD:-}
 
+  # Read-only copy of the Discord bug report channel (discord-bugs/bugs.py) in BUG_REPORTS_DIR: reports.jsonl,
+  # latest.txt and attachments/. Never posts. Idles until DISCORD_TOKEN and DISCORD_BUG_CHANNEL_ID are set.
+  bugs:
+    build: ./discord-bugs
+    restart: unless-stopped
+    user: "${BUG_REPORTS_UID:-1000}:${BUG_REPORTS_UID:-1000}"
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:-}
+      DISCORD_BUG_CHANNEL_ID: ${DISCORD_BUG_CHANNEL_ID:-}
+      OUT_DIR: /out
+    volumes:
+      - ${BUG_REPORTS_DIR:-./bug_reports}:/out
+
   # VoidPatcher's files (manifest.txt and objects/), uploaded by utils/patcher/publish_box.sh. Plain static files:
   # nginx handles the Range requests the patcher resumes downloads with.
   patch:

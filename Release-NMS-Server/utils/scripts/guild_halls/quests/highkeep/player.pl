@@ -4,5 +4,6 @@
 sub EVENT_SAY {
 	return if $instanceversion != 60;
 	return if plugin::GuildHallPlaceAmenity($client, $text);
-	plugin::GuildDecorCommand($client, $text);
+	return if plugin::GuildDecorCommand($client, $text);
+	plugin::GuildTrophyCommand($client, $text);
 }

@@ -26,6 +26,7 @@ sub EVENT_SAY {
 
 	# Decoration store: categories, pages, search, buying (plugins/guild_halls.pl)
 	return if $client->GuildID() && plugin::GuildDecorStore($client, $text);
+	return if $client->GuildID() && plugin::GuildTrophyStore($client, $text);
 
 	if (!$client->GuildID()) {
 		plugin::NPCTell("I keep the ledgers of the guilds. Join one, and I will keep yours.") if $text =~ /hail/i;
@@ -55,7 +56,8 @@ sub EVENT_SAY {
 			}
 			plugin::YellowText($line);
 
-			plugin::YellowText("Decorations for your hall: [" . quest::silent_saylink("decorations", "browse") . "]");
+			plugin::YellowText("Decorations for your hall: [" . quest::silent_saylink("decorations", "browse") . "]  "
+				. "Boss trophies: [" . quest::silent_saylink("trophies", "browse") . "]");
 
 			foreach my $am (plugin::GuildAmenityList($client->GuildID())) {
 				if ($am->{owned}) {

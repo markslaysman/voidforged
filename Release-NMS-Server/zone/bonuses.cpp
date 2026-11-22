@@ -191,6 +191,14 @@ void Mob::CalcItemBonuses(StatBonuses* b) {
 		}
 	}
 
+	// The power source slot levels other items and gives no stats, except Zebuxoruk's Chronal Heart
+	if (IsClient()) {
+		const auto *heart = GetInv().GetItem(EQ::invslot::slotPowerSource);
+		if (heart && heart->IsRiftHeart()) {
+			AddItemBonuses(heart, b, false, false, 0, false);
+		}
+	}
+
 	if (CanThisClassDualWield()) {
 		SetDualWeaponsEquipped(true);
 	}

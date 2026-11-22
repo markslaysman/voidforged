@@ -7,6 +7,31 @@
 local portal = require("raid_portal")
 local rift = require("rift_core")
 
+-- Prismatic Core (item 980101): the augment for the Chronal Heart's slot, given after a character's first raid
+-- portal clear (and again if lost: not carried, banked, socketed or on a corpse). It grows with raid clears.
+local CORE_ID = 980101
+
+local function offer_core(npc, client)
+    if (tonumber(client:GetBucket("raid_cleared")) or 0) < 1 then
+        return
+    end
+    local inv = client:GetInventory()
+    if inv:HasItem(CORE_ID, 1, 255) ~= -1 or client:HasItemOnCorpse(CORE_ID) then
+        return
+    end
+
+    local slot = inv:FindFreeSlot(false, false)
+    if slot == nil or slot < 0 then
+        npc:Say("The raids have left something for you, but your packs are full. Make room and speak to me again.")
+        return
+    end
+
+    client:SummonItem(CORE_ID, 0, 0, 0, 0, 0, 0, false, slot)
+    pcall(function() client:SyncRiftHeart() end)
+    npc:Say("You have bled the great Fractures. Take this Prismatic Core: set it in your Chronal Heart, and every raid you finish will strengthen it.")
+    client:Message(15, "The Prismatic Core fits only the Chronal Heart's augment slot. It grows with every raid portal clear (higher raid tiers count more), up to 100 x your highest raid tier cleared.")
+end
+
 local function link(text)
     return "[" .. eq.say_link(text, true, text) .. "]"
 end
@@ -119,6 +144,7 @@ function event_say(e)
         if get_active(client:CharacterID()) then
             e.self:Say("You also have a fight open: " .. link("re-enter") .. " or " .. link("close") .. ".")
         end
+        offer_core(e.self, client)
 
     elseif not is_gm and (message == "bosses" or message:findi("^test ")) then
         return

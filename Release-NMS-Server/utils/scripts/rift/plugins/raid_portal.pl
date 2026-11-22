@@ -40,6 +40,8 @@ sub RaidPortalSpawn {
 
 	my $npc_id = $npc->GetNPCTypeID();
 	return if $npc_id == $RAID_CONTROLLER || $npc_id == $RAID_EXIT;
+	# Player pets (summoned, charmed-to-pet, swarm) spawn here too: leave them alone
+	return if $npc->IsPet() || $npc->GetOwnerID() || $npc->GetSwarmOwner();
 
 	# The solo Rift Guardian at tier x 100, then raised by raid size: HP x members, melee damage
 	# +10% per member after the first (at most +100%). Spells scale with the tier only, like a
@@ -50,10 +52,11 @@ sub RaidPortalSpawn {
 	my $size_dmg   = 1 + 0.10 * ($size - 1);
 	$size_dmg = 2 if $size_dmg > 2;
 
-	my $hp  = int(34500 * (1 + 0.25 * $steps) * $size);
+	# HP x20 and AC x2 over the Guardian curve (2026-11-21: a 6-member T1 boss died in 10 seconds)
+	my $hp  = int(34500 * (1 + 0.25 * $steps) * $size * 20);
 	my $min = int(92 * $dmg_factor * $size_dmg);
 	my $max = int(320 * $dmg_factor * $size_dmg);
-	my $ac  = int(344 * (1 + 0.03 * $steps));
+	my $ac  = int(344 * (1 + 0.03 * $steps) * 2);
 	$spellscale = int(100 * $dmg_factor);
 
 	# Adds and helpers are set against the boss
@@ -89,6 +92,12 @@ sub RaidPortalSpawn {
 	$npc->SetSpecialAbility(14, 1);  # Charm Immunity
 	$npc->SetSpecialAbility(17, 1);  # Fear Immunity
 	$npc->SetEntityVariable("immune_blind", "1");
+
+	# The portal boss and its partners are KOS: faction -4 attacks every player on sight (aggro range, line of
+	# sight) whatever their faction standing, and is allied with other -4 NPCs.
+	if ($npc_id == $boss_id || grep { $_ == $npc_id } map { @$_ } values %RAID_PARTNERS) {
+		$npc->SetNPCFactionID(-4);
+	}
 
 	$npc->Heal();
 }
@@ -132,11 +141,14 @@ sub RaidPortalDeath {
 			$member->AddAlternateCurrencyValue($RAID_CURRENCY, $amount);
 			$member->Message(15, "You receive $amount Chronal Prisms. Hail the portal to return to The Void.");
 			plugin::RaidPortalRecordClear($member, $tier);
+			plugin::RaidPortalAddScore($member, $tier);
 		} else {
 			my $pending = quest::get_data("raid_fragments_pending_$char_id") || 0;
 			quest::set_data("raid_fragments_pending_$char_id", "" . ($pending + $amount));
 			my $cleared = quest::get_data("raid_cleared_pending_$char_id") || 0;
 			quest::set_data("raid_cleared_pending_$char_id", "$tier") if $tier > $cleared;
+			my $score = quest::get_data("raid_score_pending_$char_id") || 0;
+			quest::set_data("raid_score_pending_$char_id", "" . ($score + $tier));
 		}
 	}
 
@@ -152,7 +164,34 @@ sub RaidPortalRecordClear {
 	my $cleared = $client->GetBucket("raid_cleared") || 0;
 	return if $tier <= $cleared;
 	$client->SetBucket("raid_cleared", "$tier");
-	$client->Message(15, "Raid tier $tier cleared: the Prism Augmenter in The Void now offers tier $tier augments.");
+	my $rift_need = $tier * 100;
+	$client->Message(15, "Raid tier $tier cleared: the Prism Augmenter in The Void offers tier $tier augments once your deepest Fracture reaches Tier $rift_need.");
+	plugin::RaidPortalSyncVendor($client);
+}
+
+# The Prism Augmenter sells raid tier N once BOTH raid tier N is cleared AND the character's deepest rift is at least
+# tier N x 100. Merchant lists check one bucket, so raid_vendor_tier holds the lower of the two. Synced on every
+# zone-in (RaidPortalClaim) and on a raid clear; a new rift depth lands on the next zone-in (back to The Void).
+sub RaidPortalSyncVendor {
+	my $client  = shift;
+	my $raid    = ($client->GetBucket("raid_cleared") || 0) + 0;
+	my $deepest = (quest::get_data("gr_deepest_" . $client->CharacterID()) || 0) + 0;
+	my $rift    = ($client->GetBucket("rift_deepest") || 0) + 0;
+	$deepest = $rift if $rift > $deepest;
+	my $by_rift = int($deepest / 100);
+	my $tier    = $raid < $by_rift ? $raid : $by_rift;
+	my $old     = $client->GetBucket("raid_vendor_tier");
+	$client->SetBucket("raid_vendor_tier", "$tier") if !defined($old) || $old eq '' || $old + 0 != $tier;
+}
+
+# Character-scoped raid_score: every raid portal clear adds its raid tier. It grows the Prismatic Core (the Chronal
+# Heart's augment, built by the server: zone/dynamic_items.cpp RaidCorePower), held to 100 x raid_cleared.
+sub RaidPortalAddScore {
+	my ($client, $amount) = @_;
+	my $score = ($client->GetBucket("raid_score") || 0) + $amount;
+	$client->SetBucket("raid_score", "$score");
+	# SyncRiftHeart is new in the 2026-11-21 server build
+	eval { $client->SyncRiftHeart(); };
 }
 
 sub RaidPortalClaim {
@@ -164,6 +203,14 @@ sub RaidPortalClaim {
 		quest::delete_data("raid_cleared_pending_$char_id");
 		plugin::RaidPortalRecordClear($client, $tier + 0);
 	}
+
+	my $score = quest::get_data("raid_score_pending_$char_id");
+	if ($score) {
+		quest::delete_data("raid_score_pending_$char_id");
+		plugin::RaidPortalAddScore($client, $score + 0);
+	}
+
+	plugin::RaidPortalSyncVendor($client);
 
 	my $key    = "raid_fragments_pending_$char_id";
 	my $amount = quest::get_data($key);

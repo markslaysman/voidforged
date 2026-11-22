@@ -254,7 +254,11 @@ for t in tiers:
             if not src_classes & (1 << (cid - 1)):
                 continue
             iid = tier_item_id(t['tier'], tg['weapon_block'] + n * 20, cid)
-            sql.append(scaled_copy(src, iid, t['prefix'] or v['tier1_prefix'], wmult, {'classes': str(1 << (cid - 1))}))
+            over = {'classes': str(1 << (cid - 1))}
+            # weapon_slots: a slot mask that replaces the source's (2026-11-21: Jagged Timeforged Blade also fits range)
+            if str(src) in tg.get('weapon_slots', {}):
+                over['slots'] = str(tg['weapon_slots'][str(src)])
+            sql.append(scaled_copy(src, iid, t['prefix'] or v['tier1_prefix'], wmult, over))
             dynamic_rows.append((iid, cid, t['tier'], roll, 'Tier weapon'))
             vendor_items[('weapons', t['tier'])].append((iid, 1 << (cid - 1)))
 sql.append('')
@@ -265,6 +269,7 @@ raid_items = {}
 raid_ladders = {int(k): v for k, v in ra.get('effect_ladders', {}).items()}
 raid_fx = {int(r[0]): (int(r[1]), int(r[2])) for r in query(
     f"SELECT id, focuseffect, worneffect FROM items WHERE id IN ({', '.join(str(s) for s in ra['sources'])})")}
+raid_fx.update({int(k): (int(f), int(w)) for k, (f, w) in ra.get('source_effects', {}).items()})
 for rt in range(1, ra['raid_tiers'] + 1):
     gear = tiers[rt]  # raid tier N sits at gear tier N + 1
     raid_items[rt] = []
@@ -354,7 +359,7 @@ for t in tiers:
                    'bucket_name, bucket_value, bucket_comparison) VALUES')
         sql.append(',\n'.join(rows) + ';')
 
-# Raid augment vendor beside the Raid Portal: Chronal Prisms, each raid tier unlocked by raid_cleared
+# Raid augment vendor beside the Raid Portal: Chronal Prisms, each raid tier unlocked by raid_vendor_tier (raid clear AND rift depth)
 nid = ra['npc_id']
 sql.append(f"DELETE FROM zone_state_spawns WHERE npc_id = {nid};")
 sql.append(copy_row('npc_types', npc_cols, v['copy_npc'], {

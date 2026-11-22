@@ -1,6 +1,7 @@
 #include "dynamic_items.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 
 #include "../common/classes.h"
@@ -309,6 +310,15 @@ void DynamicItemsManager::ApplyToInstance(ItemInstance &inst)
 		return;
 	}
 
+	if (base->ID == ItemInstance::RIFT_HEART_ITEM_ID) {
+		BuildRiftHeart(inst, *base);
+		return;
+	}
+	if (base->ID == ItemInstance::RAID_CORE_ITEM_ID) {
+		BuildRaidCore(inst, *base);
+		return;
+	}
+
 	const auto rolled = Instance()->Roll(inst);
 	if (rolled.empty()) {
 		inst.ClearDynamicItemData();
@@ -412,6 +422,170 @@ void DynamicItemsManager::ApplyToInstance(ItemInstance &inst)
 	} else {
 		inst.SetDisplayID(0);
 	}
+}
+
+// Chronal Heart and Prismatic Core growth: a stat worth `top` at level 500 and nothing below `start`. Most of it
+// grows evenly from `start` to 500; the rest comes in steps every 25 levels.
+static int32 RiftGrow(int level, int top, int start)
+{
+	constexpr int TOP_LEVEL = 500;
+	if (level <= 0 || level < start) {
+		return 0;
+	}
+	const double span  = TOP_LEVEL - start;
+	const double even  = (level - start) / span;
+	const double steps = ((level - start) / 25) / (span / 25.0);
+	return std::max<int32>(1, static_cast<int32>(std::lround(top * (0.8 * even + 0.2 * steps))));
+}
+
+static void RiftAdd8(int8 &field, int32 value)
+{
+	field = static_cast<int8>(std::clamp<int32>(field + value, INT8_MIN, INT8_MAX));
+}
+
+// Chronal Heart: every stat grows with the tier stored on the item (the owner's deepest rift clear, up to 500).
+// Its Radiant Cure click gains a rank every 100 tiers.
+void DynamicItemsManager::BuildRiftHeart(ItemInstance &inst, const ItemData &base)
+{
+	const int tier = std::clamp(Strings::ToInt(inst.GetCustomData(ItemInstance::RIFT_HEART_KEY), 0), 0, 500);
+
+	ItemData data = base;
+	data.HP    += RiftGrow(tier, 600, 0);
+	data.Mana  += RiftGrow(tier, 600, 0);
+	data.Endur += RiftGrow(tier, 600, 0);
+	data.AC    += RiftGrow(tier, 50, 0);
+	for (int8 *stat : { &data.AStr, &data.ASta, &data.ADex, &data.AAgi, &data.AInt, &data.AWis, &data.ACha,
+		&data.MR, &data.FR, &data.CR, &data.DR, &data.PR }) {
+		RiftAdd8(*stat, RiftGrow(tier, 35, 0));
+	}
+	data.SVCorruption += RiftGrow(tier, 20, 0);
+	data.HeroicStr += RiftGrow(tier, 15, 100);
+	data.HeroicSta += RiftGrow(tier, 15, 100);
+	data.HeroicDex += RiftGrow(tier, 15, 100);
+	data.HeroicAgi += RiftGrow(tier, 15, 100);
+	data.HeroicInt += RiftGrow(tier, 15, 100);
+	data.HeroicWis += RiftGrow(tier, 15, 100);
+	data.Attack    += RiftGrow(tier, 60, 50);
+	data.SpellDmg  += RiftGrow(tier, 60, 50);
+	data.HealAmt   += RiftGrow(tier, 60, 50);
+	data.Regen          += RiftGrow(tier, 10, 150);
+	data.ManaRegen      += RiftGrow(tier, 10, 150);
+	data.EnduranceRegen += RiftGrow(tier, 10, 150);
+
+	// Radiant Cure ranks 1, 3, 5, 7, 8, 9: tiers 0-99, 100-199, ... 500
+	static constexpr uint32 cures[] = { 3297, 3299, 5861, 11272, 11273, 11274 };
+	data.Click.Effect = static_cast<int32>(cures[std::min(tier / 100, 5)]);
+
+	strn0cpy(data.Name, fmt::format("{} (Tier {})", base.Name, tier).c_str(), sizeof(data.Name));
+	inst.SetDynamicItemData(data);
+	SetGrowingDisplayId(inst, base.ID, RIFT_HEART_DISPLAY_BASE, tier);
+}
+
+// Prismatic Core: raid defenses that grow with the power stored on it (RaidCorePower)
+void DynamicItemsManager::BuildRaidCore(ItemInstance &inst, const ItemData &base)
+{
+	const int power = std::clamp(Strings::ToInt(inst.GetCustomData(ItemInstance::RAID_CORE_KEY), 0), 0, 500);
+
+	ItemData data = base;
+	data.HP += RiftGrow(power, 400, 0);
+	data.AC += RiftGrow(power, 40, 0);
+	RiftAdd8(data.Shielding, RiftGrow(power, 10, 0));
+	RiftAdd8(data.SpellShield, RiftGrow(power, 10, 0));
+	data.DotShielding += RiftGrow(power, 10, 0);
+	RiftAdd8(data.Avoidance, RiftGrow(power, 10, 0));
+	RiftAdd8(data.StunResist, RiftGrow(power, 10, 0));
+	data.DSMitigation += static_cast<uint32>(RiftGrow(power, 10, 0));
+
+	strn0cpy(data.Name, fmt::format("{} (Power {})", base.Name, power).c_str(), sizeof(data.Name));
+	inst.SetDynamicItemData(data);
+	SetGrowingDisplayId(inst, base.ID, RAID_CORE_DISPLAY_BASE, power);
+}
+
+// One display ID per level, so the client's item window shows the new stats after it grows
+void DynamicItemsManager::SetGrowingDisplayId(ItemInstance &inst, uint32 item_id, uint32 display_base, int level)
+{
+	if (RuleB(Custom, DynamicItemDisplayIds)) {
+		const uint32 display_id = display_base + static_cast<uint32>(level);
+		inst.SetDisplayID(display_id);
+		Instance()->m_display_ids[display_id] = { item_id, 0, std::to_string(level) };
+	} else {
+		inst.SetDisplayID(0);
+	}
+}
+
+// The Prismatic Core's power: raid score (character data bucket raid_score, each raid portal clear adds its tier),
+// held to 100 x the highest raid tier cleared (raid_cleared), so low-tier clears alone can't max it. 0 to 500.
+int DynamicItemsManager::RaidCorePower(Client *c)
+{
+	const int score = Strings::ToInt(c->GetBucket("raid_score"), 0);
+	const int cap   = 100 * std::clamp(Strings::ToInt(c->GetBucket("raid_cleared"), 0), 0, 5);
+	return std::clamp(std::min(score, cap), 0, 500);
+}
+
+// Rebuilds the character's Chronal Heart (deepest rift clear, data bucket rift_deepest) and Prismatic Core
+// (RaidCorePower), wherever they are, including a Core socketed in any item, if they were built for another
+// level; saves and shows what changed. A socketed augment's custom data isn't saved, so a socketed Core is rebuilt
+// on every zone-in. Called on zone-in and by the rift and raid scripts after a clear. Returns true if anything changed.
+bool DynamicItemsManager::SyncRiftHeart(Client *c)
+{
+	if (!c) {
+		return false;
+	}
+
+	const auto heart_level = std::to_string(std::clamp(Strings::ToInt(c->GetBucket("rift_deepest"), 0), 0, 500));
+	const auto core_level  = std::to_string(RaidCorePower(c));
+
+	auto sync = [](ItemInstance *inst, const char *key, const std::string &level) -> bool {
+		if (inst->GetCustomData(key) == level && inst->HasDynamicStats()) {
+			return false;
+		}
+		inst->SetCustomData(key, level); // rebuilds the stats through the hook
+		return true;
+	};
+
+	bool any = false;
+	auto check = [&](int16 slot_id) {
+		auto inst = c->GetInv().GetItem(slot_id);
+		if (!inst) {
+			return;
+		}
+
+		bool changed = false;
+		if (inst->IsRiftHeart()) {
+			changed |= sync(inst, ItemInstance::RIFT_HEART_KEY, heart_level);
+		} else if (inst->IsRaidCore()) {
+			changed |= sync(inst, ItemInstance::RAID_CORE_KEY, core_level);
+		}
+		for (int index = invaug::SOCKET_BEGIN; index <= invaug::SOCKET_END; ++index) {
+			auto aug = inst->GetAugment(index);
+			if (aug && aug->IsRaidCore()) {
+				changed |= sync(aug, ItemInstance::RAID_CORE_KEY, core_level);
+			}
+		}
+		if (!changed) {
+			return;
+		}
+
+		any = true;
+		database.UpdateInventorySlot(c->CharacterID(), inst, slot_id);
+		// Shown now if carried (not the cursor, which the client would duplicate); banked ones refresh on the next zone
+		if ((slot_id <= invslot::POSSESSIONS_END && slot_id != invslot::slotCursor) ||
+			(slot_id >= invbag::GENERAL_BAGS_BEGIN && slot_id <= invbag::GENERAL_BAGS_END)) {
+			c->SendItemPacket(slot_id, inst, ItemPacketTrade);
+		}
+	};
+
+	for (int16 slot_id = invslot::POSSESSIONS_BEGIN; slot_id <= invslot::POSSESSIONS_END; ++slot_id) { check(slot_id); }
+	for (int16 slot_id = invbag::GENERAL_BAGS_BEGIN; slot_id <= invbag::GENERAL_BAGS_END; ++slot_id) { check(slot_id); }
+	for (int16 slot_id = invslot::BANK_BEGIN; slot_id <= invslot::BANK_END; ++slot_id) { check(slot_id); }
+	for (int16 slot_id = invbag::BANK_BAGS_BEGIN; slot_id <= invbag::BANK_BAGS_END; ++slot_id) { check(slot_id); }
+	for (int16 slot_id = invslot::SHARED_BANK_BEGIN; slot_id <= invslot::SHARED_BANK_END; ++slot_id) { check(slot_id); }
+	for (int16 slot_id = invbag::SHARED_BANK_BAGS_BEGIN; slot_id <= invbag::SHARED_BANK_BAGS_END; ++slot_id) { check(slot_id); }
+
+	if (any) {
+		c->CalcBonuses();
+	}
+	return any;
 }
 
 int DynamicItemsManager::AffixSkillId(eDynamicAffixID affix)

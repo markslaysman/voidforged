@@ -136,6 +136,19 @@ void EntityList::DescribeAggro(Client *to_who, NPC *from_who, float d, bool verb
 	}
 }
 
+// Vertical reach (Voidforged 2026-11-21): melee and aggro ignored height, so a mob on a ledge or the floor above
+// could hit or notice you. The gap is measured feet to feet (z less the model's z offset) and may be at most
+// base + the bigger of the two sizes, so large models still reach further. A base of 0 or less turns it off.
+static bool NMSWithinZReach(const Mob *a, const Mob *b, float base, float size_a, float size_b)
+{
+	if (base <= 0.0f) {
+		return true;
+	}
+
+	const float gap = std::abs((a->GetZ() - a->GetZOffset()) - (b->GetZ() - b->GetZOffset()));
+	return gap <= base + std::max(size_a, size_b);
+}
+
 void NPC::DescribeAggro(Client *to_who, Mob *mob, bool verbose) {
 	//this logic is duplicated from below, try to keep it up to date.
 	float aggro_range = GetAggroRange();
@@ -156,6 +169,18 @@ void NPC::DescribeAggro(Client *to_who, Mob *mob, bool verbose) {
 				y_range,
 				z_range,
 				aggro_range
+			).c_str()
+		);
+		return;
+	}
+
+	if (!NMSWithinZReach(this, mob, RuleR(Aggro, MaxZDiff), GetSize(), mob->GetSize())) {
+		to_who->Message(
+			Chat::White,
+			fmt::format(
+				"{} is on a different level (more than {} feet above or below, feet to feet).",
+				to_who->GetTargetDescription(mob),
+				RuleR(Aggro, MaxZDiff) + std::max(GetSize(), mob->GetSize())
 			).c_str()
 		);
 		return;
@@ -437,6 +462,7 @@ bool Mob::CheckWillAggro(Mob *mob) {
 		x_range > aggro_range ||
 		y_range > aggro_range ||
 		z_range > aggro_range ||
+		!NMSWithinZReach(this, mob, RuleR(Aggro, MaxZDiff), GetSize(), mob->GetSize()) ||
 		mob->IsInvisible(this) ||
 		(
 			mob->IsClient() &&
@@ -1179,6 +1205,11 @@ bool Mob::CombatRange(Mob* other, float fixed_size_mod, bool aeRampage, ExtraAtt
 
 	if (other_size_mod > size_mod) {
 		size_mod = other_size_mod;
+	}
+
+	// Vertical reach: a target too far above or below is out of melee (and AE rampage) range, line of sight or not
+	if (!NMSWithinZReach(this, other, RuleR(Combat, MeleeZReach), size_mod, size_mod)) {
+		return false;
 	}
 
 	// this could still use some work, but for now it's an improvement....

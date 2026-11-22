@@ -17,6 +17,7 @@
 #include "lua_packet.h"
 #include "dialogue_window.h"
 #include "titles.h"
+#include "dynamic_items.h"
 
 struct InventoryWhere { };
 
@@ -3402,6 +3403,12 @@ bool Lua_Client::HasItemOnCorpse(uint32 item_id)
 	return self->HasItemOnCorpse(item_id);
 }
 
+bool Lua_Client::SyncRiftHeart()
+{
+	Lua_Safe_Call_Bool();
+	return DynamicItemsManager::SyncRiftHeart(self);
+}
+
 void Lua_Client::ClearXTargets()
 {
 	Lua_Safe_Call_Void();
@@ -4059,6 +4066,7 @@ luabind::scope lua_register_client() {
 	.def("HasExpeditionLockout", (bool(Lua_Client::*)(std::string, std::string))&Lua_Client::HasExpeditionLockout)
 	.def("HasItemEquippedByID", (bool(Lua_Client::*)(uint32))&Lua_Client::HasItemEquippedByID)
 	.def("HasItemOnCorpse", (bool(Lua_Client::*)(uint32))&Lua_Client::HasItemOnCorpse)
+	.def("SyncRiftHeart", (bool(Lua_Client::*)(void))&Lua_Client::SyncRiftHeart)
 	.def("HasPEQZoneFlag", (bool(Lua_Client::*)(uint32))&Lua_Client::HasPEQZoneFlag)
 	.def("HasRecipeLearned", (bool(Lua_Client::*)(uint32))&Lua_Client::HasRecipeLearned)
 	.def("HasSkill", (bool(Lua_Client::*)(int))&Lua_Client::HasSkill)

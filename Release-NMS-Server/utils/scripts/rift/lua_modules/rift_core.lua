@@ -183,6 +183,9 @@ local function record_clear(client, tier)
         eq.set_data(rift.key_deepest(client:CharacterID()), tostring(tier))
         -- Character-scoped copy: the tier gear vendors hide items until it reaches their unlock tier
         client:SetBucket(cfg.gear_unlock_bucket, tostring(tier))
+        -- The Chronal Heart (Zebuxoruk's power source item) grows with it; pcall: SyncRiftHeart is new in the
+        -- 2026-11-21 server build
+        pcall(function() client:SyncRiftHeart() end)
         client:Message(15, string.format("Your deepest Fracture is now Tier %d. Tier %d is open to you.", tier, math.min(tier + 1, rift.MAX_TIER)))
         -- Milestones go to the whole server, once per character (only a new deepest clear gets here)
         if cfg.announce_every and cfg.announce_every > 0 and tier % cfg.announce_every == 0 then

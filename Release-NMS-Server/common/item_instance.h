@@ -119,6 +119,15 @@ namespace EQ
 		// whenever its seed is set. The rolled copy is what GetItem() returns and what clients are sent.
 		static constexpr const char *DYNAMIC_SEED_KEY = "dyn_seed";
 		static constexpr const char *DYNAMIC_ENCHANT_KEY = "dyn_ench"; // #reforge: the one line replaced (zone/dynamic_items.h)
+		// Chronal Heart (Zebuxoruk's power source item): its stats are built for the rift tier stored here, the
+		// owner's deepest rift clear (zone/dynamic_items.cpp BuildRiftHeart, DynamicItemsManager::SyncRiftHeart)
+		static constexpr uint32 RIFT_HEART_ITEM_ID = 980100;
+		static constexpr const char *RIFT_HEART_KEY = "rift_heart";
+		bool IsRiftHeart() const { return m_item && m_item->ID == RIFT_HEART_ITEM_ID; }
+		// Prismatic Core: the augment for the Heart's slot, grown by raid portal clears (RAID_CORE_KEY = its power)
+		static constexpr uint32 RAID_CORE_ITEM_ID = 980101;
+		static constexpr const char *RAID_CORE_KEY = "raid_core";
+		bool IsRaidCore() const { return m_item && m_item->ID == RAID_CORE_ITEM_ID; }
 		using DynamicStatsHook = void (*)(ItemInstance &inst);
 		static DynamicStatsHook dynamic_stats_hook;
 

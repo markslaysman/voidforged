@@ -1535,6 +1535,10 @@ void SharedDatabase::LoadItems(void *data, uint32 size, int32 items, uint32 max_
 	}
 
 	for (uint32 id = 0; id < hash.max_key(); ++id) {
+		// The Chronal Heart and its Prismatic Core are real power source items (no upgrade copies): keep their slot
+		if (id == EQ::ItemInstance::RIFT_HEART_ITEM_ID || id == EQ::ItemInstance::RAID_CORE_ITEM_ID) {
+			continue;
+		}
 		if (hash.exists(id) && !hash.exists(id + 1000000)) {
 			auto item = hash.find(id);
 			item->Slots &= ~2097152;

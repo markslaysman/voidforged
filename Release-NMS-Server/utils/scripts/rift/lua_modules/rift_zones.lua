@@ -41,7 +41,6 @@ return {
     { zone_id = 358, short_name = "westkorlach", name = "Stoneroot Falls",                     x = -2229, y = 395, z = 895, h = 0, version = 4 },
     { zone_id = 354, short_name = "drachnidhive", name = "The Hive",                            x = 0, y = -5, z = -12, h = 0, version = 6 },
     { zone_id = 362, short_name = "eastkorlach", name = "The Undershore",                      x = -950, y = -1130, z = 184, h = 0, version = 2 },
-    { zone_id = 372, short_name = "devastation", name = "The Devastation",                     x = 1390, y = 216, z = 53, h = 0 },
     { zone_id = 378, short_name = "elddar",      name = "The Elddar Forest",                   x = 606, y = 296, z = -36, h = 0 },
     { zone_id = 380, short_name = "theater",     name = "Theater of Blood",                    x = 2933, y = 719, z = 376, h = 0 },
     { zone_id = 445, short_name = "bloodmoon",   name = "Bloodmoon Keep",                      x = -4, y = 34, z = 8, h = 0 },
@@ -63,5 +62,4 @@ return {
     { zone_id = 754, short_name = "kaelshard",   name = "Kael Drakkel: The King's Madness",    x = -633, y = -47, z = 128, h = 0 },
     { zone_id = 759, short_name = "grelleth",    name = "Grelleth's Palace, the Chateau of Filth", x = 0, y = 24, z = 3, h = 0 },
     { zone_id = 757, short_name = "breedinggrounds", name = "The Breeding Grounds",                x = 69, y = 188, z = -23, h = 0 },
-    { zone_id = 758, short_name = "eviltree",    name = "Evantil, the Vile Oak",               x = 1441, y = -205, z = 86, h = 0 },
 }

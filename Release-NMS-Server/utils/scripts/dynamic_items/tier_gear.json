@@ -210,6 +210,8 @@
   "weapons": [2022999, 2022986, 2023498, 2024570, 2024573, 2026092, 2068199, 2024776, 2024692, 2024699,
               2022890, 2022883, 2022998, 2020627, 2021886, 2022894, 2022959, 2015867, 2021876, 2024793,
               2024999, 2029172, 2027818, 2027274, 2028657, 2027298, 2025998, 2028656, 2027280, 2026740, 2026987, 2020496],
+  "_weapon_slots": "Slot masks that replace a weapon source's on its tier copies (source item id -> slots). 2026-11-21: Jagged Timeforged Blade primary + secondary + range (8192 + 16384 + 2048).",
+  "weapon_slots": {"2024692": 26624},
   "scale_columns": ["damage", "ac", "hp", "mana", "endur", "astr", "asta", "aagi", "adex", "awis", "aint", "acha",
                     "mr", "fr", "cr", "dr", "pr", "svcorruption", "attack", "spelldmg", "healamt", "regen", "manaregen",
                     "enduranceregen", "heroic_str", "heroic_sta", "heroic_agi", "heroic_dex", "heroic_wis", "heroic_int",
@@ -217,12 +219,19 @@
                     "shielding", "spellshield", "strikethrough", "stunresist", "avoidance", "accuracy", "combateffects",
                     "dotshielding", "damageshield", "dsmitigation", "elemdmgamt", "banedmgamt", "backstabdmg"],
 
-  "_raid_augments": "Raid augment vendor beside the Raid Portal, paid in Chronal Prisms (alt currency 3). Each raid tier sells every source augment (Legendary Prismatic Scales from Kerafyrm, Legendary Splinters of Time from Zebuxoruk) with scale_columns x the mult of gear tier (raid tier + 1), named with that tier's prefix. Item id = item_base + raid tier * 100 + index. Unlocked by the character-scoped bucket raid_cleared (highest raid tier cleared, set by plugins/raid_portal.pl).",
+  "_raid_augments": "Raid augment vendor beside the Raid Portal, paid in Chronal Prisms (alt currency 3). Each raid tier sells every source augment (Legendary Prismatic Scales from Kerafyrm, Legendary Splinters of Time from Zebuxoruk) with scale_columns x the mult of gear tier (raid tier + 1), named with that tier's prefix. Item id = item_base + raid tier * 100 + index. Unlocked by the character-scoped bucket raid_vendor_tier: the lower of raid_cleared (highest raid tier cleared) and rift depth / 100, kept by plugins/raid_portal.pl RaidPortalSyncVendor (raid tier N needs raid tier N cleared AND rift tier N x 100 done).",
   "raid_augments": {
     "item_base": 964900,
     "sources": [2018375, 2018376, 2024130, 2017847, 2018374, 2017846, 2018639, 2018377, 2009604, 2009601,
                 2001801, 2009602, 2009605, 2009612, 2001802, 2009610, 2009607, 2009603, 2009611, 2009609,
-                2009600, 2009608, 2017730, 2009606, 2019053, 2017733, 2017732, 2017845],
+                2009600, 2009608, 2017730, 2009606, 2019053, 2017733, 2017732, 2017845,
+                9536, 9537, 9538, 9539, 9540, 9541, 9542, 9543, 9544, 9545, 9547, 9548],
+    "_source_effects": "Sources whose stock row has no focus/worn effect: [focuseffect, worneffect] the base item gets (2026-11-21: Xeru's Fragments of Truth, stock ranks so the effect_ladders step them up like the scales). Applied by rift/sql/2026_11_21_03_xeru_fragment_effects.sql.",
+    "source_effects": {
+      "9536": [3504, -1], "9537": [-1, 3889], "9538": [-1, 3892], "9539": [-1, 3883],
+      "9540": [-1, 3886], "9541": [3513, -1], "9542": [3507, -1], "9543": [4462, -1],
+      "9544": [3501, -1], "9545": [3525, -1], "9547": [3510, -1], "9548": [3537, -1]
+    },
     "raid_tiers": 4,
     "cost": [6, 12, 24, 48],
     "_effect_ladders": "Focus and worn effects of the source augments, replaced per raid tier 1-4 (an existing spell id or a custom_spells key). Effects not listed (Faerune and the Splinter procs) stay as the source.",
@@ -245,7 +254,7 @@
       "3886":  [3887, 3888, 6323, 6324],
       "6325":  [6326, 7836, 9616, 15842]
     },
-    "unlock_bucket": "raid_cleared",
+    "unlock_bucket": "raid_vendor_tier",
     "npc_id": 1200072,
     "name": "Prism_Augmenter",
     "title": "Raid Augments",

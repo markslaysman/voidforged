@@ -33,10 +33,10 @@ DEFAULT_ZONES = ['codecay', 'sebilis', 'chardok',
                  'dreadspire', 'soldungb', 'kael', 'oldkaesoraa', 'anguish', 'frostcrypt',
                  'convorteum', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate',
                  # test zones added 2026-11-18
-                 'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach', 'devastation',
+                 'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach',
                  'elddar', 'theater', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade',
                  'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
-                 'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds', 'eviltree']
+                 'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds']
 # Left out of the pool: soldunga (Solusek's Eye has too many doors between its rooms for a timed run),
 # kaesora (dropped 2026-11-18: not fun), thalassius (dropped 2026-11-18),
 # rivervale and lopingplains (dropped 2026-11-19)

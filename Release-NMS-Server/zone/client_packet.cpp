@@ -926,6 +926,10 @@ void Client::CompleteConnect()
 	alternate_currency_loaded = true;
 	ProcessAlternateCurrencyQueue();
 
+	// Chronal Heart and Prismatic Core: rebuild them for the character's rift and raid progress (a socketed Core's
+	// level isn't saved, and either may have been in the bank when it grew)
+	DynamicItemsManager::SyncRiftHeart(this);
+
 	/* This needs to be set, this determines whether or not data was loaded properly before a save */
 	client_data_loaded = true;
 
@@ -3495,8 +3499,9 @@ void Client::Handle_OP_AugmentItem(const EQApplicationPacket *app)
 						break;
 					}
 
-					const auto slots_new = new_aug->GetItem()->Slots & ~(RuleB(Custom, PowerSourceItemUpgrade) ? (1 << 21) : 0);
-					const auto slots_old = tobe_auged->GetItem()->Slots & ~(RuleB(Custom, PowerSourceItemUpgrade) ? (1 << 21) : 0);
+					const auto slots_new = new_aug->GetItem()->Slots & ~(RuleB(Custom, PowerSourceItemUpgrade) && !tobe_auged->IsRiftHeart() ? (1 << 21) : 0);
+					// The Chronal Heart is a power source item with a real aug slot; keep its power source bit
+					const auto slots_old = tobe_auged->GetItem()->Slots & ~(RuleB(Custom, PowerSourceItemUpgrade) && !tobe_auged->IsRiftHeart() ? (1 << 21) : 0);
 
 					if (!(slots_new & slots_old)) {
 						if (!RuleB(Custom, PowerSourceItemUpgrade)) { LogError("Unable to create item with no usability. [{}] & [{}] = [{}]", slots_new, slots_old, slots_new & slots_old); }
@@ -9624,7 +9629,12 @@ void Client::Handle_OP_ItemLinkClick(const EQApplicationPacket *app)
 		}
 
 		auto dynamic_inst = database.CreateItem(dynamic_item_id);
-		if (dynamic_inst) {
+		if (dynamic_inst && (dynamic_inst->IsRiftHeart() || dynamic_inst->IsRaidCore())) {
+			// the level it was built for
+			dynamic_inst->SetCustomData(dynamic_inst->IsRiftHeart() ? EQ::ItemInstance::RIFT_HEART_KEY : EQ::ItemInstance::RAID_CORE_KEY, dynamic_enchant);
+			SendItemPacket(0, dynamic_inst, ItemPacketViewLink);
+			safe_delete(dynamic_inst);
+		} else if (dynamic_inst) {
 			if (!dynamic_enchant.empty()) {
 				dynamic_inst->SetCustomData(EQ::ItemInstance::DYNAMIC_ENCHANT_KEY, dynamic_enchant);
 			}

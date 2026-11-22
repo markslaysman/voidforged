@@ -264,6 +264,7 @@ sub GuildInfamyRaid {
 	my ($char_ids, $tier, $boss_id, $boss_name) = @_;
 	plugin::GuildInfamyAward($char_ids, $GH_RAID_PER_TIER * $tier, 'raid', "raid:$boss_id",
 		"$boss_name, raid tier $tier");
+	plugin::GuildTrophyRecord($char_ids, $tier, $boss_id);
 }
 
 # global_player.pl EVENT_LEVEL_UP: once per character, at the server's max level
@@ -457,6 +458,7 @@ sub GuildHallAmenitiesSpawn {
 	my $instance_id = shift;
 	return if !$instance_id;
 	plugin::GuildHallDecorSpawn($instance_id);
+	plugin::GuildHallTrophySpawn($instance_id);
 	my $guild_id = quest::get_data("gh_hall_guild_$instance_id") or return;
 	my $entity_list = plugin::val('$entity_list');
 	my @missing = grep { !$entity_list->GetNPCByNPCTypeID(plugin::GuildHallsInt($GH_AMENITY_SPAWNS{$_}{npc})) }
@@ -584,6 +586,7 @@ sub GuildHallEnter {
 
 	# Decorations placed in another hall zone (an older tier) go back to storage
 	plugin::GuildDecorReturnOthers($guild_id, $hall->{zone});
+	plugin::GuildTrophyReturnOthers($guild_id, $hall->{zone});
 
 	# The guild's current hall copy, "<instance>:<time>", read by the server: the guild bank only opens there
 	# (GuildBankManager::CanUseHere) and the Waypoints map's Guild Hall entry goes there (nms_waypoints.cpp).
@@ -964,5 +967,297 @@ sub GuildDecorReturnOthers {
 		$dbh->do("DELETE FROM nms_guild_decor_placed WHERE guild_id = ? AND zone <> ?", undef, $guild_id, $zone);
 		$dbh->commit();
 	}
+	$dbh->disconnect();
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Boss trophies (Phase 3, 2026-11-21). sql/2026_11_21_02_guild_trophies.sql: nms_guild_trophy_bosses (one per raid
+# portal boss, with the boss's model), nms_guild_trophy_records (each guild's kills and best raid tier, from
+# GuildInfamyRaid), nms_guild_trophies (trophies bought; zone NULL = in storage). A placed trophy is the Hall Trophy
+# NPC wearing the boss's model; its look follows the guild's record and the Hall Doorman's timer refreshes it.
+# ---------------------------------------------------------------------------------------------------------------
+my $GH_TROPHY_NPC   = 1200127;
+my $GH_TROPHY_PRICE = 50000;
+my $GH_TROPHY_VAR   = 'gh_trophy';        # boss id
+my $GH_TROPHY_LOOK  = 'gh_trophy_look';   # the look it was spawned with; a changed record respawns it
+my %GH_TROPHY_TIER  = (   # best raid tier: name plate and armor tint (player-race bosses only)
+	1 => { name => 'Bronze',   tint => 0xCD7F32 },
+	2 => { name => 'Silver',   tint => 0xC0C0C0 },
+	3 => { name => 'Gold',     tint => 0xFFD700 },
+	4 => { name => 'Platinum', tint => 0xE5E4E2 },
+	5 => { name => 'Void',     tint => 0x7B2FBE },
+);
+my @GH_TROPHY_SIZE  = ([25, 1.5], [10, 1.25]);   # [kills, size multiplier], biggest first
+my @GH_TROPHY_GLOW  = ([100, 13], [50, 95]);     # [kills, nimbus effect], strongest first (armor_set_nimbus effects)
+my %GH_PLAYER_RACES = map { $_ => 1 } (1 .. 12, 128, 130, 330, 522);
+
+# Raid portal kill: +1 kill and the best tier for each guild with credited members (same switch rule as Infamy)
+sub GuildTrophyRecord {
+	my ($char_ids, $tier, $boss_id) = @_;
+	return if !$char_ids || !@$char_ids || !$boss_id;
+	my $dbh = plugin::GuildHallsDB() or return;
+	my ($known) = $dbh->selectrow_array("SELECT COUNT(*) FROM nms_guild_trophy_bosses WHERE boss_id = ?", undef, $boss_id);
+	if ($known) {
+		my $enabled = plugin::GuildHallsEnabled();
+		my $marks = join(',', ('?') x @$char_ids);
+		my $sth = $dbh->prepare(
+			"SELECT gm.guild_id, a.status FROM guild_members gm
+			 JOIN character_data c ON c.id = gm.char_id JOIN account a ON a.id = c.account_id
+			 WHERE gm.char_id IN ($marks)");
+		$sth->execute(@$char_ids);
+		my %guilds;
+		while (my ($guild_id, $status) = $sth->fetchrow_array()) {
+			next if !$guild_id || (!$enabled && $status < $GH_GM_STATUS);
+			$guilds{$guild_id} = 1;
+		}
+		foreach my $guild_id (keys %guilds) {
+			$dbh->do("INSERT INTO nms_guild_trophy_records (guild_id, boss_id, best_tier, kills, last_kill) VALUES (?, ?, ?, 1, NOW())
+				ON DUPLICATE KEY UPDATE kills = kills + 1, best_tier = GREATEST(best_tier, VALUES(best_tier)), last_kill = NOW()",
+				undef, $guild_id, $boss_id, $tier);
+		}
+	}
+	$dbh->disconnect();
+}
+
+# A trophy's look from its row (boss_id, name, race, gender, texture, helmtexture, size, best_tier, kills)
+sub GuildTrophyLook {
+	my $r = shift;
+	my ($boss_id, $name, $race, $gender, $texture, $helm, $size, $tier, $kills) = @$r;
+	$tier = 5 if $tier > 5;
+	$tier = 1 if $tier < 1;
+	my $base = $size * 0.25;
+	$base = 3 if $base < 3;
+	$base = 6 if $base > 6;
+	my ($mult) = map { $_->[1] } grep { $kills >= $_->[0] } @GH_TROPHY_SIZE;
+	my ($glow) = map { $_->[1] } grep { $kills >= $_->[0] } @GH_TROPHY_GLOW;
+	return {
+		race => $race, gender => $gender, texture => $texture, helm => $helm,
+		size => sprintf("%.2f", $base * ($mult || 1)), glow => $glow || 0, tier => $tier,
+		name => $name,
+		last => sprintf("%s - %d kill%s", $GH_TROPHY_TIER{$tier}{name}, $kills, $kills == 1 ? '' : 's'),
+	};
+}
+
+sub GuildTrophyLookKey {
+	my $l = shift;
+	return join(',', @$l{qw(race gender texture helm size glow tier name last)});
+}
+
+# The trophy NPCs in this zone: boss id => npc
+sub GuildTrophyNPCs {
+	my %npcs;
+	foreach my $npc (plugin::val('$entity_list')->GetNPCList()) {
+		next if !$npc || $npc->GetNPCTypeID() != $GH_TROPHY_NPC || !$npc->EntityVariableExists($GH_TROPHY_VAR);
+		$npcs{ $npc->GetEntityVariable($GH_TROPHY_VAR) } = $npc;
+	}
+	return %npcs;
+}
+
+my $GH_TROPHY_SQL = "SELECT t.boss_id, b.name, b.race, b.gender, b.texture, b.helmtexture, b.size,
+	COALESCE(r.best_tier, 1), COALESCE(r.kills, 0), t.x, t.y, t.z, t.heading
+	FROM nms_guild_trophies t JOIN nms_guild_trophy_bosses b ON b.boss_id = t.boss_id
+	LEFT JOIN nms_guild_trophy_records r ON r.guild_id = t.guild_id AND r.boss_id = t.boss_id";
+
+sub GuildTrophySpawnOne {
+	my $r = shift;   # $GH_TROPHY_SQL row
+	my ($x, $y, $z, $h) = @$r[9 .. 12];
+	my $look = plugin::GuildTrophyLook($r);
+	my $id  = quest::spawn2($GH_TROPHY_NPC, 0, 0, $x, $y, $z, $h);
+	my $npc = $id ? plugin::val('$entity_list')->GetNPCByID($id) : undef;
+	return if !$npc;
+	$npc->SetEntityVariable($GH_TROPHY_VAR, "$r->[0]");
+	$npc->SetEntityVariable($GH_TROPHY_LOOK, plugin::GuildTrophyLookKey($look));
+	$npc->SendIllusion(plugin::GuildHallsInt($look->{race}), plugin::GuildHallsInt($look->{gender}),
+		plugin::GuildHallsInt($look->{texture}), plugin::GuildHallsInt($look->{helm}));
+	$npc->ChangeSize($look->{size} + 0);
+	(my $plate = $look->{name}) =~ s/[^A-Za-z' `-]//g;
+	$plate =~ s/ /_/g;
+	$npc->TempName($plate);
+	$npc->ChangeLastName($look->{last});
+	if ($GH_PLAYER_RACES{ $look->{race} }) {
+		$npc->WearChange($_, plugin::GuildHallsInt($look->{texture}), $GH_TROPHY_TIER{ $look->{tier} }{tint}) foreach 0 .. 6;
+	}
+	$npc->AddNimbusEffect($look->{glow}) if $look->{glow};
+}
+
+# Hall Doorman's timer: make the hall's trophies match the guild's placed ones and their records
+sub GuildHallTrophySpawn {
+	my $instance_id = shift;
+	return if !$instance_id;
+	my $guild_id = quest::get_data("gh_hall_guild_$instance_id") or return;
+	my $dbh = plugin::GuildHallsDB() or return;
+	my $rows = $dbh->selectall_arrayref("$GH_TROPHY_SQL WHERE t.guild_id = ? AND t.zone = ?",
+		undef, $guild_id, plugin::val('$zonesn'));
+	$dbh->disconnect();
+
+	my %npcs = plugin::GuildTrophyNPCs();
+	my %want = map { $_->[0] => $_ } @{ $rows || [] };
+	foreach my $boss_id (keys %npcs) {
+		my $r = $want{$boss_id};
+		if (!$r || $npcs{$boss_id}->GetEntityVariable($GH_TROPHY_LOOK) ne plugin::GuildTrophyLookKey(plugin::GuildTrophyLook($r))) {
+			$npcs{$boss_id}->Depop();
+			delete $npcs{$boss_id};
+		}
+	}
+	foreach my $boss_id (keys %want) {
+		plugin::GuildTrophySpawnOne($want{$boss_id}) if !$npcs{$boss_id};
+	}
+}
+
+# Guild Steward: the trophies the guild has earned. Returns 1 if $text was a trophy store command.
+sub GuildTrophyStore {
+	my ($client, $text) = @_;
+	return 0 if $text !~ /^(trophies|trophy buy \d+)$/i;
+	my $guild_id = $client->GuildID() or return 0;
+	my $dbh = plugin::GuildHallsDB() or return 1;
+	my (undef, $treasury, $tier) = plugin::GuildHallsGetGuild($dbh, $guild_id);
+	my $leader = plugin::GuildHallsIsLeader($dbh, $guild_id, $client->CharacterID());
+
+	if ($text =~ /^trophies$/i) {
+		my $rows = $dbh->selectall_arrayref(
+			"SELECT b.boss_id, b.name, r.best_tier, r.kills, t.boss_id IS NOT NULL, t.zone
+			 FROM nms_guild_trophy_records r JOIN nms_guild_trophy_bosses b ON b.boss_id = r.boss_id
+			 LEFT JOIN nms_guild_trophies t ON t.guild_id = r.guild_id AND t.boss_id = r.boss_id
+			 WHERE r.guild_id = ? ORDER BY r.best_tier DESC, b.name", undef, $guild_id) || [];
+		$client->Message(15, sprintf("Boss trophies: one for each raid portal boss your guild has slain, %s platinum each. "
+			. "A trophy shows the guild's best raid tier (Bronze to Void), grows at 10 and 25 kills and glows at 50 and 100.",
+			plugin::GuildHallsCommify($GH_TROPHY_PRICE)));
+		$client->Message(0, "  Your guild hasn't slain a raid portal boss yet.") if !@$rows;
+		foreach my $r (@$rows) {
+			my ($boss_id, $name, $best, $kills, $owned, $zone) = @$r;
+			my $line = sprintf("  %s: %s, %d kill%s", $name, $GH_TROPHY_TIER{$best > 5 ? 5 : $best}{name}, $kills, $kills == 1 ? '' : 's');
+			if ($owned) {
+				$line .= $zone ? " (in your hall)" : " (in storage: place it with /say trophy)";
+			} elsif ($leader && $tier) {
+				$line .= " " . plugin::GuildDecorLink("trophy buy $boss_id", "buy");
+			}
+			$client->Message(0, $line);
+		}
+
+	} elsif ($text =~ /^trophy buy (\d+)$/i) {
+		my $boss_id = $1;
+		my $error = '';
+		my ($name) = $dbh->selectrow_array(
+			"SELECT b.name FROM nms_guild_trophy_records r JOIN nms_guild_trophy_bosses b ON b.boss_id = r.boss_id
+			 WHERE r.guild_id = ? AND r.boss_id = ?", undef, $guild_id, $boss_id);
+		$error = "Only your guild's leader may buy trophies." if !$leader;
+		$error ||= "Trophies go in a guild hall. Buy a hall first." if !$tier;
+		$error ||= "Your guild hasn't slain that one in the raid portal." if !$name;
+		if (!$error) {
+			$dbh->begin_work();
+			my $new = $dbh->do("INSERT IGNORE INTO nms_guild_trophies (guild_id, boss_id) VALUES (?, ?)", undef, $guild_id, $boss_id);
+			my $paid = $new == 1 ? $dbh->do("UPDATE nms_guild_halls SET treasury = treasury - ? WHERE guild_id = ? AND treasury >= ?",
+				undef, $GH_TROPHY_PRICE, $guild_id, $GH_TROPHY_PRICE) : 0;
+			if ($new != 1) {
+				$error = "Your guild already has that trophy.";
+			} elsif ($paid != 1) {
+				$error = sprintf("A trophy costs %s platinum, more than your treasury holds.", plugin::GuildHallsCommify($GH_TROPHY_PRICE));
+			}
+			if ($error) {
+				$dbh->rollback();
+			} else {
+				$dbh->do("INSERT INTO nms_guild_treasury_log (guild_id, char_id, amount, reason) VALUES (?, ?, ?, ?)",
+					undef, $guild_id, $client->CharacterID(), -$GH_TROPHY_PRICE, substr("trophy $name", 0, 64));
+				$dbh->commit();
+				plugin::GuildHallsTell($guild_id, sprintf("%s buys a trophy for the hall: %s, %s platinum.",
+					$client->GetCleanName(), $name, plugin::GuildHallsCommify($GH_TROPHY_PRICE)));
+			}
+		}
+		$client->Message($error ? 13 : 15, $error || "Bought. It waits in your guild's storage: place it in your hall with /say trophy.");
+	}
+
+	$dbh->disconnect();
+	return 1;
+}
+
+# Hall player script EVENT_SAY: "trophy" commands for the leader and officers in their own hall.
+# Returns 1 if $text was a trophy command.
+sub GuildTrophyCommand {
+	my ($client, $text) = @_;
+	return 0 if $text !~ /^troph(?:y|ies)(?:\s|$)/i;
+
+	my $instance_id = plugin::val('$instanceid') || 0;
+	my $guild_id    = $client->GuildID();
+	if (!$instance_id || plugin::val('$instanceversion') != $GH_HALL_VERSION
+		|| !$guild_id || quest::get_data("gh_hall_guild_$instance_id") ne "$guild_id") {
+		$client->Message(13, "Trophies can only be placed in your own guild's hall.");
+		return 1;
+	}
+	if (!plugin::GuildDecorIsOfficer($client)) {
+		$client->Message(13, "Only your guild's leader and officers can place trophies.");
+		return 1;
+	}
+
+	my $zone = plugin::val('$zonesn');
+	my $dbh = plugin::GuildHallsDB() or return 1;
+
+	if ($text =~ /^troph(?:y|ies)$/i) {
+		my $rows = $dbh->selectall_arrayref(
+			"SELECT t.boss_id, b.name, t.zone FROM nms_guild_trophies t JOIN nms_guild_trophy_bosses b ON b.boss_id = t.boss_id
+			 WHERE t.guild_id = ? ORDER BY b.name", undef, $guild_id) || [];
+		$client->Message(15, @$rows ? "Your guild's trophies. Stand where one should go, facing the way it should face:"
+			: "Your guild has no trophies. The Guild Steward in the Bazaar sells them for raid portal bosses you've slain.");
+		foreach my $r (@$rows) {
+			my ($boss_id, $name, $at) = @$r;
+			$client->Message(0, "  $name " . (defined $at && $at eq $zone
+				? plugin::GuildDecorLink("trophy edit $boss_id", "edit")
+				: "(stored) " . plugin::GuildDecorLink("trophy move $boss_id", "place")));
+		}
+
+	} elsif ($text =~ /^trophy edit (\d+)$/i) {
+		plugin::GuildTrophyMenu($client, $1, "");
+
+	} elsif ($text =~ /^trophy (turn|move|remove) (\d+)(?: (-?\d+))?$/i) {
+		my ($action, $boss_id, $amount) = (lc $1, $2, $3 || 0);
+		my $row = $dbh->selectrow_hashref("SELECT * FROM nms_guild_trophies WHERE guild_id = ? AND boss_id = ?",
+			undef, $guild_id, $boss_id);
+		if (!$row) {
+			$client->Message(13, "Your guild doesn't have that trophy.");
+		} elsif ($action ne 'move' && (!defined $row->{zone} || $row->{zone} ne $zone)) {
+			$client->Message(13, "That trophy isn't in this hall.");
+		} else {
+			my %npcs = plugin::GuildTrophyNPCs();
+			$npcs{$boss_id}->Depop() if $npcs{$boss_id};
+			if ($action eq 'remove') {
+				$dbh->do("UPDATE nms_guild_trophies SET zone = NULL WHERE guild_id = ? AND boss_id = ?", undef, $guild_id, $boss_id);
+				$client->Message(15, "Removed. It's back in your guild's storage.");
+			} else {
+				if ($action eq 'turn') {
+					my $h = ($row->{heading} + $amount * 512 / 360) % 512;
+					$dbh->do("UPDATE nms_guild_trophies SET heading = ? WHERE guild_id = ? AND boss_id = ?", undef, $h, $guild_id, $boss_id);
+				} else {
+					$dbh->do("UPDATE nms_guild_trophies SET zone = ?, x = ?, y = ?, z = ?, heading = ? WHERE guild_id = ? AND boss_id = ?",
+						undef, $zone, $client->GetX(), $client->GetY(), $client->GetZ(), $client->GetHeading(), $guild_id, $boss_id);
+				}
+				my $spawn = $dbh->selectrow_arrayref("$GH_TROPHY_SQL WHERE t.guild_id = ? AND t.boss_id = ?", undef, $guild_id, $boss_id);
+				plugin::GuildTrophySpawnOne($spawn) if $spawn;
+				plugin::GuildTrophyMenu($client, $boss_id, $action eq 'turn' ? "Turned." : "It stands where you stand.");
+			}
+		}
+	} else {
+		$client->Message(13, "Say 'trophy' for your guild's trophies.");
+	}
+
+	$dbh->disconnect();
+	return 1;
+}
+
+sub GuildTrophyMenu {
+	my ($client, $boss_id, $prefix) = @_;
+	$client->Message(15, ($prefix ? "$prefix " : "") . "Adjust it:");
+	$client->Message(0, join("  ",
+		plugin::GuildDecorLink("trophy turn $boss_id -45", "turn left"),
+		plugin::GuildDecorLink("trophy turn $boss_id 45", "turn right"),
+		plugin::GuildDecorLink("trophy turn $boss_id 180", "turn around"),
+		plugin::GuildDecorLink("trophy move $boss_id", "move here"),
+		plugin::GuildDecorLink("trophy remove $boss_id", "remove"),
+		plugin::GuildDecorLink("trophy", "all trophies")));
+}
+
+# Trophies placed in any zone but $zone go back to storage (the guild moved to another hall zone)
+sub GuildTrophyReturnOthers {
+	my ($guild_id, $zone) = @_;
+	my $dbh = plugin::GuildHallsDB() or return;
+	$dbh->do("UPDATE nms_guild_trophies SET zone = NULL WHERE guild_id = ? AND zone IS NOT NULL AND zone <> ?", undef, $guild_id, $zone);
 	$dbh->disconnect();
 }

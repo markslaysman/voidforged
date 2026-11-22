@@ -30,8 +30,9 @@ portal.SHARED = {
     enrage_spell    = 3761,   -- Blind Rage, the Rift Guardian's enrage: +65% haste, +250 ATK, -600 AC
     -- Champion affixes (champion_affixes.lua): one per 100 solo tiers plus one, so 2 at raid tier 1
     -- and 6 at tier 5. Summoner and Splitter spawn rift NPCs and boss copies; Juggernaut's extra HP
-    -- would be lost when the plugin sets the raid HP.
-    affix_exclude   = { Summoner = true, Splitter = true, Juggernaut = true },
+    -- would be lost when the plugin sets the raid HP. Warded is out of raids (2026-11-21): with raid HP x20
+    -- its ward (a share of max HP) soaked whole stretches of the fight.
+    affix_exclude   = { Summoner = true, Splitter = true, Juggernaut = true, Warded = true },
 }
 
 -- spellscale is no longer used: plugins/raid_portal.pl scales boss spells with the tier like a

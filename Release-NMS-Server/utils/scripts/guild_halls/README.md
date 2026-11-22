@@ -37,6 +37,7 @@ totals and uses up its first-kill bonuses.
 | `sql/2026_11_20_03_hall_guild_banker.sql` | Hall Guild Banker (npc 1200126, class 66) in both T1 hall zones |
 | `sql/2026_11_20_04_guild_hall_waypoint.sql` | The Waypoints map's Guild Hall entry |
 | `sql/2026_11_21_01_guild_decor.sql` | Decoration tables and the store catalog (1,073 furniture models) |
+| `sql/2026_11_21_02_guild_trophies.sql` | Boss trophy tables, the 43 raid portal bosses' models, the Hall Trophy NPC (1200127) |
 
 Hooks in the rift snapshot (`utils/scripts/rift`):
 
@@ -140,6 +141,28 @@ Placed pieces per hall: 25 at T1 (50, 75, 110, 150 at T2-T5). They're static gro
 variable `gh_decor`; the Hall Doorman's 30-second timer spawns what's missing and removes what's gone. When the guild
 moves to another hall zone, pieces placed in the old one go back to storage (on the next Porter trip).
 
+## Boss trophies (Phase 3, 2026-11-21)
+
+Every raid portal kill (`GuildInfamyRaid`) adds a kill and the best raid tier to each credited guild's record in
+`nms_guild_trophy_records`, under the same switch rule as Infamy. Records start on the day the SQL is applied.
+
+**Buying** (Guild Steward, [browse] next to decorations, or say `trophies`): one trophy per boss the guild has
+slain, 50,000 platinum from the treasury, leader only. It goes to storage.
+
+**Placing** (in your own hall, leader and officers): `trophy` lists them with [place] or [edit], then turn left /
+right / around, move here, remove (back to storage). No cap: there are 43.
+
+**The look** follows the record, refreshed by the Hall Doorman's 30-second timer (`GuildTrophyLook`):
+
+| Record | Shows |
+|---|---|
+| Any | The boss's own model (from `npc_types` when the SQL ran), a quarter of its size (3 to 6), named for the boss |
+| Best raid tier 1-5 | Last name "Bronze / Silver / Gold / Platinum / Void - N kills" (player-race bosses would also get a tint; none are) |
+| 10 / 25 kills | 1.25x / 1.5x size |
+| 50 / 100 kills | A glow (nimbus 95), then a stronger one (13) |
+
+When the guild moves to another hall zone, trophies placed in the old one go back to storage.
+
 ## Tables
 
 - `nms_guild_halls`: Infamy, treasury platinum and hall tier per guild.
@@ -147,6 +170,7 @@ moves to another hall zone, pieces placed in the old one go back to storage (on 
 - `nms_guild_unlocks`: amenities bought and their level (`buffs` = Mystic tier, `void`, `merchant`).
 - `nms_guild_first_kills`, `nms_guild_max_level`: one-time awards already paid.
 - `nms_guild_decor_catalog`, `nms_guild_decor_owned`, `nms_guild_decor_placed`: the decoration store, storage and placed pieces.
+- `nms_guild_trophy_bosses`, `nms_guild_trophy_records`, `nms_guild_trophies`: trophy models, each guild's raid kills, trophies bought.
 - `nms_guild_infamy_bosses`: the open-world bosses that pay, by era.
 
 To clear test data before going live:
@@ -154,6 +178,7 @@ To clear test data before going live:
 ```sql
 TRUNCATE nms_guild_halls; TRUNCATE nms_guild_infamy_log; TRUNCATE nms_guild_treasury_log;
 TRUNCATE nms_guild_first_kills; TRUNCATE nms_guild_max_level; TRUNCATE nms_guild_unlocks;
+TRUNCATE nms_guild_trophy_records; TRUNCATE nms_guild_trophies;
 ```
 
 ## The stripped hall zone (2026-11-20)

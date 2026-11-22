@@ -54,7 +54,7 @@ my %popups_text = (
                ."* $color_object Fast Travel$color_end - $color_normal Magus Tearel$color_end in $color_normal The Bazaar$color_end can use his Magic Map to transport you to various locations. You start with a number of common locations unlocked, "
                ."and you can unlock more by visiting $color_normal Rune Circles$color_end scattered throughout the world.<br>"
                ."* $color_object Large Bags$color_end - Bags greater than size 10 are available, Find $color_enchanted Enchanted$color_end or $color_legendary Legendary$color_end from mobs!<br>"
-               ."* $color_object Multi-Pet$color_end - Class combinations with more than one pet class can have more than one pet! You can have one per per class (including charm pets). Switch between them by targeting them! <br>",
+               ."* $color_object Multi-Pet$color_end - Class combinations with more than one pet class can have more than one pet! You can have one pet per class (including charm pets). Switch between them by targeting them! <br>",
 
     6280030 => "You have cast a buff on yourself!$color_legendary New Multiclass Server$color_end has special mechanics to improve quality-of-life around buffs! <br><br>"
                ."$color_object Self Buffs$color_end - Any buffs which you cast on yourself, or your pet,$color_normal from a memorized spell$color_end will never naturally expire. The timer will count down one tick, and then reset. "

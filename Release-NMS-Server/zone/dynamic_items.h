@@ -14,6 +14,7 @@ struct StatBonuses;
 
 namespace EQ {
 	class ItemInstance;
+	struct ItemData;
 }
 
 // One row of dynamic_items: an item that rolls stats when bought, and the class pool it rolls from
@@ -175,6 +176,8 @@ public:
 	// (clients cache item data by ID). Nothing is stored; zones remember the ones they've built so the
 	// few client packets that send an item ID back (links, item name, preview) can be resolved.
 	static constexpr uint32 DISPLAY_ID_BASE = 0x1000000; // above every real item ID
+	static constexpr uint32 RIFT_HEART_DISPLAY_BASE = 0xF000000; // + tier: the Chronal Heart's display IDs
+	static constexpr uint32 RAID_CORE_DISPLAY_BASE  = 0xF100000; // + power: the Prismatic Core's display IDs
 	static bool IsDisplayId(uint32 id) { return id >= DISPLAY_ID_BASE; }
 	bool ResolveDisplayId(uint32 display_id, uint32 &item_id, uint64 &seed, std::string &enchant) const;
 	uint32 ResolveItemId(uint32 id) const; // real item ID for a display ID, otherwise unchanged
@@ -204,6 +207,14 @@ public:
 	// Rebuilds rolled stats on every dynamic item a client carries (after the tables are reloaded)
 	// and refreshes what the client sees. Returns how many items were updated.
 	int RefreshClient(Client *c) const;
+
+	// Chronal Heart and Prismatic Core (common/item_instance.h RIFT_HEART_ITEM_ID, RAID_CORE_ITEM_ID): stats built
+	// from the level on the item, kept in step with the owner's deepest rift clear and raid portal clears
+	static void BuildRiftHeart(EQ::ItemInstance &inst, const EQ::ItemData &base);
+	static void BuildRaidCore(EQ::ItemInstance &inst, const EQ::ItemData &base);
+	static void SetGrowingDisplayId(EQ::ItemInstance &inst, uint32 item_id, uint32 display_base, int level);
+	static int RaidCorePower(Client *c);
+	static bool SyncRiftHeart(Client *c);
 
 	// Alternate currency refunded when a dynamic item is sold back (Merchant:DynamicItemSellRefundPct)
 	static uint32 GetSellRefund(uint32 full_cost);

@@ -20,6 +20,34 @@ local function get_active_rift(char_id)
     }
 end
 
+-- Chronal Heart (item 980100): every character gets one from Zebuxoruk, and another if it's lost (not carried,
+-- banked or on a corpse). It's a power source item whose stats and Radiant Cure click grow with the character's
+-- deepest rift clear (built by the server: zone/dynamic_items.cpp BuildRiftHeart).
+local HEART_ID = 980100
+local POWER_SOURCE_SLOT = 21
+
+local function offer_heart(npc, client)
+    local inv = client:GetInventory()
+    if inv:HasItem(HEART_ID, 1, 255) ~= -1 or client:HasItemOnCorpse(HEART_ID) then
+        pcall(function() client:SyncRiftHeart() end)
+        return
+    end
+
+    local slot = POWER_SOURCE_SLOT
+    if inv:GetItem(slot).valid then
+        slot = inv:FindFreeSlot(false, false)
+    end
+    if slot == nil or slot < 0 then
+        npc:Say("I have something for you, but your hands are full. Make room in your packs and speak to me again.")
+        return
+    end
+
+    client:SummonItem(HEART_ID, 0, 0, 0, 0, 0, 0, false, slot)
+    pcall(function() client:SyncRiftHeart() end)
+    npc:Say("Take this: a Chronal Heart, a knot of the Fabric that still remembers its proper order. It grows with every Fracture you seal deeper than before.")
+    client:Message(15, "The Chronal Heart goes in your power source slot. Its stats grow with your deepest rift clear, and its Radiant Cure gets stronger every 100 tiers.")
+end
+
 local function link(text)
     return "[" .. eq.say_link(text, true, text) .. "]"
 end
@@ -84,6 +112,7 @@ function event_say(e)
             client:GetName(), link("me")
         ))
         e.self:Say("Ask, and I will tell you of " .. link("the Fabric") .. ", or step into the " .. link("rifts") .. " and mend it with your own hands.")
+        offer_heart(e.self, client)
 
     elseif message:findi("^me$") or message:findi("who are you") then
         e.self:Say("For the crime of sharing what I knew, the Pantheon bound me in a prison woven through time itself, so that I could never escape it, not in any age.")
