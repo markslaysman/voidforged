@@ -271,6 +271,8 @@ def pick_mob(c, center, radius, max_level, names=None, avoid=()):
             continue
         if s.name.startswith("#") or "corpse" in s.name.lower():
             continue
+        if s.pet_owner or s.temp_pet:  # someone's pet (or swarm pet): not ours to kill
+            continue
         if names:
             if not any(n.lower() in s.name.lower() for n in names):
                 continue

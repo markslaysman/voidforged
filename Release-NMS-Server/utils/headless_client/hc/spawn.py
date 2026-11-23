@@ -27,6 +27,8 @@ class Spawn:
     z: float = 0.0
     heading: int = 0  # 12-bit EQ heading, as sent
     runspeed: float = 0.7
+    pet_owner: int = 0
+    temp_pet: int = 0
 
 
 def _cstr(buf, i):
@@ -68,7 +70,10 @@ def parse_spawn(buf: bytes) -> Spawn:
     i += 1
     i += 4  # pvp, standstate, light, flymode
     last_name, i = _cstr(buf, i)
-    i += 4 + 1 + 1 + 4  # aatitle, guild_show, temppet, pet owner
+    i += 4 + 1  # aatitle, guild_show
+    temp_pet = buf[i]
+    pet_owner = struct.unpack_from("<I", buf, i + 1)[0]
+    i += 1 + 4
     i += 1 + 4 * 6  # findbits, playerstate, tints, weapon ids
     if npc == 0 or race in _FULL_TEXTURE_RACES:
         i += 216
@@ -79,4 +84,5 @@ def parse_spawn(buf: bytes) -> Spawn:
     x = _signed(w[2] & 0x7FFFF, 19) / 8.0
     heading = (w[2] >> 19) & 0xFFF
     z = _signed((w[3] >> 10) & 0x7FFFF, 19) / 8.0
-    return Spawn(name, spawn_id, level, npc, race, class_, last_name, x, y, z, heading, runspeed)
+    return Spawn(name, spawn_id, level, npc, race, class_, last_name, x, y, z, heading, runspeed,
+                 pet_owner, temp_pet)

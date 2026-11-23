@@ -46,5 +46,24 @@
       }
     }
   ],
-  "_steps_help": "steps override behaviour; see hc/script.py. cauth_key: the server's patch check key (Custom:ServerAuthKey), local config only."
+  "_steps_help": "steps override behaviour; see hc/script.py. cauth_key: the server's patch check key (Custom:ServerAuthKey), local config only.",
+  "characters": {
+    "SecondCharacter": {
+      "steps": [
+        {
+          "click_door": {
+            "name": "IT78",
+            "zone": "bazaar"
+          }
+        },
+        {
+          "hunt": {
+            "seconds": 240,
+            "radius": 1500,
+            "max_level": 10
+          }
+        }
+      ]
+    }
+  }
 }

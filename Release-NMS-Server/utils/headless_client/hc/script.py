@@ -15,6 +15,9 @@ Config "steps" is a list; each item is one key -> arguments:
               "names": ["rat", "snake"], "nuke": "Burst of Flame",
               "rest_below": 60}}
 
+Any step with a "zone" key only runs in that zone, e.g.
+    {"click_door": {"name": "IT78", "zone": "bazaar"}}
+
 Steps that change zone (zone_line, click_door on a teleport door) end the
 current zone session; the client re-enters world, zones in and carries on
 with the next step.  Phase 3 adds combat steps in the same way.
@@ -53,6 +56,9 @@ class Script:
             if handler is None:
                 raise ValueError(f"unknown step {kind!r}")
             self.index += 1  # a step that zones us out still counts as done
+            if isinstance(args, dict) and args.get("zone") and args["zone"].lower() != client.zone_name.lower():
+                log.info("step skipped: only runs in %s (we are in %s)", args["zone"], client.zone_name)
+                continue
             await handler(client, walker, args, until)
 
     # ------------------------------------------------------------ steps
@@ -138,6 +144,8 @@ class Script:
         nuke = c.spell_id(args["nuke"]) if args.get("nuke") else None
         rest_below = float(args.get("rest_below", 60))
         give_up = set()
+        pets = [s.name for s in c.spawns.values() if s.npc and (s.pet_owner or s.temp_pet)]
+        log.info("hunt: %d pets in zone left alone%s", len(pets), f" ({', '.join(pets[:5])})" if pets else "")
         while time.monotonic() < end and not cb.me_dead:
             if (cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30)) and not current_attacker(c):
                 await self._rest(c, end)
@@ -161,6 +169,7 @@ class Script:
         last_nuke = 0.0
         attacking = False
         stuck = 0
+        chase_until = time.monotonic() + math.dist(c.pos[:2], (mob.x, mob.y)) / max(w.speed, 1) * 1.5 + 20
         while time.monotonic() < end and not cb.me_dead:
             if sid in cb.dead or sid not in c.spawns:
                 if attacking:
@@ -180,6 +189,9 @@ class Script:
                 log.info("fight: %s -> %s (mob %.0f%%)", c.spells.name(nuke), res, cb.mob_hp.get(sid, 100))
                 continue
             if d > 6:
+                if time.monotonic() > chase_until:
+                    log.info("fight: %s keeps moving away; leaving it", mob.name)
+                    break
                 # close in; walk_to follows the whole path, then we look again
                 before = d
                 await w.walk_to((mob.x, mob.y, mob.z), stop_within=4)
@@ -193,6 +205,7 @@ class Script:
                     stuck = 0
                 started = time.monotonic()  # the give-up clock runs once we are there
                 continue
+            chase_until = time.monotonic() + 30
             face(c, mob)
             if not attacking:
                 cb.attack(True)

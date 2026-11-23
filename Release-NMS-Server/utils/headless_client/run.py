@@ -38,6 +38,10 @@ def main():
         cfg["stay_minutes"] = args.minutes
     if args.character:
         cfg["character"] = args.character
+    # per-character settings, e.g. "characters": {"Merric": {"steps": [...]}}
+    for name, over in (cfg.get("characters") or {}).items():
+        if name.lower() == cfg["character"].lower():
+            cfg.update(over)
     if args.behaviour:
         cfg["behaviour"] = args.behaviour
 
