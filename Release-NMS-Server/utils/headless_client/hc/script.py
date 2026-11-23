@@ -422,8 +422,10 @@ class Script:
             if wanted is not None and not wanted():
                 log.info("fight: leaving %s, the leader moved on", mob.name)
                 break
-            if attacking and time.monotonic() - started > 15 and cb.mob_hp.get(sid, 100) >= 100:
-                # 15 s in melee and not a scratch: it can't be hurt (a quest NPC, a ward)
+            if attacking and time.monotonic() - started > 15 and cb.mob_hp.get(sid, 100) >= 100 and (
+                    time.monotonic() - cb.hurt.get(sid, 0) > 15):
+                # 15 s in melee and no hit from anyone has landed: it can't be hurt (a quest NPC).
+                # (HP alone is not enough: a deep-tier mob can stay at 100% for a long time)
                 log.info("fight: %s takes no damage; leaving it", mob.name)
                 break
             d = math.dist(c.pos[:2], (mob.x, mob.y))

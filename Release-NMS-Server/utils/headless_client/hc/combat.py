@@ -101,6 +101,7 @@ class Combat:
         self.chat_listeners = []
         self.kills = 0
         self.damage_done = 0
+        self.hurt = {}            # spawn id -> last time anyone's hit landed on it (any OP_Damage we see)
         self.last_hit = 0.0
         self.attackers = {}       # spawn id -> last time it hit us
         self.buffs = {}           # buff slot -> spell id (ours)
@@ -192,6 +193,8 @@ class Combat:
         target, source, dtype, spell, dmg = struct.unpack_from("<HHBIi", p)
         if source == self.me_id and dmg > 0:
             self.damage_done += dmg
+        if dmg > 0:
+            self.hurt[target] = time.monotonic()
         if target == self.me_id and dmg > 0:
             self.last_hit = time.monotonic()
             self.attackers[source] = self.last_hit
