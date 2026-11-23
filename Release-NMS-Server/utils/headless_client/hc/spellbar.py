@@ -168,7 +168,18 @@ class SpellBar:
             return free[0]
         rule_sids = self._rule_sids()
         useless = [g for g, s in gems.items() if g <= n and s not in rule_sids]
-        return useless[-1] if useless else n
+        if useless:
+            return useless[-1]
+        # a gem whose pet spell is still there from the last pet cast, then a buff
+        # we already wear (not needed again for a while), else the last gem
+        pets = getattr(self.c, "pets", None)
+        if pets is not None:
+            held = [g for g, s in gems.items() if g <= n and s in pets.table]
+            if held:
+                return held[-1]
+        worn = set(self.c.combat.buffs.values())
+        on_us = [g for g, s in gems.items() if g <= n and s in worn]
+        return on_us[-1] if on_us else n
 
     # ------------------------------------------------------------ deciding
     def next_change(self):

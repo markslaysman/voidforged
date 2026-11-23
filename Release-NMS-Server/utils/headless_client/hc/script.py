@@ -356,13 +356,8 @@ class Script:
             return True
         if not c.brain:
             return False
-        change = c.brain.bar.next_change()
-        if change:
-            gem, sid, why = change
-            c.combat.memorize(gem, sid)
-            c.brain.bar.applied(gem, sid, why)
-            await asyncio.sleep(1.0)
-            return True
+        # pet work first, all of it: it borrows a gem, and putting the bar back between
+        # each pet cast would mean a 7 second memorise every time
         chore = c.pets.chore()
         if chore and chore[0] == "assist":
             c.pets.assist_on(chore[1])
@@ -374,6 +369,13 @@ class Script:
             return True
         if chore:
             await self._pet_cast(c, *chore[1:])
+            return True
+        change = None if c.pets.busy() else c.brain.bar.next_change()
+        if change:
+            gem, sid, why = change
+            c.combat.memorize(gem, sid)
+            c.brain.bar.applied(gem, sid, why)
+            await asyncio.sleep(1.0)
             return True
         pick = c.brain.next_cast(None, in_combat=False)
         if pick:

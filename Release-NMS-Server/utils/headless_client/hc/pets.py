@@ -87,6 +87,7 @@ class Pets:
         self.wait = {}           # spell id -> monotonic time we may try it again
         self.no_reagent = set()
         self.dismissed = {}      # class id -> time we may send its pet away again
+        self.last_work = 0.0     # monotonic time of our last pet cast, assist or dismiss
         self.blocked = {}        # (pet id, buff spell id) -> time: landed but never showed
         self.pending = {}        # (pet id, buff spell id) -> time it should be on the pet by
 
@@ -357,6 +358,7 @@ class Pets:
 
     def dismiss(self, pet):
         """Target the pet and tell it to get lost (to make room for a better one)."""
+        self.last_work = time.monotonic()
         self.c.combat.target(pet.spawn_id)
         self.c.zone.send("OP_PetCommands", struct.pack("<III", PET_GETLOST, 0, 0))
         self.assisted.discard(pet.spawn_id)
@@ -408,8 +410,13 @@ class Pets:
         except OSError as e:
             log.warning("pet: could not save %s: %s", self.saved_path, e)
 
+    def busy(self, quiet=15.0):
+        """Pet work happened lately (a new pet still to tie up, its buffs to come)."""
+        return self.summoning is not None or time.monotonic() - self.last_work < quiet
+
     def assist_on(self, pet):
         """Target the pet (our pet commands go to the targeted pet) and turn assist on."""
+        self.last_work = time.monotonic()
         self.c.combat.target(pet.spawn_id)
         self.c.zone.send("OP_PetCommands", struct.pack("<III", CUSTOM_PET_ASSIST_ON, 0, 0))
         self.assisted.add(pet.spawn_id)
@@ -464,7 +471,7 @@ class Pets:
         return None
 
     def cast_done(self, sid, landed, target_id):
-        now = time.monotonic()
+        now = self.last_work = time.monotonic()
         if sid in self.table:
             self.wait[sid] = now + (20 if landed is True else 60)
             if landed is True:
