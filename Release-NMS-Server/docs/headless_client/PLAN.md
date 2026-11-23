@@ -250,8 +250,10 @@ that can be improved later.
    (decisions for later).
 8. **Loot** (`hc/loot.py`): each personal loot offer is inspected (an item
    link click) and answered: keep upgrades, better weapons, augments,
-   NO DROP items and anything a quest script mentions (data/quest_items.txt,
-   a read-only export of the item ids in quests, plugins and lua_modules); sell the rest when it has a price; leave it to expire
+   and NO DROP items; sell the rest when it has a price, quest items
+   included (set `keep_quest_items` to keep anything a quest script mentions,
+   data/quest_items.txt, a read-only export of the item ids in quests,
+   plugins and lua_modules); leave it to expire
    when there's neither a price nor room. It never destroys or passes loot.
    `loot_keep` in the config is a list of names that are always kept.
    Selling (`hc/merchant.py`): when the bags get low on room (6 free slots,

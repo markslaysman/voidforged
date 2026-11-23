@@ -3,8 +3,8 @@ command: it opens a merchant anywhere, zone/nms_vault.cpp NmsVaultHandleMerchant
 
 Only items in our loot ledger are ever sold: things this bot kept from loot offers.
 Whatever the character had before, or got some other way, is never touched.  A ledger
-item is sold only when the loot rules would sell it now (no upgrade, not NO DROP, not a
-quest item, has a price).
+item is sold only when the loot rules would sell it now (no upgrade, not NO DROP, has a
+price; quest items too unless keep_quest_items is set).
 
   open:   say "#vault_merchant"; the server answers OP_ShopRequest (MerchantClick_Struct
           npc_id, player_id, command 1 = open, ...)

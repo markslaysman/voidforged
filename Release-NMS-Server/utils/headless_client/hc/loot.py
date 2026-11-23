@@ -4,8 +4,9 @@ loot for each of us, and an offer we never answer expires (Custom:NmsLootOfferEx
 For each offer we inspect the item (OP_ItemLinkClick, answered by an OP_ItemPacket
 "view link"), score it with hc/gear.py and answer with OP_NmsLootDecision:
 
-  keep   an upgrade, a weapon we might use, an augment, anything NO DROP, or an
-         item a quest script mentions (data/quest_items.txt)
+  keep   an upgrade, a weapon we might use, an augment, or anything NO DROP (and,
+         with keep_quest_items in the config, items a quest script mentions,
+         data/quest_items.txt; off by default, so quest items get sold)
   sell   gear that is no upgrade, and other tradeable items that have a price
   (none) when it can't be sold and we have no room: the offer is left to expire
 
@@ -122,6 +123,10 @@ class Loot:
                 free += it.bag_slots - len(it.subs)
         return free
 
+    def _keep_quest(self, offer):
+        """Quest items are sold like anything else unless the config sets keep_quest_items."""
+        return bool(self.c.cfg.get("keep_quest_items")) and offer["item_id"] in self.quest_items()
+
     def _sellable(self, it):
         return it.stats.get("price", 0) > 0 and it.stats.get("nodrop", 0) != 0 and not it.subs
 
@@ -152,7 +157,7 @@ class Loot:
                         return (KEEP if room else None), f"upgrade +{g:.0f} but it attunes; kept, not worn"
                     return (KEEP if room else None), f"upgrade for {slot_label(slot)} (+{g:.0f})"
             why = "no upgrade" if slot is not None else (g or "not for us")
-            if offer["item_id"] in self.quest_items():
+            if self._keep_quest(offer):
                 return (KEEP if room else None), f"{why}, but a quest uses it"
             if self._sellable(it):
                 return SELL, why
@@ -161,7 +166,7 @@ class Loot:
             return None, f"{why}, nothing to sell"
         if st.get("nodrop", 1) == 0:
             return (KEEP if room else None), "NO DROP"
-        if offer["item_id"] in self.quest_items():
+        if self._keep_quest(offer):
             return (KEEP if room else None), "a quest uses it"
         if self._sellable(it):
             return SELL, "vendor item"
