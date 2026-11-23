@@ -18,8 +18,9 @@ We buy with OP_AAAction action 3 (aaActionBuy) and the rank id.
 
 "Best" is a score from the rank's effects: each effect id has a weight by what it
 does for a melee fighter, a caster, a healer, a pet owner or anyone (see WEIGHTS);
-the bot's roles say which weights count.  Effects scale with how much they add (the
-rank's base value), so a later rank that adds more scores more.  AAs we would have
+the bot's roles say which weights count.  A rank's effects are running totals (Planar
+Power 13 is +50 to each stat cap, not +5), so a rank scores only what it adds over the
+rank before it.  AAs we would have
 to click (a spell) score nothing unless the Triune loadout uses them: the bot only
 fires the AAs its loadout names.  Expendable AAs (charges) and grant-only AAs are
 never bought.  The best one wins even when it costs more than we have: we save.
@@ -107,8 +108,8 @@ WEIGHTS = {
     111: {A: 1},   # ResistAll
     195: {A: 1},   # StunResist
     450: {A: 1},   # MitigateDotDamage
-    159: {A: 1},   # AllStats
-    262: {A: 1},   # RaiseStatCap
+    159: {A: 0.3},  # AllStats
+    262: {A: 0.2},  # RaiseStatCap: only helps a stat already at its cap
     271: {A: 1}, 3: {A: 1},  # run speed
     317: {A: 1}, 318: {C: 1, H: 1},  # regen caps
     341: {M: 1},   # attack cap
@@ -171,7 +172,7 @@ def parse_rank(p):
     for _ in range(n):
         eff, base, limit, slot = struct.unpack_from("<iiii", p, i)
         i += 16
-        r.effects.append((eff, base))
+        r.effects.append((eff, base, limit))
     return r
 
 
@@ -262,13 +263,25 @@ class AAs:
             if not row or row["name"].lower() not in (named if named is not None else self._loadout_aas()):
                 return 0.0
             return 50.0  # an AA our loadout fires: worth having
+        s = self._effects_score(r, roles)
+        if r.level > 1:
+            prev = self.ranks.get(r.prev)
+            if prev is not None:
+                s -= self._effects_score(prev, roles)
+            else:
+                s /= r.level  # the rank before isn't known: assume each rank adds the same
+        return max(s, 0.0)
+
+    @staticmethod
+    def _effects_score(r, roles):
+        """What the rank's effects (running totals) are worth to us."""
         s = 0.0
-        for eff, base in r.effects:
+        for eff, base, _ in r.effects:
             w = WEIGHTS.get(eff)
             if not w:
                 continue
             s += max(w.get(role, 0) for role in roles) * _scale(eff, base)
-        if any(eff in LIMITS for eff, _ in r.effects):
+        if any(e[0] in LIMITS for e in r.effects):
             s *= LIMITED  # a focus limited to some spells (summoning, one school...): worth less
         return s
 

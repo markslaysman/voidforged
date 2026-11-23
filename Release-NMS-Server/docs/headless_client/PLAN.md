@@ -216,6 +216,26 @@ drift from what the server uses.
    Each character can use a different backend. A calls-per-hour budget and
    a cheap/better model split keep costs down. Keys stay in local config or
    environment variables.
+6. **A bot's whole life, from character creation to rifts (2026-11-23).**
+   One bot does everything a new player would, with no one stepping in:
+   - **Class selection:** picks its race and starting class at creation, and
+     later its other classes on this multiclass server, aiming at a role mix
+     (for example, a pet caster or a healer hybrid). The choice is part of
+     the routine and is recorded with why.
+   - **Character creation:** makes the character through world (name, race,
+     class, deity, start city, stats).
+   - **Leveling:** picks zones that suit its level, hunts, rests, and
+     moves on as it outgrows them.
+   - **Flagging:** follows the flag and key quests (progression, planes,
+     Void unlocks) as steps it can check and resume.
+   - **Gearing:** keeps upgrades, buys spells and gear, scribes new spells,
+     rebuilds its spell sets and spends AAs as it goes.
+   - **Rifts:** once it is ready, joins the rift loop like Merric, Sylvie and
+     Nixie.
+
+   Once each role (tank, melee, priest, caster, pet class, bard) has had its
+   first bot, a new bot is mostly configuration: an account, a name, and the
+   class plan it chose.
 
 ## Decisions the bot makes itself
 
