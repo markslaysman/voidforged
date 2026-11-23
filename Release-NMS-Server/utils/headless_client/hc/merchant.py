@@ -116,7 +116,8 @@ class Merchant:
         await asyncio.sleep(1.0)  # let its wares arrive
         sold = 0
         for it, why in cands:
-            qty = it.stack if it.stack > 1 else 1
+            # never more than we looted: the rest of a stack may be the character's own
+            qty = max(1, min(it.stack if it.stack > 1 else 1, self.c.loot.ledger.names.get(it.name, 0)))
             sub = -1 if it.sub == NO_SUB else it.sub
             self.sold = loop.create_future()
             self.c.zone.send("OP_ShopPlayerSell",
@@ -126,7 +127,10 @@ class Merchant:
             except asyncio.TimeoutError:
                 log.info("merchant: %s did not sell", it.name)
                 continue
-            self.c.inventory.delete((0, it.slot, it.sub), one=False)
+            if qty >= max(it.stack, 1):
+                self.c.inventory.delete((0, it.slot, it.sub), one=False)
+            else:
+                it.stack -= qty
             self.c.loot.ledger.take(it.name, qty)
             sold += 1
             self.copper += price
