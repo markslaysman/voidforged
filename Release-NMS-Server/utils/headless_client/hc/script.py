@@ -375,7 +375,15 @@ class Script:
             gem, sid, why = change
             c.combat.memorize(gem, sid)
             c.brain.bar.applied(gem, sid, why)
-            await asyncio.sleep(1.0)
+            await asyncio.sleep(0.5 if c.brain.sets else 1.0)
+            if c.brain.sets:
+                c.brain.bar.next_check = 0.0  # loading a set: the next gem right away
+            return True
+        # set buffs from the borrowed gem, once the damage bar is in
+        buff = c.brain.next_borrowed_buff()
+        if buff:
+            sid, tid, _ = buff
+            await self._pet_cast(c, sid, tid, "set buff")
             return True
         pick = c.brain.next_cast(None, in_combat=False)
         if pick:
@@ -397,7 +405,7 @@ class Script:
             c.combat.memorize(gem, sid)
             c.gems[gem] = sid
             c.brain.warned.discard(c.spells.name(sid).lower())
-            await asyncio.sleep(7.0)
+            await asyncio.sleep(0.6)  # the server lets us cast right away (spellbar.MEM_SECONDS)
         # a pet power focus only counts while the pet is made: wear it for the summon only
         swap = c.pets.focus_for_summon(c.gear()) if sid in c.pets.table else None
         if swap:
@@ -414,8 +422,9 @@ class Script:
             if swap:
                 c.combat.move_item((slot, -1), back)  # the swap puts the combat item back
                 log.info("pet: %s back in the bag", it.name)
-        c.brain.cast_done(gem, sid, res, None)
-        c.pets.cast_done(sid, res, tid)
+        c.brain.cast_done(gem, sid, res, tid if why == "set buff" else None)
+        if why != "set buff":
+            c.pets.cast_done(sid, res, tid)
         log.info("pet: %s (%s) -> %s", c.spells.name(sid), why, res)
 
     async def _party_wait(self, c, rest_below):

@@ -272,6 +272,10 @@ class Combat:
         else:
             self.buffs[slot] = spell
             caster = self.buff_info.get(slot, ("", 0, 0))[0]
+            if duration == 0:
+                # a refresh comes with duration 0 and the real one follows within a tic:
+                # it is full again, not about to fade
+                duration = 10 ** 4
             self.buff_info[slot] = (caster, duration, time.monotonic())
 
     def current_buffs(self):

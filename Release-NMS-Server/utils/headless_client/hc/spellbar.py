@@ -35,7 +35,7 @@ USEFUL = {0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 15, 46, 47, 48, 49, 50, 55, 59, 69, 85,
 BAD = {12, 13, 14, 18, 20, 22, 23, 26, 28, 29, 31, 40, 57, 58, 64, 68, 83, 86, 88, 104, 113, 154, 156,
        209, 236, 315, 371}
 SELF_TARGETTYPES = {3, 5, 6, 41}
-MEM_SECONDS = 6.0
+MEM_SECONDS = 0.6  # the server casts from a gem right after a memorise (zone/spells.cpp)
 
 
 def _rule_when(rule):
@@ -163,6 +163,8 @@ class SpellBar:
         nothing useful, else the last one (its spell goes back on later)."""
         gems = self.c.gems
         n = self._gem_count()
+        if self.b.sets is not None:
+            return n  # spell sets keep the last gem for borrowing
         free = [g for g in range(1, n + 1) if g not in gems]
         if free:
             return free[0]
@@ -191,11 +193,16 @@ class SpellBar:
         if now < self.next_check:
             return None
         self.next_check = now + 5.0
+        b = self.b
+        if b.sets is None or b.sets_builder is None or b.sets_builder.key is None or                 b.sets_builder.build() is not b.sets:
+            b.apply_sets()
         gems = dict(c.gems)
         on_bar = set(gems.values())
         book = self._book()
         rule_sids = self._rule_sids()
         n = self._gem_count()
+        if b.sets is not None:
+            return self._set_change(gems, n, book)
         free = [g for g in range(1, n + 1) if g not in gems]
         useless = {g: why for g, s in gems.items() if g <= n and (why := self._useless(s, rule_sids))}
 
@@ -233,6 +240,16 @@ class SpellBar:
             if old is not None:
                 self.retired.add(old)
             return g, cand, ("replaces " + c.spells.name(old) + f" ({useless[g]})") if old else "empty gem"
+        return None
+
+    def _set_change(self, gems, n, book):
+        """Spell sets: gem g holds the damage set's g-th spell; the last gem is borrowed."""
+        for g, sid in enumerate(self.b.sets["damage"], start=1):
+            if g >= n:
+                break
+            if gems.get(g) != sid and sid in book:
+                old = gems.get(g)
+                return g, sid, "damage set" + (f", was {self.c.spells.name(old)}" if old else "")
         return None
 
     def applied(self, gem, sid, why):

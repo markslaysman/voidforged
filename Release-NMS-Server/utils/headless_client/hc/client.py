@@ -207,6 +207,10 @@ class HeadlessClient:
                 log.info("brain: Triune loadout for %s: %d gem rules, classes %s, style %s",
                          cfg["character"], len(self.brain.rules), lo.get("classes"),
                          lo.get("control", {}).get("combat_style"))
+        if self.brain is None and cfg.get("spell_sets", True):
+            # no loadout: the bot builds its own bar from its book (hc/spellsets.py)
+            self.brain = Brain(self, {})
+            log.info("brain: no Triune loadout for %s; spell sets only", cfg["character"])
 
     def gear(self):
         """Our GearScorer, once we know our classes (the server's class bits) and level."""

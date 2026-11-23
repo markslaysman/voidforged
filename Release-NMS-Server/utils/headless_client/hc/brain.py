@@ -26,6 +26,7 @@ import time
 from . import lua_table
 from .buffplan import SpellData, Stacking
 from .spellbar import SpellBar
+from . import spellsets
 
 log = logging.getLogger("hc.brain")
 
@@ -128,6 +129,85 @@ class Brain:
         self.plan_said = {}       # spell id -> last plan logged
         self.refresh_tics = int(client.cfg.get("refresh_buff_tics", 3))  # recast when this few tics are left
         self.bar = SpellBar(self)
+        self.loadout_rules = list(self.rules)
+        self.sets = None          # spell sets (hc/spellsets.py), once built
+        self.sets_builder = None
+        self.on_mob = {}          # (mob spawn id, spell id) -> time our DoT/slow/debuff runs out
+
+    # ------------------------------------------------------------ spell sets
+    RULE_FOR_JOB = {
+        "nuke": {"when": "target HP <=", "pct": 98, "target": "E: Current Target", "min_xtar": 1},
+        "ae": {"when": "target HP <=", "pct": 98, "target": "E: Current Target", "min_xtar": 3},
+        "dot": {"when": "target HP <=", "pct": 98, "target": "E: Current Target", "min_xtar": 1},
+        "slow": {"when": "target HP <=", "pct": 100, "target": "E: Current Target", "min_xtar": 1},
+        "debuff": {"when": "target HP <=", "pct": 100, "target": "E: Current Target", "min_xtar": 1},
+        "heal": {"when": "HP <=", "pct": 60, "target": "F: Me, then Group"},
+        "groupheal": {"when": "HP <=", "pct": 55, "target": "F: Myself"},
+        "hot": {"when": "HP <=", "pct": 85, "target": "F: Me, then Group"},
+        "mez": {"when": "never", "target": "E: Current Target"},  # needs add control: later
+    }
+    ON_TARGET_JOBS = ("dot", "slow", "debuff")
+
+    def apply_sets(self):
+        """Build (or rebuild) our spell sets and make them the rules: the damage set owns
+        gems 1..n-1, buffs are cast from the borrowed last gem."""
+        if self.stacking is None or not self.c.cfg.get("spell_sets", True):
+            return False
+        if self.sets_builder is None:
+            self.sets_builder = spellsets.SpellSets(self.c, self.stacking.d, self.stacking)
+        sets = self.sets_builder.build()
+        if sets is None or sets is self.sets:
+            return sets is not None
+        self.sets = sets
+        sp = self.c.spells
+        by_name = {r["spell"].lower(): r for r in self.loadout_rules}
+        rules = []
+        for gem, sid in enumerate(sets["damage"], start=1):
+            name, job = sp.name(sid), sets["jobs"][sid]
+            base = by_name.get(name.lower())
+            rule = dict(base) if base else dict(self.RULE_FOR_JOB.get(job, {"when": "never"}))
+            rule.update(spell=name, gem=gem, _job=job, enabled=True)
+            rules.append(rule)
+        d = self.stacking.d
+        for sid in sets["buff"]:
+            name = sp.name(sid)
+            base = by_name.get(name.lower())
+            tt = d.i(d.get(sid), "targettype") if d.get(sid) else 6
+            rule = dict(base) if base else {"when": "missing buff", "pct": 100,
+                                            "target": "F: Me, then Group" if tt in (3, 5, 41) else "F: Myself"}
+            rule.update(spell=name, gem=None, _job="buff", _borrow=True, enabled=True)
+            rules.append(rule)
+        rank = {"my HP <=": 0, "HP <=": 0, "has Poison": 1, "has Corruption": 1, "my Mana <=": 2,
+                "missing buff": 3}
+        self.rules = sorted(rules, key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("gem") or 99))
+        self.control = dict(self.control, downtime_buffing=True)
+        self.bar.retired.clear()
+        log.info("brain: spell sets in use: %d damage gems, %d buffs from a borrowed gem",
+                 len(sets["damage"]), len(sets["buff"]))
+        return True
+
+    def next_borrowed_buff(self):
+        """(spell id, target id, rule) of a buff to cast now from the borrowed gem, or None."""
+        if self.sets is None:
+            return None
+        cb = self.c.combat
+        # keep a few buff slots for other people's buffs (a full window drops new ones)
+        full = len(cb.buffs) >= int(self.c.cfg.get("buff_slots", 25)) - 3
+        for rule in self.rules:
+            if not rule.get("_borrow"):
+                continue
+            sid = self.c.spell_id(rule["spell"])
+            if sid is None or self.c.gem_of(sid) is not None:
+                continue  # memorised already: the normal rules cast it
+            if cb.mana < self.c.spells.num(sid, "mana", 0):
+                continue
+            if full and not cb.has_buff_from(sid):
+                continue  # no room: only refresh what we already wear
+            if not self._wanted(rule, None, in_combat=False):
+                continue
+            aim = self.aim.pop(id(rule), None)
+            return sid, aim or self.c.me.spawn_id, rule
+        return None
 
     @property
     def downtime_buffing(self):
@@ -150,6 +230,8 @@ class Brain:
         for gem, sid in c.gems.items():
             if c.spells.name(sid).lower() == want:
                 return gem, sid
+        if rule.get("_borrow"):
+            return None, None  # a set buff: cast from the borrowed gem (next_borrowed_buff)
         if want not in self.warned:
             self.warned.add(want)
             retired = self.c.spell_id(rule["spell"]) in getattr(getattr(self, "bar", None), "retired", ())
@@ -254,6 +336,10 @@ class Brain:
         on_xtarget = max(mobs_on_us, 1 if mob is not None else 0)
         if in_combat and when != "missing buff" and on_xtarget < int(rule.get("min_xtar", 1) or 0):
             return False
+        if rule.get("_job") in self.ON_TARGET_JOBS and mob is not None:
+            sid = self._resolve(rule)[1]
+            if sid is not None and time.monotonic() < self.on_mob.get((mob.spawn_id, sid), 0):
+                return False  # still running on this mob
         if when == "target HP <=":
             # the mob's HP even when the spell goes on us (e.g. a self burn at "target HP <= 100")
             return mob is not None and cb.mob_hp.get(mob.spawn_id, 100.0) <= pct
@@ -272,6 +358,10 @@ class Brain:
             if chasing:
                 return False
             sid = self._resolve(rule)[1]
+            if sid is None and rule.get("_borrow"):
+                sid = self.c.spell_id(rule["spell"])  # a set buff holds no gem
+            if sid is None:
+                return False
             self.aim.pop(id(rule), None)
             if self._self_buff_wanted(sid):
                 return True
@@ -283,6 +373,8 @@ class Brain:
             return False
         if when in ("always", "in combat"):
             return in_combat
+        if when == "never":
+            return False
         if when in CURES:
             return self.has_counter(CURES[when])
         return False  # unknown condition
@@ -451,6 +543,13 @@ class Brain:
         self.gem_ready[gem] = now + (recast if landed is True else fail_wait)
         if not isinstance(gem, int):
             self.global_ready = now + 0.5  # discs/AAs don't share the spell recovery
+        if landed is True and target_id and self.c.me and target_id != self.c.me.spawn_id:
+            d = self.stacking.d if self.stacking else None
+            r = d.get(sid) if d else None
+            lvl = c.profile.level if c.profile else 65
+            ticks = spellsets.buff_ticks(lvl, d.i(r, "buffdurationformula"), d.i(r, "buffduration")) if r else 0
+            if ticks > 0 and not d.i(r, "goodEffect", 1):
+                self.on_mob[(target_id, sid)] = now + ticks * 6 - 3
         if landed is True:
             rule_buff = any((r.get("when") or "").strip() == "missing buff" and self._resolve(r)[1] == sid
                             for r in self.rules + self.ability_rules)
