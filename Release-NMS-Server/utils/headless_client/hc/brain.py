@@ -10,6 +10,9 @@ Each gem rule says what to cast, on whom and when:
 The rules run heals first ("my HP <="), then cures, mana, buffs, then the
 rest, in gem order inside each group; the first one ready and wanted is cast.  Solo for now: "group" targets mean us.
 
+The spell bar is the bot's own (hc/spellbar.py): it memorises loadout spells
+that are missing and swaps out buffs that can't land.
+
 Not done yet (parked, see PLAN.md): discs, AAs and clickies (other opcodes),
 "has Poison/Corruption" (needs debuff counters), group targets, and when to
 burn (for now: only on a named mob).
@@ -22,6 +25,7 @@ import time
 
 from . import lua_table
 from .buffplan import SpellData, Stacking
+from .spellbar import SpellBar
 
 log = logging.getLogger("hc.brain")
 
@@ -71,6 +75,7 @@ class Brain:
                                      int(client.cfg.get("max_level", 65)))
         self.plan_said = {}       # spell id -> last plan logged
         self.refresh_tics = int(client.cfg.get("refresh_buff_tics", 3))  # recast when this few tics are left
+        self.bar = SpellBar(self)
 
     @property
     def downtime_buffing(self):
@@ -95,7 +100,9 @@ class Brain:
                 return gem, sid
         if want not in self.warned:
             self.warned.add(want)
-            log.info("brain: %s is not memorised; rule skipped", rule["spell"])
+            retired = self.c.spell_id(rule["spell"]) in getattr(getattr(self, "bar", None), "retired", ())
+            log.info("brain: %s %s; rule skipped", rule["spell"],
+                     "was taken off the bar" if retired else "is not memorised")
         return None, None
 
     def _wanted(self, rule, mob, in_combat, chasing=False):

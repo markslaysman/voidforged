@@ -151,6 +151,13 @@ class Script:
                 await self._rest(c, end)
                 continue
             if c.brain and not current_attacker(c):
+                change = c.brain.bar.next_change()
+                if change:
+                    gem, sid, why = change
+                    cb.memorize(gem, sid)
+                    c.brain.bar.applied(gem, sid, why)
+                    await asyncio.sleep(1.0)
+                    continue
                 pick = c.brain.next_cast(None, in_combat=False)
                 if pick:
                     await self._brain_cast(c, None, pick)
