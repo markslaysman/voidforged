@@ -299,6 +299,10 @@ class Script:
             if not c.group.has(name) and now > self.invited.get(name, 0):
                 self.invited[name] = now + 30
                 c.group.invite(name)
+        for name in c.party.guests:  # real players along with us (run.py --invite), wherever we are
+            if not c.group.has(name) and c.spawn_by_name(name) is not None and now > self.invited.get(name, 0):
+                self.invited[name] = now + 30
+                c.group.invite(name)
         for o in c.party.others(c):
             name = o.cfg["character"]
             d = math.dist(c.pos[:2], o.pos[:2])
