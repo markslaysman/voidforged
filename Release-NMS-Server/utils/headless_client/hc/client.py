@@ -19,6 +19,8 @@ from .des import eq_decrypt, eq_encrypt
 from .opcodes import DEFAULT_LOGIN_CONF, DEFAULT_ZONE_CONF, OpcodeTable
 from .movement import Walker, find_navmesh, eq12, parse_server_position
 from .script import Script, Zoned
+from .profile import Profile
+from .combat import Combat, Spells
 from .spawn import parse_spawn
 
 log = logging.getLogger("hc")
@@ -149,6 +151,27 @@ class HeadlessClient:
         self._pos_seq = 0
         self._last_pos_sent = 0.0
         self._last_history = 0.0
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.spells = Spells.load(cfg.get("spells_file") or os.path.join(here, "data", "spells.tsv"))
+        self.combat = Combat(self)
+        self.profile = None
+        self.gems = {}  # gem number -> spell id
+
+    def spell_id(self, spell):
+        """A spell id from an id or a name in our book."""
+        if isinstance(spell, int) or str(spell).isdigit():
+            return int(spell)
+        want = str(spell).lower()
+        for sid in (self.profile.spell_book if self.profile else []):
+            if self.spells.name(sid).lower() == want:
+                return sid
+        return None
+
+    def gem_of(self, spell_id):
+        for g, s in self.gems.items():
+            if s == spell_id:
+                return g
+        return None
 
     # ------------------------------------------------------------- login
     async def login(self):
@@ -280,13 +303,31 @@ class HeadlessClient:
         ch.handlers["OP_DeleteSpawn"] = self._on_delete_spawn
         ch.handlers["OP_ClientUpdate"] = self._on_position
         ch.handlers["OP_ServerAuthStats"] = self._on_auth_stats
+        self.combat.register(ch)
+        self.combat.dead.clear()
+        self.combat.mob_hp.clear()
         self.cauth_bits = 0
         self.cauth_sent = False
         self.zone_ready = False
         name = cfg["character"]
 
         ch.send("OP_ZoneEntry", struct.pack("<I", 0) + name.encode().ljust(64, b"\x00") + bytes(8))
-        await ch.expect("OP_PlayerProfile", timeout=30)
+        _, pp = await ch.expect("OP_PlayerProfile", timeout=30)
+        self.profile = None
+        try:
+            self.profile = Profile(pp)
+            log.info("zone: profile level %d class %d, %d hp, %d mana, %d spells in book, gems %s",
+                     self.profile.level, self.profile.class_, self.profile.cur_hp, self.profile.mana,
+                     len(self.profile.spell_book), self.profile.gems())
+        except Exception as e:
+            log.warning("zone: could not read the player profile: %s", e)
+        if self.profile:
+            self.gems = self.profile.gems()
+            self.combat.hp = self.profile.cur_hp
+            self.combat.mana = self.profile.mana
+        if self.cfg.get("dump_profile"):
+            with open(os.path.join(self.cfg.get("log_dir", "logs"), "profile.bin"), "wb") as f:
+                f.write(pp)
         for _ in range(100):  # wait for our own spawn to arrive
             if self.me:
                 break
@@ -489,9 +530,11 @@ class HeadlessClient:
             if now - last_report >= 60:
                 last_report = now
                 st = self.zone.session.stats
+                cb = self.combat
                 log.info("zone: still connected in %s at (%.1f, %.1f, %.1f), %d spawns, "
-                         "udp sent=%d recv=%d resent=%d", self.zone_name, *self.pos,
-                         len(self.spawns), st["sent"], st["recv"], st["resent"])
+                         "hp %d/%d mana %d/%d, udp sent=%d recv=%d resent=%d", self.zone_name, *self.pos,
+                         len(self.spawns), cb.hp, cb.max_hp, cb.mana, cb.max_mana,
+                         st["sent"], st["recv"], st["resent"])
             await asyncio.sleep(0.5)
 
     def _steps_from_config(self):

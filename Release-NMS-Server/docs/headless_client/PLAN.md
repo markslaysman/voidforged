@@ -183,6 +183,39 @@ drift from what the server uses.
      also count.
    - Rerolls spend real currency, so each session and item gets a budget and
      an "accept above X% of max" stop, and every reroll is logged.
+   - **AA spending** is decided in the same place: rank the AAs each class
+     can buy by the same class values, and spend points as they come in.
+3. **The MQ2 AI personas, run headless.** The persona package
+   (`aipersona_bridge.py` plus one Lua script per toon) talks through files:
+   - `inbox/<Name>.log` lines: time, kind, channel, receiver, speaker, text.
+   - `outbox/<Name>.log` lines: time, channel, text.
+   - `state.txt`: group members.
+
+   The headless client writes the inbox from the packets it reads and sends
+   the outbox lines as real chat, so the bridge runs unchanged. It can run on
+   the box next to the clients, which frees the streaming PC. The characters
+   talk to Taurus through ordinary tells, say and group chat.
+
+   Later, each persona gets its own Discord bot user. The user creates the
+   applications and tokens; the tokens stay in a gitignored config on the box.
+   They post in character from the same persona and game memory.
+4. **Combat rules from Triune.** The user's Triune loadouts
+   (`config/triune_loadout__<Name>.lua`) already define each gem's rule:
+   spell, target (current target, me then group), condition (target HP <=,
+   has Poison), %, burn-only and min XTarget. The decision layer reads them
+   as they are.
+5. **AI on any budget.** The bot plays on rules (Triune loadouts, scoring
+   tables) and needs no AI. AI is only for persona talk and the occasional
+   judgement call, through one small adapter chosen in config:
+   - **Local and free:** Ollama, LM Studio, llama.cpp, KoboldCpp. All of
+     these speak the OpenAI-style API.
+   - **Cheap cloud:** Gemini (the personas' current setup), OpenRouter, Groq.
+   - **Paid:** OpenAI, Anthropic, Mistral.
+   - **"none":** canned lines from the persona files.
+
+   Each character can use a different backend. A calls-per-hour budget and
+   a cheap/better model split keep costs down. Keys stay in local config or
+   environment variables.
 
 ## Rules for test runs
 

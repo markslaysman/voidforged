@@ -8,6 +8,12 @@ Config "steps" is a list; each item is one key -> arguments:
     {"zone_line": {}}                               nearest zone line
     {"zone_line": {"at": [x, y, z], "zone_id": 150}}
     {"click_door": {"name": "IT78"}}                or {"id": 147}
+    {"memorize": {"1": "Burst of Flame", "2": 288}} gem -> spell name or id
+    {"cast": {"spell": "Minor Shielding"}}          from its gem; "target": "self"
+    {"say": {"text": "hello", "channel": "say"}}    or "channel": "tell", "to": "Name"
+    {"hunt": {"seconds": 300, "radius": 250, "max_level": 2,
+              "names": ["rat", "snake"], "nuke": "Burst of Flame",
+              "rest_below": 60}}
 
 Steps that change zone (zone_line, click_door on a teleport door) end the
 current zone session; the client re-enters world, zones in and carries on
@@ -19,6 +25,8 @@ import logging
 import math
 import random
 import time
+
+from .combat import face, pick_mob
 
 log = logging.getLogger("hc.script")
 
@@ -88,3 +96,123 @@ class Script:
         zoned = await c.click_door(door["id"])
         if zoned:
             raise Zoned()
+
+    # ------------------------------------------------------------ phase 3
+    async def _memorize(self, c, w, args, until):
+        for gem, spell in args.items():
+            if gem.startswith("_"):
+                continue
+            sid = c.spell_id(spell)
+            if sid is None:
+                log.warning("memorize: %r is not in the spell book", spell)
+                continue
+            c.combat.memorize(int(gem), sid)
+            log.info("memorize: gem %s = %s (%d)", gem, c.spells.name(sid), sid)
+            c.gems[int(gem)] = sid
+            await asyncio.sleep(1.0)
+        # memorising takes a few seconds per spell on the client; the server
+        # refuses casts from a gem that is still refreshing
+        await asyncio.sleep(float(args.get("_wait", 6)) if isinstance(args, dict) else 6)
+
+    async def _cast(self, c, w, args, until):
+        sid = c.spell_id(args["spell"])
+        gem = c.gem_of(sid)
+        if gem is None:
+            log.warning("cast: %s is not memorised", args["spell"])
+            return
+        tid = c.me.spawn_id if args.get("target") == "self" else c.combat.target_id
+        res = await c.combat.cast(gem, sid, tid)
+        log.info("cast: %s -> %s", c.spells.name(sid), res)
+
+    async def _say(self, c, w, args, until):
+        c.combat.say(args["text"], args.get("channel", "say"), args.get("to", ""))
+
+    async def _hunt(self, c, w, args, until):
+        """Find, pull and kill mobs near here until time runs out."""
+        cb = c.combat
+        end = min(until, time.monotonic() + float(args.get("seconds", 300)))
+        center = tuple(c.pos)
+        radius = float(args.get("radius", 250))
+        max_level = int(args.get("max_level", (c.profile.level if c.profile else 1) + 1))
+        names = args.get("names")
+        nuke = c.spell_id(args["nuke"]) if args.get("nuke") else None
+        rest_below = float(args.get("rest_below", 60))
+        give_up = set()
+        while time.monotonic() < end and not cb.me_dead:
+            if cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30):
+                await self._rest(c, end)
+                continue
+            mob = pick_mob(c, center, radius, max_level, names, give_up)
+            if mob is None:
+                log.info("hunt: nothing to fight within %.0f; waiting", radius)
+                await asyncio.sleep(10)
+                continue
+            log.info("hunt: %s (lvl %d) at %.0f units", mob.name, mob.level, math.dist(c.pos[:2], (mob.x, mob.y)))
+            won = await self._fight(c, w, mob, nuke, end)
+            if not won:
+                give_up.add(mob.spawn_id)
+        log.info("hunt: done, %d kills, %d damage dealt, hp %.0f%%", cb.kills, cb.damage_done, cb.hp_pct())
+
+    async def _fight(self, c, w, mob, nuke, end):
+        cb = c.combat
+        sid = mob.spawn_id
+        cb.target(sid)
+        started = time.monotonic()
+        last_nuke = 0.0
+        attacking = False
+        stuck = 0
+        while time.monotonic() < end and not cb.me_dead:
+            if sid in cb.dead or sid not in c.spawns:
+                if attacking:
+                    cb.attack(False)
+                log.info("fight: %s is dead after %.0f s", mob.name, time.monotonic() - started)
+                return True
+            if time.monotonic() - started > 120:
+                log.info("fight: giving up on %s", mob.name)
+                break
+            d = math.dist(c.pos[:2], (mob.x, mob.y))
+            if nuke and c.gem_of(nuke) and d < c.spells.num(nuke, "range", 200) * 0.9 \
+                    and time.monotonic() - last_nuke > c.spells.num(nuke, "recast_time", 1500) / 1000 + 0.5 \
+                    and cb.mana >= c.spells.num(nuke, "mana", 0):
+                face(c, mob)
+                res = await cb.cast(c.gem_of(nuke), nuke, sid)
+                last_nuke = time.monotonic()
+                log.info("fight: %s -> %s (mob %.0f%%)", c.spells.name(nuke), res, cb.mob_hp.get(sid, 100))
+                continue
+            if d > 6:
+                # close in; walk_to follows the whole path, then we look again
+                before = d
+                await w.walk_to((mob.x, mob.y, mob.z), stop_within=4)
+                await asyncio.sleep(0.25)
+                if math.dist(c.pos[:2], (mob.x, mob.y)) > before - 2:
+                    stuck += 1
+                    if stuck >= 3:
+                        log.info("fight: cannot reach %s", mob.name)
+                        break
+                else:
+                    stuck = 0
+                started = time.monotonic()  # the give-up clock runs once we are there
+                continue
+            face(c, mob)
+            if not attacking:
+                cb.attack(True)
+                attacking = True
+            await asyncio.sleep(0.5)
+        if attacking:
+            cb.attack(False)
+        return False
+
+    async def _rest(self, c, end):
+        cb = c.combat
+        log.info("rest: hp %.0f%%, mana %.0f%%; sitting", cb.hp_pct(), cb.mana_pct())
+        cb.sit(True)
+        t0 = time.monotonic()
+        while time.monotonic() < end and time.monotonic() - t0 < 180:
+            if cb.hp_pct() >= 95 and cb.mana_pct() >= 95:
+                break
+            if cb.last_hit > t0:
+                log.info("rest: something is hitting us")
+                break
+            await asyncio.sleep(2)
+        cb.sit(False)
+        log.info("rest: up after %.0f s, hp %.0f%%, mana %.0f%%", time.monotonic() - t0, cb.hp_pct(), cb.mana_pct())
