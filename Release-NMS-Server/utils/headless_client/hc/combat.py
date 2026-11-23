@@ -420,6 +420,9 @@ def current_attacker(c, within_s=12.0):
         s = c.spawns.get(sid)
         if s is None or sid in c.combat.dead or now - t > within_s:
             continue
+        if not s.npc or s.pet_owner or s.temp_pet:
+            # a player (ourselves on a reflected hit, a party member's splash) or a pet
+            continue
         if best is None or t > c.combat.attackers[best.spawn_id]:
             best = s
     return best
