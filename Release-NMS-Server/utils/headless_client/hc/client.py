@@ -800,9 +800,29 @@ class HeadlessClient:
                 log.info("zone: packets received by opcode: %s", ", ".join(f"{k}={v}" for k, v in top))
                 if result == "zoned":
                     log.info("zone: leaving %s", self.zone_name)
-                    self.zone.close()
+                    # Keep the old zone connection up (acking, packets ignored) until world
+                    # has us.  World drops us from the old zone when we enter it, and the
+                    # zone takes that as zoning.  Hanging up first makes the old zone mark
+                    # us link-dead, and when that runs out it takes us out of the group
+                    # (the whole group if we lead it), real players included.
+                    old = self.zone
+                    old.handlers = {}
+                    old.text_hooks = []
                 elif not self.zone.session.closed.done():
                     await self.camp()
             if result != "zoned" or STOP.is_set():
+                self.zone.close()
                 return
-            host, port = await self.enter_world(zoning=True)
+            try:
+                host, port = await self.enter_world(zoning=True)
+            finally:
+                await self._hang_up(old)
+
+    async def _hang_up(self, ch, wait_s=3.0):
+        """Give the old zone a moment to drop us itself (world's DropClient), then close."""
+        if not ch.session.closed.done():
+            try:
+                await asyncio.wait_for(asyncio.shield(ch.session.closed), wait_s)
+            except asyncio.TimeoutError:
+                pass
+        ch.close()
