@@ -187,8 +187,10 @@ async def _gather(script, c, until, wait_s=180):
                 if now > script.invited.get(name, 0):
                     script.invited[name] = now + 20
                     c.group.invite(name)
-        if not missing:
+        if not missing and not c.party.forming:
             return
+        if not missing:
+            missing = ["the party to finish logging in"]
         if said != missing:
             said = missing
             log.info("rift: waiting for %s", ", ".join(missing))

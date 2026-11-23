@@ -126,6 +126,7 @@ class Party:
         self.target = None     # the spawn the leader is fighting
         self.expected = set()  # every name meant to join, logged in or not yet
         self.skipped = set()   # names that won't come (online elsewhere, or /who couldn't tell)
+        self.forming = False   # run.py is still checking and logging in members
         self.wanted_rest = set()
 
     def add(self, client):

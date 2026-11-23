@@ -59,6 +59,7 @@ async def run_party(cfg):
     pc = cfg["party"]
     party = Party(pc["leader"])
     party.expected = {n for n in pc.get("members", []) if n.lower() != pc["leader"].lower()}
+    party.forming = True
     lcfg = char_cfg(cfg, pc["leader"])
     if pc.get("override"):
         lcfg["steps"] = pc["leader_steps"]
@@ -93,6 +94,7 @@ async def run_party(cfg):
             party.add(fc)
             tasks.append(start(fc))
             await asyncio.sleep(5)
+    party.forming = False
     results = await asyncio.gather(*tasks, return_exceptions=True)
     for c, r in zip(party.clients, results):
         if isinstance(r, Exception):
