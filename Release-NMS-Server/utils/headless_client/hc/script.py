@@ -170,7 +170,7 @@ class Script:
         await asyncio.sleep(float(args.get("_wait", 7)))
 
     async def _waypoint(self, c, w, args, until):
-        """Teleport through the NMS waypoint map (OP_WaypointRequest: int32 id, then the
+        """Teleport through the NMS waypoint map (OP_WaypointRequest, 7 bytes packed: int32 id, then the
         expedition / group / auto-confirm flags).  Only waypoints the account has unlocked
         work; the server moves us like a portal, which ends this step."""
         wid = int(args["id"])
@@ -181,7 +181,7 @@ class Script:
             await asyncio.sleep(0.25)
         await asyncio.sleep(3)
         for attempt in (1, 2):
-            c.zone.send("OP_WaypointRequest", struct.pack("<iBBBx", wid, 0, 0, 1))
+            c.zone.send("OP_WaypointRequest", struct.pack("<iBBB", wid, 0, 0, 1))
             log.info("waypoint: asked for waypoint %d (try %d)", wid, attempt)
             await asyncio.sleep(float(args.get("_wait", 10)))
         log.info("waypoint: still in %s; the waypoint may be locked", c.zone_name)
