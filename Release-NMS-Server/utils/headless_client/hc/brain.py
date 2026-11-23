@@ -170,9 +170,9 @@ class Brain:
         """Clicky buffs we carry that no rule mentions: keep them up too (unlimited
         charges only, so nothing gets used up), once per inventory we receive."""
         inv = self.c.inventory
-        if self.auto_clicky_inv is inv or not inv.items or self.stacking is None or not self.c.combat.buffs_seen:
+        if self.auto_clicky_inv == (id(inv), inv.version) or not inv.items or self.stacking is None or not self.c.combat.buffs_seen:
             return
-        self.auto_clicky_inv = inv
+        self.auto_clicky_inv = (id(inv), inv.version)
         named = {r["spell"].lower() for r in self.ability_rules if r.get("kind") == "item"}
         for it in inv.clickies():
             sid = it.click["spell"]

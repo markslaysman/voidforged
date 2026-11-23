@@ -22,7 +22,8 @@ from .script import Script, Zoned
 from .profile import Profile
 from .combat import Combat, Spells
 from .brain import Brain, load_loadout
-from .inventory import Inventory, parse as parse_inventory
+from .inventory import (Inventory, parse as parse_inventory, parse_item_packet, parse_slot,
+                        OWN_PACKETS, OWN_SLOT_TYPES)
 from .spawn import parse_spawn
 
 log = logging.getLogger("hc")
@@ -321,6 +322,10 @@ class HeadlessClient:
         ch.handlers["OP_ClientUpdate"] = self._on_position
         ch.handlers["OP_ServerAuthStats"] = self._on_auth_stats
         ch.handlers["OP_CharInventory"] = self._on_inventory
+        ch.handlers["OP_ItemPacket"] = self._on_item_packet
+        ch.handlers["OP_MoveItem"] = self._on_move_item
+        ch.handlers["OP_DeleteItem"] = self._on_delete_item
+        ch.handlers["OP_DeleteCharge"] = self._on_delete_charge
         self.combat.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
@@ -404,6 +409,40 @@ class HeadlessClient:
         inv = self.inventory
         log.info("zone: inventory %d items (%d worn), clickies: %s", len(inv.all_items()), len(inv.worn()),
                  ", ".join(f"{it.name} ({self.spells.name(it.click['spell'])})" for it in inv.clickies()) or "none")
+
+    def _on_item_packet(self, p):
+        try:
+            ptype, it = parse_item_packet(p)
+        except Exception as e:
+            log.warning("zone: could not read an item packet: %s", e)
+            return
+        if ptype not in OWN_PACKETS or it.slot_type not in OWN_SLOT_TYPES:
+            log.debug("zone: item packet type 0x%x (%s, %s) is not ours", ptype, it.name, it.where)
+            return
+        self.inventory.put(it, queued=(ptype == 0x6A))
+        log.info("zone: got %s (%s, %s)", it.name, it.where, OWN_PACKETS[ptype])
+
+    def _on_move_item(self, p):
+        if len(p) < 28:
+            return
+        frm, to = parse_slot(p, 0), parse_slot(p, 12)
+        it = self.inventory.get(*frm)
+        count, = struct.unpack_from("<I", p, 24)
+        self.inventory.move(frm, to, 0 if count == 0xFFFFFFFF else count)
+        log.info("zone: server moved %s %s -> %s", it.name if it else "nothing", frm, to)
+
+    def _on_delete_item(self, p):
+        if len(p) < 28:
+            return
+        where = parse_slot(p, 0)
+        it = self.inventory.get(*where)
+        self.inventory.delete(where)
+        log.info("zone: %s at %s deleted%s", it.name if it else "nothing", where,
+                 f" ({it.stack} left)" if it and it.stack > 1 else "")
+
+    def _on_delete_charge(self, p):
+        if len(p) >= 28:
+            self.inventory.use_charge(parse_slot(p, 0))
 
     def _on_auth_stats(self, payload):
         """OP_ServerAuthStats: uint32 count, then {uint32 key, uint64 value}.  Key 1 is the

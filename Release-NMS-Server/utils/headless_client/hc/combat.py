@@ -352,6 +352,9 @@ class Combat:
         def slot(s):
             return struct.pack("<6h", 0, 0, s[0], s[1], -1, 0)
         self.c.zone.send("OP_MoveItem", slot(frm) + slot(to) + struct.pack("<I", count))
+        # the server stays quiet when the move works, so keep our copy in step
+        sub = lambda s: 0xFFFF if s[1] < 0 else s[1]
+        self.c.inventory.move((0, frm[0], sub(frm)), (0, to[0], sub(to)), count)
 
     async def disc(self, spell_id, target_id=0):
         return await self.cast(0, spell_id, target_id, slot=DISC_SLOT)

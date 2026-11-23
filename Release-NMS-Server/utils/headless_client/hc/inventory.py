@@ -11,6 +11,7 @@ Sub items are bag contents, or the augments in an item's sockets.
 Dynamic items arrive with their rolled stats, so these numbers are the real ones.
 """
 
+import copy
 import struct
 
 # RoF2 possessions slots (invslot)
@@ -159,9 +160,137 @@ def parse(payload):
     return items
 
 
+# OP_ItemPacket types that can put an item in our slots (eq_packet_structs.h ItemPacketType).
+# The server's PutItemInInventory sends "trade" (0x67) too, so the slot type decides:
+# possessions, bank or shared bank are ours; trade window, merchant and corpse are not.
+OWN_PACKETS = {0x67: "update", 0x69: "inventory", 0x6A: "cursor queue", 0x71: "recovery"}
+OWN_SLOT_TYPES = (0, 1, 2)
+INVALID_SLOT = -1
+
+
+def parse_item_packet(payload):
+    """(packet type, Item) from an OP_ItemPacket: u32 type, then one serialized item."""
+    ptype, = struct.unpack_from("<I", payload, 0)
+    r = _Reader(payload)
+    r.i = 4
+    return ptype, _item(r)
+
+
+def parse_slot(b, off=0):
+    """RoF2 InventorySlot_Struct -> (type, slot, sub): six int16, sub -1 -> NO_SUB."""
+    typ, _, slot, sub, _, _ = struct.unpack_from("<6h", b, off)
+    return typ, slot, (NO_SUB if sub < 0 else sub)
+
+
 class Inventory:
+    """What we carry.  The server sends the full list at zone-in, then single items
+    (OP_ItemPacket), moves and deletes; our own moves are applied as we send them,
+    because the server only answers a move it refuses (with a resync)."""
+
     def __init__(self, items=()):
         self.items = list(items)
+        self.cursor_queue = []  # items waiting behind the one on the cursor
+        self.version = 0        # bumps on every change, so callers can rescan
+
+    # -------------------------------------------------------------- lookups
+    def get(self, slot_type, slot, sub=NO_SUB):
+        top = next((it for it in self.items if it.slot_type == slot_type and it.slot == slot), None)
+        if top is None or sub == NO_SUB:
+            return top
+        return top.subs.get(sub)
+
+    # -------------------------------------------------------------- changes
+    def _place(self, it, slot_type, slot, sub):
+        it.slot_type, it.slot, it.sub = slot_type, slot, sub
+        if sub == NO_SUB:
+            self.items = [x for x in self.items if not (x.slot_type == slot_type and x.slot == slot)]
+            self.items.append(it)
+            for idx, s in it.subs.items():  # bag contents travel with the bag
+                s.slot_type, s.slot, s.sub = slot_type, slot, idx
+            return True
+        parent = self.get(slot_type, slot)
+        if parent is None:
+            return False
+        parent.subs[sub] = it
+        return True
+
+    def _take(self, slot_type, slot, sub):
+        it = self.get(slot_type, slot, sub)
+        if it is None:
+            return None
+        if sub == NO_SUB:
+            self.items.remove(it)
+        else:
+            del self.get(slot_type, slot).subs[sub]
+        return it
+
+    def put(self, it, queued=False):
+        """An item the server sent.  queued: a cursor-queue item, which waits its
+        turn when the cursor is busy."""
+        if queued and it.slot_type == 0 and it.slot == CURSOR and it.sub == NO_SUB and self.get(0, CURSOR):
+            self.cursor_queue.append(it)
+        else:
+            self._place(it, it.slot_type, it.slot, it.sub)
+        self.version += 1
+
+    def delete(self, where, one=True):
+        """OP_DeleteItem: take one off the stack there (or the whole item)."""
+        it = self.get(*where)
+        if it is not None:
+            if one and it.stack > 1:
+                it.stack -= 1
+            else:
+                self._take(*where)
+                if where == (0, CURSOR, NO_SUB):
+                    self._next_cursor()
+        self.version += 1
+
+    def use_charge(self, where):
+        """OP_DeleteCharge: one charge used, the item stays."""
+        it = self.get(*where)
+        if it is not None and it.charges > 0:
+            it.charges -= 1
+            self.version += 1
+
+    def _next_cursor(self):
+        if self.cursor_queue and self.get(0, CURSOR) is None:
+            self._place(self.cursor_queue.pop(0), 0, CURSOR, NO_SUB)
+
+    def move(self, frm, to, count=0):
+        """A move from frm to to (each (type, slot, sub)): to an empty slot it moves,
+        onto the same stackable item it merges, otherwise the two swap.  A move to an
+        invalid slot destroys the item."""
+        a = self.get(*frm)
+        if a is None:
+            return
+        if to[0] == INVALID_SLOT or to[1] == INVALID_SLOT:
+            self._take(*frm)
+        else:
+            b = self.get(*to)
+            stacks = b is not None and b is not a and b.id == a.id and max(a.stack, b.stack) > 1
+            if stacks:
+                n = min(count or a.stack, a.stack)
+                b.stack += n
+                a.stack -= n
+                if a.stack <= 0:
+                    self._take(*frm)
+            elif b is None and count and count < a.stack:
+                part = copy.copy(a)
+                part.subs = {}
+                part.stack = count
+                a.stack -= count
+                self._place(part, *to)
+            else:
+                self._take(*frm)
+                if b is not None:
+                    self._take(*to)
+                    if not self._place(b, *frm):
+                        self.items.append(b)
+                if not self._place(a, *to):
+                    self._place(a, *frm)  # no bag there: put it back
+        if frm == (0, CURSOR, NO_SUB):
+            self._next_cursor()
+        self.version += 1
 
     def worn(self):
         return {it.slot: it for it in self.items if it.slot_type == 0 and it.slot <= WORN_END}
