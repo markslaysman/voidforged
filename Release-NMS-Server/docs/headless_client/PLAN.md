@@ -1,0 +1,133 @@
+# Headless client plan
+
+This is a client that speaks the EverQuest RoF2 network protocol itself, so a
+test character can log in and play on the server with no game client running.
+The goals are autonomous test characters and regression runs after builds.
+
+Code: `utils/headless_client/` (start with `run.py`; the package is `hc/`).
+
+## Language: Python (stdlib only)
+
+Two options were weighed:
+
+| | Link EQEmu `common` (C++) | Fresh implementation (Python) |
+|---|---|---|
+| Protocol code | Reuse `DaybreakConnectionManager`, the RoF2 patch encoders and the structs | Rewrite the Daybreak session (~400 lines) and the packet layouts we need |
+| Build | Needs the full dependency tree (libuv, fmt, cereal, mbedtls, MySQL headers via common) and a CMake target; slow on this low-RAM PC; never on the live box | None. Runs anywhere Python 3.10+ runs |
+| Iteration | Rebuild for every change | Edit and rerun |
+| Behaviour scripting (phase 4) | C++ or an embedded Lua | Plain Python with asyncio |
+| Docker on the box (phase 5) | Image with the build toolchain or a copied binary | `python:3-slim` plus this folder, about 50 MB, easy memory cap |
+| Risk | Encoders run server→client only; for client→server we would invert them by hand anyway | Must keep layouts in step with `rof2.cpp`; layouts are stable (RoF2 is frozen) |
+
+**Choice: Python.** The server side is the reference, so the client only has to
+mirror it. The parts that would be reused from C++ (Daybreak and struct
+layouts) are small, while the build cost and the risk to the box are not. The
+old C++ `hc/` folder at the repo root is an unfinished EQEmu headless client
+from upstream. It is kept only as a reference.
+
+The only crypto needed is the loginserver's DES-CBC with an all-zero key. It
+is implemented in `hc/des.py`, so nothing needs installing.
+
+## Layout
+
+```
+utils/headless_client/
+  run.py                 CLI: one character, login -> zone -> stay
+  config.example.json    copy to config.local.json (gitignored) and fill in
+  hc/daybreak.py         reliable UDP session (common/net/daybreak_connection.cpp)
+  hc/des.py              loginserver DES (loginserver/encryption.cpp)
+  hc/opcodes.py          reads utils/patches/patch_RoF2.conf + login_opcodes_sod.conf
+  hc/client.py           login, world, zone flows; packet log
+  hc/spawn.py            RoF2 spawn packet parser (ENCODE(OP_ZoneSpawns))
+  logs/                  per-run packet logs (gitignored)
+```
+
+Opcode numbers are read from the server's own `.conf` files, so they never
+drift from what the server uses.
+
+## Protocol notes (from the server source)
+
+- **Daybreak:** protocol fields are big-endian, app payloads little-endian.
+  The CRC is the low 2 bytes of `crc32(key as 4 LE bytes + packet)`, appended
+  big-endian. Encode passes come from the SessionResponse (login/world/zone
+  currently use none). Stream 0 only. Big packets are sent as fragments, and
+  the first fragment carries the total size. Acks are cumulative.
+- **Login** (port 5999, SoD/RoF2 opcodes):
+  1. SessionReady → ChatMessage.
+  2. Login (10-byte base header, then the DES block `user\0pass\0`). The
+     server's size check counts the 2-byte opcode, so add nothing after the
+     block. → LoginAccepted (DES; ls account id at +8, key at +12). The
+     client never logs this packet, because zero-key DES is as good as
+     plain text.
+  3. ServerListRequest → ServerListResponse.
+  4. PlayEverquestRequest → PlayEverquestResponse.
+  - A login name the server doesn't know creates a new account
+    (auto-create is on).
+- **World** (port 9000):
+  1. SendLoginInfo (488 bytes, `"<lsid>\0<key>\0"`). The server replies with
+     GuildsList, LogServer, ApproveWorld, EnterWorld, PostEnterWorld,
+     ExpansionInfo and SendCharInfo.
+  2. EnterWorld (name) → MOTD, SetChatServer and ZoneServerInfo (ip, port).
+     The client then drops world.
+- **Zone:**
+  1. ZoneEntry (76 bytes; the server identifies the client version by this
+     length) → PlayerProfile, our own spawn (OP_ZoneEntry), inventory and more.
+  2. ReqNewZone → NewZone.
+  3. ReqClientSpawn → doors, objects, zone points, SendExpZonein, ClientReady
+     and WorldObjectsSent.
+  4. The client sends WorldObjectsSent (the server sends the zone-in packets),
+     then ClientReady (CompleteConnect).
+  5. After that the client sends ClientUpdate (46 bytes, spawn id + position)
+     every few seconds, plus Daybreak keepalives. The server drops a session
+     after 60 s of silence.
+  6. The client also sends OP_FloatListThing (movement history, one 17-byte
+     entry) every 30 s. Without it the MQGhost check in
+     `zone/cheat_manager.cpp` flags the character every 70 s.
+- **Leaving:** Camp starts the server's camp timer (29 s, 0.1 s in the
+  Bazaar), and the server saves when it fires. The client then sends Logout,
+  and the server replies and disconnects. That's what the real client does.
+- World sends the zone as its configured address (the tailnet one), and that
+  works from the LAN too. Zone sessions use the compression pass; login and
+  world use none.
+
+## Phases
+
+1. **Log in and stay in zone (this milestone).** Go through login, server
+   select, world and character select; zone in; stay connected with keepalives
+   and position; log every packet. Done when the character shows in game and
+   stays 10+ minutes.
+2. **Movement and pathing.** Load the server's `maps/` files (`.map` for Z and
+   line of sight, `nav/*.nav` for paths) in Python. Walk with ClientUpdate at
+   run speed, following path nodes. Track our position from the server's
+   corrections. Handle zone lines (OP_ZoneChange → new zone session without
+   going back to login).
+3. **Targeting, melee and casting.** Track spawns (ZoneEntry/NewSpawn/
+   DeleteSpawn/MobUpdate/HPUpdate). Then: target (TargetMouse), auto attack,
+   cast (CastSpell / BeginCast / InterruptCast), mem spells from the player
+   profile's spell book, sit and stand to rest, track buffs.
+   Parse PlayerProfile for stats, spells and buffs.
+4. **Grouping.** Invite, follow and disband (GroupInvite/GroupFollow/
+   GroupUpdate). Accept invites from named players. Several headless characters
+   group with each other, within the 2-per-IP limit, or from a GM account.
+5. **Scripted behaviour layer.** Scenarios built from a small set of primitives
+   (say, hail, target, move to, wait for spawn/message, attack until dead, loot,
+   zone). Later anti-cheat checks to satisfy as features land: warp and speed
+  (move at real run speed), fast-mem, and the AntiCheat spawn appearance. The
+  first scenario is "run a rift": hail the Rift Keeper, zone in,
+   clear, loot, leave. Each scenario reports pass/fail plus the packet log, so it
+   can serve as a post-build regression check.
+6. **Unattended on the box.** A Docker container (`python:3-slim`, this folder,
+   `--memory 128m`) on the box's compose network. It talks to login/world/zone
+   by service name or the LAN IP. Credentials come from a mounted, gitignored
+   file. It runs after the nightly build or on demand, and writes reports to
+   `~/voidforged/headless/`.
+
+## Rules for test runs
+
+- Test accounts and characters only. World:MaxClientsPerIP is 2 (GMs are
+  exempt), so a headless character plus one real client is the most a
+  non-GM account can have on one IP.
+- Credentials live only in `config.local.json` or a mounted file, never in
+  git.
+- No server rule, DB or restart changes from the client side. It is a player
+  like any other.

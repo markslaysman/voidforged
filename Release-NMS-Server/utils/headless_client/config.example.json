@@ -1,0 +1,14 @@
+{
+  "login_host": "127.0.0.1",
+  "login_port": 5999,
+  "username": "test-account-name",
+  "password": "test-account-password",
+  "server": "",
+  "character": "TestCharacter",
+  "stay_minutes": 10,
+  "position_interval_s": 3.0,
+  "log_hex_bytes": 64,
+  "world_host_override": "",
+  "zone_host_override": "",
+  "camp_wait_s": 30
+}

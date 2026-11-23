@@ -1,0 +1,4 @@
+# local credentials and run logs never get committed
+config.local.json
+logs/
+__pycache__/
