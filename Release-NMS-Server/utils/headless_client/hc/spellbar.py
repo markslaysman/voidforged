@@ -158,6 +158,18 @@ class SpellBar:
                 "missing buff": 3}
         b.rules.sort(key=lambda g: (rank.get(_rule_when(g), 4), g.get("gem") or 99))
 
+    def spare_gem(self):
+        """A gem to borrow for a one-off cast (a pet or pet buff): empty, else doing
+        nothing useful, else the last one (its spell goes back on later)."""
+        gems = self.c.gems
+        n = self._gem_count()
+        free = [g for g in range(1, n + 1) if g not in gems]
+        if free:
+            return free[0]
+        rule_sids = self._rule_sids()
+        useless = [g for g, s in gems.items() if g <= n and s not in rule_sids]
+        return useless[-1] if useless else n
+
     # ------------------------------------------------------------ deciding
     def next_change(self):
         """(gem, spell id, why) for the one change to make now, or None."""

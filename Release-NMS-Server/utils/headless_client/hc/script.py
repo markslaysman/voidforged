@@ -19,6 +19,10 @@ Config "steps" is a list; each item is one key -> arguments:
               "rest_below": 60}}
     {"assist": {"hub": "thevoida", "waypoint": 80}} follow the party leader, also into rifts
     {"rift": {"count": 1, "tier": "auto"}}          the leader: open rifts with Zebuxoruk and clear them
+    {"unequip": {"slot": 13}}                       worn item -> a free bag spot
+    {"pet_dismiss": {"class": "magician"}}          send that class's pet away
+    {"restock": {}}                                 short on pet reagents: buy them in the Bazaar
+                                                    ("stock": {"13073": 25} keeps 25 of an item too)
 
 "assist" and "rift" are kept across zone changes: when the server moves us (into a
 rift, out through its portal, to our bind after a death) the same step carries on.
@@ -41,6 +45,7 @@ import time
 from .combat import current_attacker, face, pick_mob
 from .gear import slot_name
 from . import rift as riftlib
+from . import pets as pets_mod
 
 log = logging.getLogger("hc.script")
 
@@ -49,7 +54,13 @@ class Zoned(Exception):
     """Raised when the character left the zone; the runner re-zones and continues."""
 
 
-STICKY = {"assist", "rift"}
+STICKY = {"assist", "rift", "restock"}
+
+# Pet reagents (Bone Chips, Malachite, Tiny Dagger): a Bazaar merchant sells them all.
+# The Bazaar waypoint is often locked, so we go by the Plane of Knowledge (waypoint 71) and its
+# Bazaar door (FACADE, the one near 1445, 340).
+REAGENT_SHOP = {"zone": "bazaar", "npc": "Katha_Firespinner",
+                "via": "poknowledge", "waypoint": 71, "door": "FACADE", "door_at": [1445, 340]}
 
 
 class Script:
@@ -208,6 +219,74 @@ class Script:
             await asyncio.sleep(float(args.get("_wait", 10)))
         log.info("waypoint: still in %s; the waypoint may be locked", c.zone_name)
 
+    async def _restock(self, c, w, args, until):
+        """Buy the pet reagents we are short of.  Nothing short: the step just ends.  Else we
+        take the waypoint to the shop's zone (the step runs again there), walk to the
+        merchant and buy; the next step takes us on."""
+        args = args or {}
+        shop = {**REAGENT_SHOP, **{k: v for k, v in args.items() if k in REAGENT_SHOP}}
+        for _ in range(60):  # the shopping list needs our profile and bags
+            if c.profile is not None and c.inventory.items and c.zone_ready:
+                break
+            await asyncio.sleep(0.25)
+        want = c.pets.reagents_wanted()
+        have = c.pets._have() or {}
+        for item, total in (args.get("stock") or {}).items():  # {"13073": 25}: keep 25 of these
+            short = int(total) - have.get(int(item), 0)
+            if short > 0:
+                want[int(item)] = max(want.get(int(item), 0), short)
+        if not want:
+            log.info("restock: nothing short")
+            return
+        if c.zone_name.lower() == shop["via"]:
+            ax, ay = shop["door_at"]
+            doors = [d for d in c.doors.values() if d["name"].lower() == shop["door"].lower()]
+            door = min(doors, key=lambda d: (d["x"] - ax) ** 2 + (d["y"] - ay) ** 2, default=None)
+            if door is None:
+                log.info("restock: no %s door in %s", shop["door"], c.zone_name)
+                return
+            log.info("restock: through the %s door to %s", shop["door"], shop["zone"])
+            await self._click_door(c, w, {"id": door["id"]}, until)  # zones us: the step runs again
+            return
+        if c.zone_name.lower() != shop["zone"]:
+            log.info("restock: short of %s; off to %s by %s", want, shop["zone"], shop["via"])
+            await self._waypoint(c, w, {"id": shop["waypoint"], "to": shop["via"]}, until)
+            return
+        npc = next((s for s in c.spawns.values() if s.npc and s.name.startswith(shop["npc"])), None)
+        if npc is None:
+            log.info("restock: %s is not here", shop["npc"])
+            return
+        await w.walk_to((npc.x, npc.y, npc.z), stop_within=8)
+        got = await c.merchant.buy(npc.spawn_id, want)
+        log.info("restock: bought %s", got or "nothing")
+        if got:
+            c.pets.restocked()
+
+    async def _unequip(self, c, w, args, until):
+        """Take a worn item off into a free bag spot: {"slot": 13}."""
+        slot = int(args["slot"])
+        it = c.inventory.worn().get(slot)
+        spot = c.loot.free_spot()
+        if it is None or spot is None:
+            log.info("unequip: nothing in slot %d or no room", slot)
+            return
+        c.combat.move_item((slot, -1), spot)
+        log.info("unequip: %s from slot %d to %s", it.name, slot, spot)
+        await asyncio.sleep(1.0)
+
+    async def _pet_dismiss(self, c, w, args, until):
+        """Send away our pet of one class: {"class": "magician"}."""
+        want = str(args.get("class", "")).lower()
+        for _ in range(40):  # pets show up a little after zone-in
+            pets = [p for p in c.pets.pets()
+                    if pets_mod.CLASS_NAMES.get(c.pets.origin.get(p.spawn_id), "").lower() == want]
+            if pets:
+                c.pets.dismiss(pets[0])
+                await asyncio.sleep(2.0)
+                return
+            await asyncio.sleep(0.5)
+        log.info("pet_dismiss: no %s pet out", want)
+
     async def _sell(self, c, w, args, until):
         """Sell looted junk through the vault merchant now."""
         n = await c.merchant.sell_junk()
@@ -284,11 +363,58 @@ class Script:
             c.brain.bar.applied(gem, sid, why)
             await asyncio.sleep(1.0)
             return True
+        chore = c.pets.chore()
+        if chore and chore[0] == "assist":
+            c.pets.assist_on(chore[1])
+            await asyncio.sleep(1.0)
+            return True
+        if chore and chore[0] == "dismiss":
+            c.pets.dismiss(chore[1])
+            await asyncio.sleep(2.0)
+            return True
+        if chore:
+            await self._pet_cast(c, *chore[1:])
+            return True
         pick = c.brain.next_cast(None, in_combat=False)
         if pick:
             await self._brain_cast(c, None, pick)
             return True
+        rank = c.aas.next_buy()
+        if rank is not None:
+            c.aas.buy(rank)
+            await asyncio.sleep(1.0)
+            return True
         return False
+
+    async def _pet_cast(self, c, sid, tid, why):
+        """Summon or buff the pet, memorising the spell into a spare gem if needed."""
+        gem = c.gem_of(sid)
+        if gem is None:
+            gem = c.brain.bar.spare_gem()
+            log.info("pet: memorising %s into gem %d (%s)", c.spells.name(sid), gem, why)
+            c.combat.memorize(gem, sid)
+            c.gems[gem] = sid
+            c.brain.warned.discard(c.spells.name(sid).lower())
+            await asyncio.sleep(7.0)
+        # a pet power focus only counts while the pet is made: wear it for the summon only
+        swap = c.pets.focus_for_summon(c.gear()) if sid in c.pets.table else None
+        if swap:
+            it, slot = swap
+            back = (it.slot, -1 if it.sub == 0xFFFF else it.sub)
+            cur = c.inventory.worn().get(slot)
+            log.info("pet: wearing %s in slot %d for the summon (%s goes to the bag)",
+                     it.name, slot, cur.name if cur else "nothing")
+            c.combat.move_item(back, (slot, -1))
+            await asyncio.sleep(1.0)
+        try:
+            res = await c.combat.cast(gem, sid, tid)
+        finally:
+            if swap:
+                c.combat.move_item((slot, -1), back)  # the swap puts the combat item back
+                log.info("pet: %s back in the bag", it.name)
+        c.brain.cast_done(gem, sid, res, None)
+        c.pets.cast_done(sid, res, tid)
+        log.info("pet: %s (%s) -> %s", c.spells.name(sid), why, res)
 
     async def _party_wait(self, c, rest_below):
         """The leader, between pulls: invite missing members, and wait for anyone far

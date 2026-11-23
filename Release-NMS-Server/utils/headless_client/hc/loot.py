@@ -123,6 +123,19 @@ class Loot:
                 free += it.bag_slots - len(it.subs)
         return free
 
+    def free_spot(self):
+        """(slot, sub) of a free general slot or bag slot (sub -1 for the slot itself), or None."""
+        inv = self.c.inventory
+        for slot in GENERAL:
+            it = inv.get(0, slot)
+            if it is None:
+                return (slot, -1)
+            if it.bag_slots:
+                for sub in range(it.bag_slots):
+                    if sub not in it.subs:
+                        return (slot, sub)
+        return None
+
     def _keep_quest(self, offer):
         """Quest items are sold like anything else unless the config sets keep_quest_items."""
         return bool(self.c.cfg.get("keep_quest_items")) and offer["item_id"] in self.quest_items()

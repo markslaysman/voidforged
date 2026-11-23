@@ -26,6 +26,8 @@ from .gear import ArmorSets, GearScorer
 from .loot import Loot
 from .group import Group
 from .merchant import Merchant
+from .aa import AAs
+from .pets import Pets
 from .inventory import (Inventory, parse as parse_inventory, parse_item_packet, parse_slot,
                         OWN_PACKETS, OWN_SLOT_TYPES)
 from .spawn import parse_spawn
@@ -185,6 +187,8 @@ class HeadlessClient:
         self.loot = Loot(self)
         self.group = Group(self)
         self.merchant = Merchant(self)
+        self.aas = AAs(self)
+        self.pets = Pets(self)
         self.party = None
         self.zone_ready = False
         self._gear = None
@@ -216,7 +220,9 @@ class HeadlessClient:
             style = ""
             if self.brain:
                 style = self.brain.control.get("combat_style", "")
-            self._gear = (key, GearScorer(bits, self.profile.race, self.profile.level, style, sets))
+            sp = self.spells
+            pet_focus = lambda sid: any(sp.num(sid, f"effectid{k}", 0) == 167 for k in range(1, 13))  # SE_PetPowerIncrease
+            self._gear = (key, GearScorer(bits, self.profile.race, self.profile.level, style, sets, pet_focus))
         return self._gear[1]
 
     def spell_id(self, spell):
@@ -382,6 +388,8 @@ class HeadlessClient:
         self.combat.register(ch)
         self.group.register(ch)
         self.merchant.register(ch)
+        self.aas.register(ch)
+        self.pets.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
         self.combat.buffs_seen = False
@@ -428,6 +436,7 @@ class HeadlessClient:
         log.info("zone: new zone %s (%s)", self.zone_name,
                  payload[192:320].split(b"\x00")[0].decode("latin-1"))
 
+        self.aas.ask(ch)  # connecting-only requests: the AA table and what we own
         ch.send("OP_ReqClientSpawn")
         await ch.expect("OP_WorldObjectsSent", timeout=30)
         ch.send("OP_WorldObjectsSent")
@@ -473,6 +482,9 @@ class HeadlessClient:
             return
         if ptype == 0:  # view link: an item we asked to inspect
             self.loot.on_view(it)
+            return
+        if ptype == 0x64:  # a merchant's wares
+            self.merchant.on_ware(it)
             return
         if ptype not in OWN_PACKETS or it.slot_type not in OWN_SLOT_TYPES:
             log.debug("zone: item packet type 0x%x (%s, %s) is not ours", ptype, it.name, it.where)

@@ -65,6 +65,9 @@ HEROIC = {"hSTR": "STR", "hSTA": "STA", "hAGI": "AGI", "hDEX": "DEX", "hWIS": "W
 HEROIC_MULT = 3      # heroic stats go past the caps, so they count for more
 HASTE_PER_PCT = 4    # only the best haste item counts
 EFFECT_VALUE = {"worn": 60, "focus": 80, "click": 15}
+PET_CLASSES = {11, 13, 14, 15}   # necromancer, magician, enchanter, beastlord
+PET_FOCUS_VALUE = 0              # pet power focus (SE_PetPowerIncrease) only counts while a pet is
+                                 # summoned: we wear it for the summon only (pets.focus_for_summon)
 STYLE_TILT = {"melee": {"STR": 1.2, "DEX": 1.2, "atk": 1.2, "Accuracy": 1.2, "CombatEffects": 1.2},
               "caster": {"Mana": 1.2, "INT": 1.2, "WIS": 1.2, "mana_regen": 1.2, "spell_dmg": 1.2}}
 
@@ -104,9 +107,11 @@ class ArmorSets:
 
 
 class GearScorer:
-    def __init__(self, class_bits, race, level, style="", sets=None):
+    def __init__(self, class_bits, race, level, style="", sets=None, pet_focus=None):
         self.class_bits = class_bits
         self.classes = [c for c in range(1, 17) if class_bits & (1 << (c - 1))]
+        # pet_focus(spell id) -> True for a pet power focus; only counts for a pet class
+        self.pet_focus = pet_focus if set(self.classes) & PET_CLASSES else None
         self.race_bit = RACE_BITS.get(race, 0)
         self.level = level
         self.sets = sets or ArmorSets("")
@@ -173,7 +178,8 @@ class GearScorer:
             if part.worn:
                 total += EFFECT_VALUE["worn"]
             if part.focus:
-                total += EFFECT_VALUE["focus"]
+                pet = self.pet_focus is not None and self.pet_focus(part.focus)
+                total += PET_FOCUS_VALUE if pet else EFFECT_VALUE["focus"]
             if part.click and part is it:
                 total += EFFECT_VALUE["click"]
         total += max(0, haste - haste_floor) * HASTE_PER_PCT

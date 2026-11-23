@@ -11,6 +11,14 @@ price; quest items too unless keep_quest_items is set).
   sell:   OP_ShopPlayerSell {u32 npc id, TypelessInventorySlot (i16 slot, i16 sub,
           i16 aug -1, i16 0), u32 quantity, u32 price}; the server echoes it on success
   close:  OP_ShopEnd
+
+Buying from an NPC merchant we stand next to:
+  open:   OP_ShopRequest {u32 npc id, u32 our id, u32 1, float 1.0, i32 0, i32 -1}; the server
+          answers the same struct, then sends its wares as OP_ItemPacket type 0x64, each
+          item's slot being its merchant slot
+  buy:    OP_ShopPlayerBuy {u32 npc, u32 us, u32 merchant slot, u32 0, u32 quantity, u32 0,
+          u32 price (the server works it out), u32 0}; echoed on success, and the item
+          arrives as a normal inventory item packet
 """
 
 import asyncio
@@ -70,10 +78,21 @@ class Merchant:
         self.sold = None     # future: echo of the last sale
         self.sales = 0
         self.copper = 0
+        self.wares = {}      # item id -> Item (its slot is the merchant slot), of the open merchant
+        self.bought = None   # future: echo of the last purchase
 
     def register(self, ch):
         ch.handlers["OP_ShopRequest"] = self._on_open
         ch.handlers["OP_ShopPlayerSell"] = self._on_sold
+        ch.handlers["OP_ShopPlayerBuy"] = self._on_bought
+
+    def on_ware(self, it):
+        self.wares[it.id] = it
+
+    def _on_bought(self, p):
+        if len(p) >= 32 and self.bought is not None and not self.bought.done():
+            _, _, slot, _, qty, _, price, _ = struct.unpack_from("<8I", p, 0)
+            self.bought.set_result((slot, qty, price))
 
     def _on_open(self, p):
         if len(p) >= 12:
@@ -139,6 +158,46 @@ class Merchant:
         self.c.zone.send("OP_ShopEnd", struct.pack("<II", npc_id, self.c.me.spawn_id if self.c.me else 0))
         self.sales += sold
         return sold
+
+
+    async def buy(self, npc_id, want):
+        """Buy {item id: count} from the merchant npc we stand by.  Returns {item id: bought}."""
+        loop = asyncio.get_running_loop()
+        me = self.c.me.spawn_id if self.c.me else 0
+        self.wares = {}
+        self.opened = loop.create_future()
+        self.c.zone.send("OP_ShopRequest", struct.pack("<IIIfii", npc_id, me, 1, 1.0, 0, -1))
+        try:
+            await asyncio.wait_for(self.opened, 5)
+        except asyncio.TimeoutError:
+            log.warning("merchant: npc %d did not open its shop", npc_id)
+            return {}
+        await asyncio.sleep(1.5)  # let its wares arrive
+        got = {}
+        for item, count in want.items():
+            ware = self.wares.get(item)
+            if ware is None:
+                log.info("merchant: npc %d does not sell item %d", npc_id, item)
+                continue
+            left = count
+            while left > 0:
+                # the server cuts a stackable buy to the stack size and echoes what we got;
+                # we only buy stackable things here (reagents)
+                n = min(left, 20)
+                self.bought = loop.create_future()
+                self.c.zone.send("OP_ShopPlayerBuy", struct.pack("<8I", npc_id, me, ware.slot, 0, n, 0, 0, 0))
+                try:
+                    _, qty, price = await asyncio.wait_for(self.bought, 3)
+                except asyncio.TimeoutError:
+                    log.info("merchant: could not buy %s (no money or no room?)", ware.name)
+                    break
+                qty = qty or n
+                got[item] = got.get(item, 0) + qty
+                left -= qty
+                log.info("merchant: bought %s x%d for %s", ware.name, qty, _money(price))
+                await asyncio.sleep(0.4)
+        self.c.zone.send("OP_ShopEnd", struct.pack("<II", npc_id, me))
+        return got
 
 
 def _money(copper):
