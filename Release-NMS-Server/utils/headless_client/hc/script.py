@@ -294,6 +294,7 @@ class Script:
         """The leader, between pulls: invite missing members, and wait for anyone far
         behind or low on HP or mana.  True while we are waiting."""
         now = time.monotonic()
+        c.party.drop_stale(c)
         for o in c.party.others(c):
             name = o.cfg["character"]
             if not c.group.has(name) and now > self.invited.get(name, 0):

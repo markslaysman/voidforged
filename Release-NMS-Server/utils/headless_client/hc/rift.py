@@ -228,6 +228,7 @@ async def _gather(script, c, until, wait_s=180):
     while time.monotonic() - t0 < wait_s and time.monotonic() < until:
         missing = []
         now = time.monotonic()
+        c.party.drop_stale(c)
         by_name = {o.cfg["character"].lower(): o for o in c.party.clients}
         names = (c.party.expected - c.party.skipped) or {o.cfg["character"] for o in c.party.clients}
         for name in sorted(names):

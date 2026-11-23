@@ -149,6 +149,24 @@ class Party:
     def others(self, client):
         return [c for c in self.members(client.zone_name) if c is not client]
 
+    def drop_stale(self, leader):
+        """The leader keeps the list it last heard.  When the group breaks while the leader
+        is between zones (the server disbands it as the leader zones out of a rift), the
+        disband reaches only the members still in that zone, so the leader still lists
+        everyone.  If one of our own followers knows it is ungrouped while the leader lists
+        it, the leader's list is stale: forget it all, so everyone (guests too) is invited again."""
+        g = leader.group
+        for o in self.clients:
+            if o is leader or o.me is None:
+                continue
+            name = o.cfg["character"]
+            if g.has(name) and not o.group.members:
+                log.info("group: %s is not grouped any more; inviting everyone again", name)
+                g.members.clear()
+                g.leader = ""
+                return True
+        return False
+
 
 WHOALL_NO_RESULTS = 5029  # "There are no players in EverQuest that match those who filters."
 ANY = 0xFFFF               # the server's "no filter" value (a full 0xFFFFFFFF filters everyone out)
