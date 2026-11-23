@@ -38,6 +38,9 @@ _TEXT_OPS = {"OP_ChannelMessage", "OP_SpecialMesg", "OP_FormattedMessage", "OP_S
              "OP_MOTD", "OP_Emote", "OP_GuildMOTD", "OP_EnterWorld", "OP_ZoneServerInfo"}
 
 
+STOP = asyncio.Event()  # set by run.py's stop-file watcher: every client camps out cleanly
+
+
 def _strings(payload: bytes, min_len=3):
     out, cur = [], bytearray()
     for b in payload:
@@ -77,6 +80,7 @@ class Channel:
         self.session = None
         self.counts = {}
         self.handlers = {}
+        self.text_hooks = []  # callables given the readable text of every chat/message packet
 
     async def open(self, host, port):
         log.info("%s: connecting to %s:%d", self.name, host, port)
@@ -91,6 +95,10 @@ class Channel:
         name = self.table.name(op)
         self.counts[name] = self.counts.get(name, 0) + 1
         self._log("<-", name, op, payload)
+        if self.text_hooks and name in _TEXT_OPS:
+            text = " ".join(_strings(payload))
+            for hook in list(self.text_hooks):
+                hook(text)
         handler = self.handlers.get(name)
         if handler:
             handler(payload)
@@ -718,8 +726,12 @@ class HeadlessClient:
 
         task = asyncio.ensure_future(body())
         zoned = asyncio.shield(self.zone_change)
+        stopper = asyncio.ensure_future(STOP.wait())
         try:
-            await asyncio.wait({task, closed, zoned}, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.wait({task, closed, zoned, stopper}, return_when=asyncio.FIRST_COMPLETED)
+            if STOP.is_set():
+                log.info("zone: asked to stop; camping")
+                return "done"
             if self.zone_change.done() and self.zone_change.result() is True:
                 # moved by the server mid-step (portal, summon): the step is cut short
                 if not task.done():
@@ -738,6 +750,7 @@ class HeadlessClient:
         finally:
             hb.cancel()
             task.cancel()
+            stopper.cancel()
         if self.combat.me_dead:
             # the server sends the dead to their bind point and drops the session
             log.info("zone: died; going back through world to the bind point")
@@ -790,6 +803,6 @@ class HeadlessClient:
                     self.zone.close()
                 elif not self.zone.session.closed.done():
                     await self.camp()
-            if result != "zoned":
+            if result != "zoned" or STOP.is_set():
                 return
             host, port = await self.enter_world(zoning=True)

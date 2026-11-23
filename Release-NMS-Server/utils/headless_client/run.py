@@ -23,7 +23,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from hc.client import HeadlessClient  # noqa: E402
+from hc.client import HeadlessClient, STOP  # noqa: E402
 from hc.group import Party, who_online  # noqa: E402
 
 CHAR = contextvars.ContextVar("char", default="-")
@@ -80,6 +80,15 @@ async def run_party(cfg):
             if name.lower() == pc["leader"].lower():
                 continue
             online = await who_online(leader, name)
+            # online may be a link-dead session of ours from a stopped run: those drop
+            # after a few minutes, so look again for a while before giving up on them
+            waited = 0
+            while online is True and waited < float(pc.get("wait_online_s", 360)):
+                if waited == 0:
+                    log.info("party: %s is online; checking again every 30 s (link-dead?)", name)
+                await asyncio.sleep(30)
+                waited += 30
+                online = await who_online(leader, name)
             if online is not False:
                 log.warning("party: %s %s; not logging in", name,
                             "is already online" if online else "could not be checked with /who")
@@ -101,6 +110,32 @@ async def run_party(cfg):
             log.error("party: %s stopped: %r", c.cfg["character"], r)
 
 
+STOP_FILE = os.path.join(HERE, "STOP")
+
+
+async def watch_stop_file():
+    """Create utils/headless_client/STOP to end a run early: every client camps out
+    (a killed process leaves its characters link-dead on the server for minutes)."""
+    while True:
+        if os.path.exists(STOP_FILE):
+            logging.getLogger("hc").info("STOP file found: camping everyone out")
+            STOP.set()
+            try:
+                os.remove(STOP_FILE)
+            except OSError:
+                pass
+            return
+        await asyncio.sleep(2)
+
+
+async def with_stop_watch(coro):
+    watcher = asyncio.ensure_future(watch_stop_file())
+    try:
+        return await coro
+    finally:
+        watcher.cancel()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=os.path.join(HERE, "config.local.json"))
@@ -113,7 +148,7 @@ def main():
                     help="run a party: the config's \"party\", or these names (the first one leads)")
     ap.add_argument("--rift", type=int, metavar="COUNT",
                     help="with --party: the leader runs COUNT rifts, the others follow it in")
-    ap.add_argument("--tier", default="auto", help='with --rift: a tier, or "auto" (the bot picks)')
+    ap.add_argument("--tier", default="auto", help='with --rift: a tier, "max" (the deepest the leader may open) or "auto" (the bot picks)')
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
@@ -167,7 +202,9 @@ def main():
 
     logging.getLogger("hc").info("packet log: %s", log_path)
     try:
-        asyncio.run(run_party(cfg) if args.party is not None else HeadlessClient(cfg).run())
+        if os.path.exists(STOP_FILE):
+            os.remove(STOP_FILE)  # a leftover from an earlier stop
+        asyncio.run(with_stop_watch(run_party(cfg) if args.party is not None else HeadlessClient(cfg).run()))
     except KeyboardInterrupt:
         logging.getLogger("hc").info("interrupted")
     except Exception as e:

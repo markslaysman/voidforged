@@ -48,13 +48,28 @@ def find_navmesh(maps_dir, zone, pos):
     return nm
 
 
+_MESHES = {}      # path -> NavMesh, shared by the clients in one process (read-only once built)
+MESHES_KEPT = 4  # the hub and a few rift zones; a big zone's mesh is tens of MB in memory
+
+
+def _load_mesh(path):
+    nm = _MESHES.pop(path, None)
+    if nm is None:
+        nm = NavMesh(path)
+        nm._water_tagged = False
+    _MESHES[path] = nm  # most recently used last
+    while len(_MESHES) > MESHES_KEPT:
+        _MESHES.pop(next(iter(_MESHES)))
+    return nm
+
+
 def _find_navmesh(maps_dir, nav_dir, names, pos, strict):
     for name in names:
         path = os.path.join(nav_dir, name)
         if not os.path.exists(path):
             continue
         try:
-            nm = NavMesh(path)
+            nm = _load_mesh(path)
         except Exception as e:
             log.warning("could not read %s: %s", path, e)
             continue
@@ -63,7 +78,10 @@ def _find_navmesh(maps_dir, nav_dir, names, pos, strict):
             log.info("navmesh %s (%d polygons) %s", name, len(nm.polys),
                      "covers our position" if strict else "does not cover us; using it anyway")
             wtr = os.path.join(maps_dir, "water", name[:-4] + ".wtr")
-            if os.path.exists(wtr):
+            if nm._water_tagged:
+                pass  # another client already tagged this shared mesh
+            elif os.path.exists(wtr):
+                nm._water_tagged = True
                 try:
                     counts = nm.tag_regions(WaterMap(wtr))
                     log.info("water map %s: polygons tagged %s", os.path.basename(wtr), counts or "none")

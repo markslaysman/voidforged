@@ -55,6 +55,18 @@ class AATable:
         return self.rows.get(rank_id)
 
 
+_SHARED = {}
+
+
+def _shared(cls, path):
+    """One copy of a read-only data table per process: a party runs several clients in
+    one process, and spells_full.tsv alone is about 220 MB in memory."""
+    key = (cls, os.path.abspath(path))
+    if key not in _SHARED:
+        _SHARED[key] = cls(path)
+    return _SHARED[key]
+
+
 def load_loadout(path, character):
     if not path or not os.path.exists(path):
         return None
@@ -92,7 +104,7 @@ class Brain:
                 self.ability_rules.append(dict(r, spell=r["name"], kind="item"))
         self.auto_clicky_inv = None  # inventory we last scanned for clicky buffs
         self.ability_rules.sort(key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("priority") or 50))
-        self.aa_table = AATable(client.cfg.get("aa_file") or os.path.join(
+        self.aa_table = _shared(AATable, client.cfg.get("aa_file") or os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "aa.tsv"))
         self._known = (None, {}, {})  # (profile, discs by name, aas by name)
         self.gem_ready = {}       # gem -> monotonic time it can cast again
@@ -110,7 +122,7 @@ class Brain:
         full = client.cfg.get("spells_full_file") or os.path.join(here, "data", "spells_full.tsv")
         self.stacking = None
         if os.path.exists(full):
-            self.stacking = Stacking(SpellData(full), client.cfg.get("always_stack_spells", []),
+            self.stacking = Stacking(_shared(SpellData, full), client.cfg.get("always_stack_spells", []),
                                      bool(client.cfg.get("multiclass_stack_bypass", True)),
                                      int(client.cfg.get("max_level", 65)))
         self.plan_said = {}       # spell id -> last plan logged

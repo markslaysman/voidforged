@@ -93,6 +93,7 @@ class RiftState:
         self.pylons = set()      # pylon spawn ids we walked into
         self.reenter_next = 0.0  # follower: earliest time to say "re-enter" again
         self.min_hp = 100.0      # lowest HP % anyone in the party had this rift
+        self.server_deepest = None  # our deepest clear as the server has it (Zebuxoruk tells us)
         self.record = None
 
 
@@ -156,11 +157,42 @@ async def wait_moved(seconds):
     await asyncio.sleep(seconds)
 
 
+DEEPEST_RE = re.compile(r"Your deepest Fracture: Tier (\d+)")
+
+
+async def server_deepest(c, w):
+    """Ask Zebuxoruk about rifts and read our deepest clear from his answer
+    ("Your deepest Fracture: Tier N"; no line at all means none yet)."""
+    found = []
+
+    def hook(text):
+        m = DEEPEST_RE.search(text)
+        if m:
+            found.append(int(m.group(1)))
+    c.zone.text_hooks.append(hook)
+    try:
+        if not await speak(c, w, KEEPER, "rifts"):
+            return None
+        for _ in range(10):
+            if found:
+                break
+            await asyncio.sleep(0.5)
+    finally:
+        c.zone.text_hooks.remove(hook)
+    return found[0] if found else 0
+
+
 def _tier(st, args):
+    """"max": the deepest tier we may open; "auto": the bot's pick; or a number."""
     t = args.get("tier", "auto")
     if str(t).isdigit():
         return int(t)
-    return st.record.next_tier()
+    top = (st.server_deepest or 0) + 1
+    if t == "max":
+        return top
+    if not st.record.data.get("runs"):
+        return max(1, st.server_deepest or 0)  # start at our deepest clear, not tier 1
+    return min(st.record.next_tier(), max(top, 1))
 
 
 async def _gather(script, c, until, wait_s=180):
@@ -227,12 +259,19 @@ async def run(script, c, w, args, until):
             log.info("rift: re-enter did nothing; the rift must be over")
             st.active = False
             continue
+        if st.server_deepest is None and not str(args.get("tier", "auto")).isdigit():
+            st.server_deepest = await server_deepest(c, w)
+            log.info("rift: Zebuxoruk says our deepest clear is tier %s", st.server_deepest)
         tier = _tier(st, args)
         st.tier = tier
         await speak(c, w, KEEPER, f"tier {tier}")
         await wait_moved(12)
         tries += 1
         log.info("rift: tier %d did not open (try %d)", tier, tries)
+        if tries == 1:
+            # most likely an old rift still holds us (a run that was stopped): let it go
+            await speak(c, w, KEEPER, "close")
+            await asyncio.sleep(3)
         if tries >= 3:
             log.warning("rift: giving up")
             return
@@ -247,6 +286,13 @@ async def clear(script, c, w, args, until):
     st = script.rift
     if st.record is None:
         st.record = Record(c)
+    if not st.active and st.tier == 0 and str(args.get("tier", "auto")).isdigit() and (c.party is None or c.party.leader is c):
+        # we logged in inside a rift this run never opened (an earlier run was stopped in it);
+        # a set tier was asked for, so leave through the waypoint and let that rift go
+        log.info("rift: logged in inside an old rift; leaving it for tier %s", args["tier"])
+        st.tier = -1
+        await script._waypoint(c, w, {"id": args.get("waypoint", HUB_WAYPOINT)}, until)
+        return
     if not st.active:
         st.active, st.entered, st.guardian_seen, st.min_hp = True, time.monotonic(), False, 100.0
         log.info("rift: in %s, tier %d", c.zone_name, st.tier)
@@ -292,6 +338,8 @@ async def leave(script, c, w):
                  "CLEARED" if cleared else "failed", secs, st.min_hp)
         if c.party is None or c.party.leader is c:
             st.record.add(st.tier, cleared, secs, st.min_hp)
+            if cleared and st.server_deepest is not None:
+                st.server_deepest = max(st.server_deepest, st.tier)
         st.active = False
         st.done += 1
     await speak(c, w, "rift_portal", "hail")
