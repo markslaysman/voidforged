@@ -24,6 +24,7 @@ from .combat import Combat, Spells
 from .brain import Brain, load_loadout
 from .gear import ArmorSets, GearScorer
 from .loot import Loot
+from .group import Group
 from .inventory import (Inventory, parse as parse_inventory, parse_item_packet, parse_slot,
                         OWN_PACKETS, OWN_SLOT_TYPES)
 from .spawn import parse_spawn
@@ -139,6 +140,17 @@ class Channel:
             self.session.close()
 
 
+class NoWalker:
+    """Stands in for the Walker in a zone with no navmesh: any move fails loudly."""
+
+    def __init__(self, zone_name):
+        self.zone_name = zone_name
+        self.speed = 0.0
+
+    def __getattr__(self, name):
+        raise RuntimeError(f"steps that move need a navmesh for {self.zone_name}")
+
+
 class HeadlessClient:
     def __init__(self, cfg: dict):
         self.cfg = cfg
@@ -162,6 +174,9 @@ class HeadlessClient:
         self.profile = None
         self.inventory = Inventory()
         self.loot = Loot(self)
+        self.group = Group(self)
+        self.party = None
+        self.zone_ready = False
         self._gear = None
         self.gems = {}  # gem number -> spell id
         self.brain = None
@@ -202,6 +217,13 @@ class HeadlessClient:
         for sid in (self.profile.spell_book if self.profile else []):
             if self.spells.name(sid).lower() == want:
                 return sid
+        return None
+
+    def spawn_by_name(self, name):
+        want = name.lower()
+        for s in self.spawns.values():
+            if s.name.lower() == want:
+                return s
         return None
 
     def gem_of(self, spell_id):
@@ -348,6 +370,7 @@ class HeadlessClient:
         ch.handlers["OP_NmsLootOffer"] = self.loot.on_offer
         ch.handlers["OP_ItemLinkResponse"] = self._on_item_view
         self.combat.register(ch)
+        self.group.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
         self.combat.buffs_seen = False
@@ -684,7 +707,8 @@ class HeadlessClient:
             walker = self._walker() if not script.done else None
             if not script.done:
                 if walker is None:
-                    raise RuntimeError(f"steps need a navmesh for {self.zone_name}")
+                    # steps that don't move (a waypoint, a say, a cast) still work here
+                    walker = NoWalker(self.zone_name)
                 await script.run(self, walker, until)
                 log.info("script finished; standing by")
             await asyncio.sleep(max(0.0, until - time.monotonic()))

@@ -30,6 +30,7 @@ import asyncio
 import logging
 import math
 import random
+import struct
 import time
 
 from .combat import current_attacker, face, pick_mob
@@ -49,6 +50,8 @@ class Script:
         self.gear_checked = None  # inventory version we last looked for upgrades in
         self.gear_warned = set()
         self.gear_tried = set()   # (item id, slot): try each swap once, in case the server refuses it
+        self.invited = {}         # name -> time we may invite them again
+        self.waiting_for = {}     # name -> what we last said we wait for
 
     @property
     def done(self):
@@ -166,6 +169,23 @@ class Script:
         log.info("click_slot: %s/%s %s -> %s", args["slot"], args.get("sub", -1), c.spells.name(int(args["spell"])), res)
         await asyncio.sleep(float(args.get("_wait", 7)))
 
+    async def _waypoint(self, c, w, args, until):
+        """Teleport through the NMS waypoint map (OP_WaypointRequest: int32 id, then the
+        expedition / group / auto-confirm flags).  Only waypoints the account has unlocked
+        work; the server moves us like a portal, which ends this step."""
+        wid = int(args["id"])
+        # a request sent before the zone counts us as connected is dropped, so settle first
+        for _ in range(40):
+            if c.zone_ready:
+                break
+            await asyncio.sleep(0.25)
+        await asyncio.sleep(3)
+        for attempt in (1, 2):
+            c.zone.send("OP_WaypointRequest", struct.pack("<iBBBx", wid, 0, 0, 1))
+            log.info("waypoint: asked for waypoint %d (try %d)", wid, attempt)
+            await asyncio.sleep(float(args.get("_wait", 10)))
+        log.info("waypoint: still in %s; the waypoint may be locked", c.zone_name)
+
     async def _say(self, c, w, args, until):
         c.combat.say(args["text"], args.get("channel", "say"), args.get("to", ""))
 
@@ -188,33 +208,116 @@ class Script:
             if (cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30)) and not current_attacker(c):
                 await self._rest(c, end)
                 continue
-            if not current_attacker(c) and await self._loot_and_gear(c):
+            if not current_attacker(c) and await self._downtime(c):
                 continue
-            if c.brain and not current_attacker(c):
-                change = c.brain.bar.next_change()
-                if change:
-                    gem, sid, why = change
-                    cb.memorize(gem, sid)
-                    c.brain.bar.applied(gem, sid, why)
-                    await asyncio.sleep(1.0)
-                    continue
-                pick = c.brain.next_cast(None, in_combat=False)
-                if pick:
-                    await self._brain_cast(c, None, pick)
-                    continue
+            if c.party and not current_attacker(c) and await self._party_wait(c, rest_below):
+                continue
             mob = current_attacker(c) or pick_mob(c, center, radius, max_level, names, give_up)
             if mob is None:
                 log.info("hunt: nothing to fight within %.0f; waiting", radius)
                 await asyncio.sleep(10)
                 continue
             log.info("hunt: %s (lvl %d) at %.0f units", mob.name, mob.level, math.dist(c.pos[:2], (mob.x, mob.y)))
-            won = await self._fight(c, w, mob, nuke, until)  # finish a fight past the hunt's end
+            if c.party:
+                c.party.target = mob
+            try:
+                won = await self._fight(c, w, mob, nuke, until)  # finish a fight past the hunt's end
+            finally:
+                if c.party:
+                    c.party.target = None
             if not won:
                 give_up.add(mob.spawn_id)
         await self._loot_and_gear(c)
         lt = c.loot
         log.info("hunt: done, %d kills, %d damage dealt, hp %.0f%%; loot kept %d, sold %d, left %d",
                  cb.kills, cb.damage_done, cb.hp_pct(), lt.kept, lt.sold, lt.left)
+
+    async def _downtime(self, c):
+        """Out-of-combat chores: loot, gear, the spell bar, buffs and heals.  True if
+        we did something (so the caller looks around again before moving on)."""
+        if await self._loot_and_gear(c):
+            return True
+        if not c.brain:
+            return False
+        change = c.brain.bar.next_change()
+        if change:
+            gem, sid, why = change
+            c.combat.memorize(gem, sid)
+            c.brain.bar.applied(gem, sid, why)
+            await asyncio.sleep(1.0)
+            return True
+        pick = c.brain.next_cast(None, in_combat=False)
+        if pick:
+            await self._brain_cast(c, None, pick)
+            return True
+        return False
+
+    async def _party_wait(self, c, rest_below):
+        """The leader, between pulls: invite missing members, and wait for anyone far
+        behind or low on HP or mana.  True while we are waiting."""
+        now = time.monotonic()
+        for o in c.party.others(c):
+            name = o.cfg["character"]
+            if not c.group.has(name) and now > self.invited.get(name, 0):
+                self.invited[name] = now + 30
+                c.group.invite(name)
+        for o in c.party.others(c):
+            name = o.cfg["character"]
+            d = math.dist(c.pos[:2], o.pos[:2])
+            why = None
+            if d > 60:
+                why = f"{d:.0f} units behind"
+            elif o.combat.hp_pct() < rest_below:
+                why = f"at {o.combat.hp_pct():.0f}% HP"
+            elif o.combat.max_mana and o.combat.mana_pct() < 30:
+                why = f"at {o.combat.mana_pct():.0f}% mana"
+            if why:
+                if self.waiting_for.get(name) != why.split()[-1]:
+                    self.waiting_for[name] = why.split()[-1]
+                    log.info("hunt: waiting for %s (%s)", name, why)
+                await asyncio.sleep(1.5)
+                return True
+            self.waiting_for.pop(name, None)
+        return False
+
+    async def _assist(self, c, w, args, until):
+        """Follow the party leader, fight what it fights, heal and buff the party."""
+        args = args or {}
+        cb = c.combat
+        end = min(until, time.monotonic() + float(args.get("seconds", 10 ** 9)))
+        rest_below = float(args.get("rest_below", 50))
+        engage = float(args.get("engage_within", 40))  # how near the leader the mob must be
+        await asyncio.sleep(2.5)
+        if c.party is None:
+            log.warning("assist: not in a party")
+            return
+        while time.monotonic() < end and not cb.me_dead:
+            lead = c.party.leader
+            if lead is None or lead.me is None or lead.zone_name != c.zone_name:
+                await asyncio.sleep(2)
+                continue
+            mob = current_attacker(c)
+            t = c.party.target
+            if mob is None and t is not None and t.spawn_id in c.spawns and t.spawn_id not in cb.dead:
+                m = c.spawns[t.spawn_id]
+                if math.dist(lead.pos[:2], (m.x, m.y)) < engage:
+                    mob = m
+            if mob is not None:
+                log.info("assist: %s on %s", lead.cfg["character"], mob.name)
+                await self._fight(c, w, mob, None, end)
+                continue
+            if cb.hp_pct() < rest_below or (cb.max_mana and cb.mana_pct() < 30):
+                await self._rest(c, end)
+                continue
+            if await self._downtime(c):
+                continue
+            d = math.dist(c.pos[:2], lead.pos[:2])
+            if d > float(args.get("follow", 20)):
+                # far off, keep to one route for a while: replanning every few seconds
+                # can flip between two routes of about the same length and get nowhere
+                await w.walk_to(tuple(lead.pos), stop_within=10, max_s=3.0 if d < 150 else 20.0)
+                continue
+            await asyncio.sleep(0.5)
 
     async def _loot_and_gear(self, c):
         """Answer loot offers, then wear one upgrade from the bags.  True if we did something."""
@@ -335,8 +438,11 @@ class Script:
         else:
             res = await cb.use_aa(gem[1], sid, tid)
             how = "AA"
-        c.brain.cast_done(gem, sid, res)
-        log.info("brain: %s (%s, %s, %s %s) -> %s%s", c.spells.name(sid), how, rule.get("target"),
+        c.brain.cast_done(gem, sid, res, tid)
+        on = ""
+        if tid not in (c.me.spawn_id, getattr(mob, "spawn_id", None)):
+            on = f" on {getattr(c.spawns.get(tid), 'name', tid)}"
+        log.info("brain: %s%s (%s, %s, %s %s) -> %s%s", c.spells.name(sid), on, how, rule.get("target"),
                  rule.get("when"), rule.get("pct"), res,
                  f" (mob {cb.mob_hp.get(mob.spawn_id, 100):.0f}%)" if mob is not None else "")
 

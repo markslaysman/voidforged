@@ -4,6 +4,7 @@
     python run.py                      # uses config.local.json
     python run.py --config other.json --minutes 15
     python run.py --behaviour wander   # walk around on the zone's navmesh
+    python run.py --party              # the config's "party": leader plus followers, one process
 
 Copy config.example.json to config.local.json (gitignored) and fill it in.
 Every packet is written to logs/<character>_<time>.log.
@@ -11,6 +12,8 @@ Every packet is written to logs/<character>_<time>.log.
 
 import argparse
 import asyncio
+import contextvars
+import copy
 import json
 import logging
 import os
@@ -21,6 +24,71 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from hc.client import HeadlessClient  # noqa: E402
+from hc.group import Party, who_online  # noqa: E402
+
+CHAR = contextvars.ContextVar("char", default="-")
+
+
+class CharFilter(logging.Filter):
+    """Tags every log line with the character whose task wrote it."""
+    def filter(self, record):
+        record.char = CHAR.get()
+        return True
+
+
+def char_cfg(cfg, name):
+    """The config for one character: the shared settings plus its "characters" entry."""
+    out = copy.deepcopy(cfg)
+    out["character"] = name
+    for n, over in (cfg.get("characters") or {}).items():
+        if n.lower() == name.lower():
+            out.update(over)
+    return out
+
+
+def start(client):
+    ctx = contextvars.copy_context()
+    ctx.run(CHAR.set, client.cfg["character"])
+    return asyncio.create_task(client.run(), context=ctx)
+
+
+async def run_party(cfg):
+    """Log in the leader, check nobody is already playing a follower (/who all), then
+    log the followers in.  A follower who is online, or who /who can't confirm, is skipped."""
+    log = logging.getLogger("hc")
+    pc = cfg["party"]
+    party = Party(pc["leader"])
+    lcfg = char_cfg(cfg, pc["leader"])
+    lcfg["steps"] = lcfg.get("party_steps") or pc.get("leader_steps") or lcfg.get("steps", [])
+    leader = HeadlessClient(lcfg)
+    party.add(leader)
+    tasks = [start(leader)]
+    for _ in range(180):
+        if leader.zone_ready and leader.me is not None or tasks[0].done():
+            break
+        await asyncio.sleep(0.5)
+    if not leader.zone_ready:
+        log.warning("party: the leader never got into a zone; no followers")
+    else:
+        await asyncio.sleep(3)
+        for name in pc.get("members", []):
+            if name.lower() == pc["leader"].lower():
+                continue
+            online = await who_online(leader, name)
+            if online is not False:
+                log.warning("party: %s %s; not logging in", name,
+                            "is already online" if online else "could not be checked with /who")
+                continue
+            fcfg = char_cfg(cfg, name)
+            fcfg["steps"] = fcfg.get("party_steps") or pc.get("follower_steps") or [{"assist": {}}]
+            fc = HeadlessClient(fcfg)
+            party.add(fc)
+            tasks.append(start(fc))
+            await asyncio.sleep(5)
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    for c, r in zip(party.clients, results):
+        if isinstance(r, Exception):
+            log.error("party: %s stopped: %r", c.cfg["character"], r)
 
 
 def main():
@@ -30,35 +98,46 @@ def main():
     ap.add_argument("--character", help="override the character name")
     ap.add_argument("--behaviour", choices=["stand", "goto", "wander"], help="override the behaviour")
     ap.add_argument("--verbose", action="store_true", help="also print every packet to the console")
+    ap.add_argument("--party", nargs="?", const="", default=None, metavar="LEADER,MEMBER,...",
+                    help="run a party: the config's \"party\", or these names (the first one leads)")
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
         cfg = json.load(f)
+    if args.party:
+        names = [n.strip() for n in args.party.split(",") if n.strip()]
+        cfg["party"] = {**cfg.get("party", {}), "leader": names[0], "members": names}
+    if args.party is not None and not cfg.get("party"):
+        ap.error("--party needs names or a \"party\" entry in the config")
     if args.minutes is not None:
         cfg["stay_minutes"] = args.minutes
     if args.character:
         cfg["character"] = args.character
     # per-character settings, e.g. "characters": {"Merric": {"steps": [...]}}
     for name, over in (cfg.get("characters") or {}).items():
-        if name.lower() == cfg["character"].lower():
+        if args.party is None and name.lower() == cfg["character"].lower():
             cfg.update(over)
     if args.behaviour:
         cfg["behaviour"] = args.behaviour
 
     log_dir = cfg.get("log_dir") or os.path.join(HERE, "logs")
     os.makedirs(log_dir, exist_ok=True)
-    log_path = os.path.join(log_dir, f"{cfg['character']}_{time.strftime('%Y%m%d_%H%M%S')}.log")
+    who = "party" if args.party is not None else cfg["character"]
+    log_path = os.path.join(log_dir, f"{who}_{time.strftime('%Y%m%d_%H%M%S')}.log")
 
-    fmt = logging.Formatter("%(asctime)s %(name)-10s %(message)s")
+    fmt = logging.Formatter("%(asctime)s %(char)-8s %(name)-10s %(message)s" if args.party is not None
+                            else "%(asctime)s %(name)-10s %(message)s")
     root = logging.getLogger()
     root.setLevel(logging.DEBUG)
     fh = logging.FileHandler(log_path, encoding="utf-8")
     fh.setFormatter(fmt)
     fh.setLevel(logging.DEBUG)
+    fh.addFilter(CharFilter())
     root.addHandler(fh)
     ch = logging.StreamHandler()
     ch.setFormatter(fmt)
     ch.setLevel(logging.INFO)
+    ch.addFilter(CharFilter())
     if not args.verbose:
         ch.addFilter(lambda r: r.name != "hc.packets")
     root.addHandler(ch)
@@ -66,7 +145,7 @@ def main():
 
     logging.getLogger("hc").info("packet log: %s", log_path)
     try:
-        asyncio.run(HeadlessClient(cfg).run())
+        asyncio.run(run_party(cfg) if args.party is not None else HeadlessClient(cfg).run())
     except KeyboardInterrupt:
         logging.getLogger("hc").info("interrupted")
     except Exception as e:

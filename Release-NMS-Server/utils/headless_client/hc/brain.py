@@ -103,6 +103,9 @@ class Brain:
         self.warned = set()
         self.blocked = {}         # spell id -> monotonic time: landed but never showed (won't stack)
         self.pending_buff = {}    # spell id -> time we expect to see it
+        self.aim = {}             # id(rule) -> spawn id of the party member a rule picked
+        self.auto_dropped = set() # clicky spells we stopped keeping up (they never show as a buff)
+        self.friend_cooldown = {} # (spell id, spawn id) -> time we may buff that member again
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         full = client.cfg.get("spells_full_file") or os.path.join(here, "data", "spells_full.tsv")
         self.stacking = None
@@ -174,13 +177,17 @@ class Brain:
             return
         self.auto_clicky_inv = (id(inv), inv.version)
         named = {r["spell"].lower() for r in self.ability_rules if r.get("kind") == "item"}
+        auto_spells = {self._resolve(r)[1] for r in self.ability_rules if r.get("_auto")}
         for it in inv.clickies():
             sid = it.click["spell"]
+            if sid in auto_spells or sid in self.auto_dropped:
+                continue  # one rule per spell, whichever copy of the item we carry
             unlimited = it.charges in (-1, 0) or it.click["max_charges"] in (-1, 0)
             if it.name.lower() in named or not unlimited or it.click["type"] not in (1, 4, 5):
                 continue
             if not self.bar._good_buff(sid):
                 continue
+            auto_spells.add(sid)
             self.ability_rules.append({"spell": it.name, "kind": "item", "when": "missing buff",
                                        "target": "F: Myself", "pct": 100, "_auto": True})
             log.info("brain: will keep %s up from %s (%s)", self.c.spells.name(sid), it.name, it.where)
@@ -239,6 +246,11 @@ class Brain:
             # the mob's HP even when the spell goes on us (e.g. a self burn at "target HP <= 100")
             return mob is not None and cb.mob_hp.get(mob.spawn_id, 100.0) <= pct
         if when in ("my HP <=", "HP <="):
+            sid = self._resolve(rule)[1]
+            if self.c.party and self._single_friendly(sid):
+                aim = self._lowest_friend(sid, pct)
+                self.aim[id(rule)] = aim
+                return aim is not None
             return cb.hp_pct() <= pct
         if when == "my Mana <=":
             return cb.mana_pct() <= pct
@@ -248,40 +260,104 @@ class Brain:
             if chasing:
                 return False
             sid = self._resolve(rule)[1]
-            if time.monotonic() < self.blocked.get(sid, 0):
-                return False
-            due = self.pending_buff.get(sid)
-            if due is not None:
-                if cb.has_buff_from(sid):
-                    self.pending_buff.pop(sid, None)
-                elif time.monotonic() > due:
-                    self.pending_buff.pop(sid, None)
-                    self.blocked[sid] = time.monotonic() + 600
-                    log.info("brain: %s landed but is not on us (does not stack?); "
-                             "not casting it for 10 minutes", self.c.spells.name(sid))
-                    return False
-                else:
-                    return False  # just cast it; give the buff packet time
-            if self.stacking is None:
-                return not cb.has_buff_from(sid)
-            level = self.c.profile.level if self.c.profile else 65
-            current = cb.current_buffs()
-            verdict, other = self.stacking.plan(sid, current, level)
-            if verdict == "refresh":
-                want = current[other][2] <= self.refresh_tics
-            else:
-                want = verdict in ("stacks", "overwrite")
-            if self.plan_said.get(sid) != verdict:
-                self.plan_said[sid] = verdict
-                if verdict in ("blocked", "covered"):
-                    log.info("brain: %s is %s by %s; not casting it", self.c.spells.name(sid), verdict,
-                             self.c.spells.name(other))
-            return want
+            self.aim.pop(id(rule), None)
+            if self._self_buff_wanted(sid):
+                return True
+            if self.c.party and target.startswith("F: Me, then Group") and self._single_friendly(sid):
+                aim = self._friend_missing(sid)
+                if aim is not None:
+                    self.aim[id(rule)] = aim
+                    return True
+            return False
         if when in ("always", "in combat"):
             return in_combat
         if when in CURES:
             return self.has_counter(CURES[when])
         return False  # unknown condition
+
+    def _drop_auto(self, sid):
+        """An automatic clicky rule whose buff never shows: stop using it for good."""
+        before = len(self.ability_rules)
+        self.ability_rules = [r for r in self.ability_rules
+                              if not (r.get("_auto") and self._resolve(r)[1] == sid)]
+        if len(self.ability_rules) < before:
+            self.auto_dropped.add(sid)
+            log.info("brain: no longer keeping %s up (it is not a lasting buff)", self.c.spells.name(sid))
+
+    # ------------------------------------------------------------ party targets
+    def _single_friendly(self, sid):
+        """A beneficial spell cast on one target we pick (not self-only or group-wide)."""
+        return self.c.spells.num(sid, "targettype", 0) == 5 and self.c.spells.num(sid, "goodEffect", 0) == 1
+
+    def _friends(self, sid):
+        """(client, spawn) for us and our party members in range of the spell."""
+        rng = self.c.spells.num(sid, "range", 100) or 100
+        out = [(self.c, self.c.me)]
+        for other in self.c.party.others(self.c):
+            sp = self.c.spawns.get(other.me.spawn_id)
+            if sp is None or other.combat.me_dead:
+                continue
+            if math.dist(self.c.pos[:2], (sp.x, sp.y)) <= rng * 0.9:
+                out.append((other, sp))
+        return out
+
+    def _lowest_friend(self, sid, pct):
+        """Spawn id of whoever in range is lowest on HP, if at or under pct."""
+        best = None
+        for cl, sp in self._friends(sid):
+            hp = cl.combat.hp_pct()
+            if hp <= pct and (best is None or hp < best[0]):
+                best = (hp, sp.spawn_id)
+        return best[1] if best else None
+
+    def _friend_missing(self, sid):
+        """Spawn id of a party member in range who'd take this buff, or None."""
+        now = time.monotonic()
+        level = self.c.profile.level if self.c.profile else 65
+        for cl, sp in self._friends(sid):
+            if cl is self.c or now < self.friend_cooldown.get((sid, sp.spawn_id), 0):
+                continue
+            if not cl.combat.buffs_seen or cl.combat.has_buff_from(sid):
+                continue
+            if self.stacking is not None:
+                verdict, _ = self.stacking.plan(sid, cl.combat.current_buffs(), level)
+                if verdict not in ("stacks", "overwrite"):
+                    continue
+            return sp.spawn_id
+        return None
+
+    def _self_buff_wanted(self, sid):
+        cb = self.c.combat
+        if time.monotonic() < self.blocked.get(sid, 0):
+            return False
+        due = self.pending_buff.get(sid)
+        if due is not None:
+            if cb.has_buff_from(sid):
+                self.pending_buff.pop(sid, None)
+            elif time.monotonic() > due:
+                self.pending_buff.pop(sid, None)
+                self.blocked[sid] = time.monotonic() + 600
+                self._drop_auto(sid)
+                log.info("brain: %s landed but is not on us (does not stack?); "
+                         "not casting it for 10 minutes", self.c.spells.name(sid))
+                return False
+            else:
+                return False  # just cast it; give the buff packet time
+        if self.stacking is None:
+            return not cb.has_buff_from(sid)
+        level = self.c.profile.level if self.c.profile else 65
+        current = cb.current_buffs()
+        verdict, other = self.stacking.plan(sid, current, level)
+        if verdict == "refresh":
+            want = current[other][2] <= self.refresh_tics
+        else:
+            want = verdict in ("stacks", "overwrite")
+        if self.plan_said.get(sid) != verdict:
+            self.plan_said[sid] = verdict
+            if verdict in ("blocked", "covered"):
+                log.info("brain: %s is %s by %s; not casting it", self.c.spells.name(sid), verdict,
+                         self.c.spells.name(other))
+        return want
 
     def _ready(self, gem, sid, mob, target_self):
         c, cb = self.c, self.c.combat
@@ -319,10 +395,15 @@ class Brain:
             if not self._ready(gem, sid, mob, target_self):
                 continue
             tid = self.c.me.spawn_id if target_self else (mob.spawn_id if mob else 0)
+            aim = self.aim.pop(id(rule), None)
+            if aim is not None:
+                tid = aim
+                if aim != self.c.me.spawn_id:
+                    self.friend_cooldown[(sid, aim)] = time.monotonic() + 30
             return gem, sid, tid, rule
         return None
 
-    def cast_done(self, gem, sid, landed):
+    def cast_done(self, gem, sid, landed, target_id=None):
         c = self.c
         now = time.monotonic()
         self.global_ready = now + max(c.spells.num(sid, "recovery_time", 1500), 1500) / 1000.0
@@ -342,7 +423,7 @@ class Brain:
         if landed is True:
             rule_buff = any((r.get("when") or "").strip() == "missing buff" and self._resolve(r)[1] == sid
                             for r in self.rules + self.ability_rules)
-            if rule_buff:
+            if rule_buff and (target_id is None or target_id == self.c.me.spawn_id):
                 self.pending_buff[sid] = now + 4.0
             key = (self.fight_id, gem)
             self.casts[key] = self.casts.get(key, 0) + 1

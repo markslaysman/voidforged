@@ -253,6 +253,17 @@ that can be improved later.
    NO DROP items; sell the rest when it has a price; leave it to expire
    when there's neither a price nor room. It never destroys or passes loot.
    `loot_keep` in the config is a list of names that are always kept.
+9. **Party** (`hc/group.py`, `run.py --party Leader,Member,...`): our
+   characters run in one process and share what each knows exactly (HP,
+   mana, buffs, target). Before a follower logs in, the leader checks /who
+   all for it, after first checking it can see itself; a follower who is
+   online, or who can't be checked, is not logged in. The leader invites
+   the others, waits for anyone far behind or low on HP or mana, and pulls.
+   Followers follow, fight the leader's mob once it is near the leader, and
+   rest when low. Single-target heals go to whoever in range is lowest, and
+   "Me, then Group" buffs go to members missing them. A character's
+   `party_steps` (for example a waypoint or door to reach the leader's
+   zone) run before it assists.
 
 ## Rules for test runs
 
