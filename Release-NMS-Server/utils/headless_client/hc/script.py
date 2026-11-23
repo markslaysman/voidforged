@@ -17,6 +17,11 @@ Config "steps" is a list; each item is one key -> arguments:
     {"hunt": {"seconds": 300, "radius": 250, "max_level": 2,
               "names": ["rat", "snake"], "nuke": "Burst of Flame",
               "rest_below": 60}}
+    {"assist": {"hub": "thevoida", "waypoint": 80}} follow the party leader, also into rifts
+    {"rift": {"count": 1, "tier": "auto"}}          the leader: open rifts with Zebuxoruk and clear them
+
+"assist" and "rift" are kept across zone changes: when the server moves us (into a
+rift, out through its portal, to our bind after a death) the same step carries on.
 
 Any step with a "zone" key only runs in that zone, e.g.
     {"click_door": {"name": "IT78", "zone": "bazaar"}}
@@ -35,12 +40,16 @@ import time
 
 from .combat import current_attacker, face, pick_mob
 from .gear import slot_name
+from . import rift as riftlib
 
 log = logging.getLogger("hc.script")
 
 
 class Zoned(Exception):
     """Raised when the character left the zone; the runner re-zones and continues."""
+
+
+STICKY = {"assist", "rift"}
 
 
 class Script:
@@ -53,6 +62,7 @@ class Script:
         self.invited = {}         # name -> time we may invite them again
         self.sell_next = 0.0      # earliest time we try the vault merchant again
         self.waiting_for = {}     # name -> what we last said we wait for
+        self.rift = riftlib.RiftState()
 
     @property
     def done(self):
@@ -66,11 +76,17 @@ class Script:
             handler = getattr(self, "_" + kind, None)
             if handler is None:
                 raise ValueError(f"unknown step {kind!r}")
-            self.index += 1  # a step that zones us out still counts as done
+            sticky = kind in STICKY
+            if not sticky:
+                self.index += 1  # a step that zones us out still counts as done
             if isinstance(args, dict) and args.get("zone") and args["zone"].lower() != client.zone_name.lower():
                 log.info("step skipped: only runs in %s (we are in %s)", args["zone"], client.zone_name)
+                if sticky:
+                    self.index += 1
                 continue
             await handler(client, walker, args, until)
+            if sticky:
+                self.index += 1  # only once it returns: cut short by a zone change, it runs again
 
     # ------------------------------------------------------------ steps
     async def _stand(self, c, w, seconds, until):
@@ -175,6 +191,9 @@ class Script:
         expedition / group / auto-confirm flags).  Only waypoints the account has unlocked
         work; the server moves us like a portal, which ends this step."""
         wid = int(args["id"])
+        if args.get("to") and args["to"].lower() == c.zone_name.lower():
+            log.info("waypoint: already in %s", c.zone_name)
+            return
         # a request sent before the zone counts us as connected is dropped, so settle first
         for _ in range(40):
             if c.zone_ready:
@@ -210,7 +229,13 @@ class Script:
         give_up = set()
         pets = [s.name for s in c.spawns.values() if s.npc and (s.pet_owner or s.temp_pet)]
         log.info("hunt: %d pets in zone left alone%s", len(pets), f" ({', '.join(pets[:5])})" if pets else "")
+        stop = args.get("_stop")        # rift: a callable, True when the hunt is over
+        between = args.get("_between")  # rift: a coroutine for between pulls, True if it did something
         while time.monotonic() < end and not cb.me_dead:
+            if stop and stop():
+                break
+            if between and not current_attacker(c) and await between():
+                continue
             if (cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30)) and not current_attacker(c):
                 await self._rest(c, end)
                 continue
@@ -218,10 +243,11 @@ class Script:
                 continue
             if c.party and not current_attacker(c) and await self._party_wait(c, rest_below):
                 continue
-            mob = current_attacker(c) or pick_mob(c, center, radius, max_level, names, give_up)
+            mob = current_attacker(c) or pick_mob(c, center, radius, max_level, names, give_up,
+                                                  args.get("exclude", ()), bool(args.get("guards_ok")))
             if mob is None:
                 log.info("hunt: nothing to fight within %.0f; waiting", radius)
-                await asyncio.sleep(10)
+                await asyncio.sleep(float(args.get("_idle", 10)))
                 continue
             log.info("hunt: %s (lvl %d) at %.0f units", mob.name, mob.level, math.dist(c.pos[:2], (mob.x, mob.y)))
             if c.party:
@@ -237,6 +263,10 @@ class Script:
         lt = c.loot
         log.info("hunt: done, %d kills, %d damage dealt, hp %.0f%%; loot kept %d, sold %d, left %d",
                  cb.kills, cb.damage_done, cb.hp_pct(), lt.kept, lt.sold, lt.left)
+
+    async def _rift(self, c, w, args, until):
+        """Party leader: open rifts with Zebuxoruk and clear them (hc/rift.py)."""
+        await riftlib.run(self, c, w, args or {}, until)
 
     async def _downtime(self, c):
         """Out-of-combat chores: loot, gear, the spell bar, buffs and heals.  True if
@@ -299,6 +329,9 @@ class Script:
             return
         while time.monotonic() < end and not cb.me_dead:
             lead = c.party.leader
+            if lead is not None and lead.me is not None and lead.zone_name != c.zone_name and args.get("hub"):
+                await riftlib.regroup(self, c, w, lead, args, until)
+                continue
             if lead is None or lead.me is None or lead.zone_name != c.zone_name:
                 await asyncio.sleep(2)
                 continue

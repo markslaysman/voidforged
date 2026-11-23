@@ -77,13 +77,43 @@ def _find_navmesh(maps_dir, nav_dir, names, pos, strict):
     return None
 
 
+SE_MOVEMENT_SPEED = 3
+SE_INCREASE_RUN_SPEED_CAP = 290
+
+
+def _buff_effects(c):
+    data = getattr(getattr(c, "brain", None), "stacking", None)
+    data = getattr(data, "d", None)
+    if data is None:
+        return []
+    out = []
+    for sid in set(c.combat.buffs.values()):
+        out.extend(data.effects(sid))
+    return out
+
+
+def run_speed_bonus(c):
+    """The best run speed % among our buffs (the server takes the best, not a sum);
+    a snare (negative) wins over everything."""
+    vals = [base for spa, base, *_ in _buff_effects(c) if spa == SE_MOVEMENT_SPEED]
+    neg = [v for v in vals if v < 0]
+    if neg:
+        return max(sum(neg), -85)
+    return max(vals, default=0)
+
+
+def run_cap_raise(c):
+    return sum(base for spa, base, *_ in _buff_effects(c) if spa == SE_INCREASE_RUN_SPEED_CAP and base > 0)
+
+
 class Walker:
     def __init__(self, client, navmesh: NavMesh):
         self.c = client
         self.nav = navmesh
         me = client.me
-        self.speed = max(me.runspeed, 0.3) * 40 * 0.4 * 1.45  # units per second
-        self.anim = int(max(me.runspeed, 0.3) * 40)
+        self.base_speed = max(me.runspeed, 0.3) * 40 * 0.4 * 1.45  # units per second, unbuffed
+        self.base_mod = max(me.runspeed, 0.3) * 40                  # the server's base_runspeed
+        self.anim = int(self.base_mod)
         ground = navmesh.ground_z(*client.pos)
         # keep the player's own offset above the navmesh surface
         # The server lifts us a little on every zone-in, so the measured offset creeps up
@@ -91,7 +121,21 @@ class Walker:
         cap = float(client.cfg.get("max_z_offset", 5.0))
         measured = client.pos[2] - ground if ground is not None else None
         self.z_offset = measured if measured is not None and 0.0 <= measured <= cap else min(4.0, cap)
-        log.info("walker: %.1f units/s, z offset %.2f", self.speed, self.z_offset)
+        log.info("walker: %.1f units/s (%.1f unbuffed), z offset %.2f", self.speed, self.base_speed, self.z_offset)
+
+    @property
+    def speed(self):
+        """Our run speed with movement buffs, the way the server works it out
+        (Mob::_GetRunSpeed): base * (1 + the best SPA 3 bonus %), capped at
+        Character:BaseRunSpeedCap (158) plus any SPA 290 cap raise.  The warp check
+        (CheatManager::MovementCheck) allows far more, but we move no faster than the
+        server thinks we can."""
+        mod = self.c.cfg.get("run_speed_mod")
+        if mod is None:
+            mod = self.base_mod * (1 + run_speed_bonus(self.c) / 100)
+            cap = float(self.c.cfg.get("run_speed_cap", 158)) + run_cap_raise(self.c)
+            mod = min(mod, max(cap, self.base_mod))
+        return self.base_speed * float(mod) / self.base_mod
 
     def path_to(self, goal):
         return self.nav.find_path(tuple(self.c.pos), goal)

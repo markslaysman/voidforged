@@ -124,6 +124,8 @@ class Party:
         self.leader_name = leader_name
         self.clients = []      # HeadlessClient, leader first once added
         self.target = None     # the spawn the leader is fighting
+        self.expected = set()  # every name meant to join, logged in or not yet
+        self.skipped = set()   # names that won't come (online elsewhere, or /who couldn't tell)
         self.wanted_rest = set()
 
     def add(self, client):

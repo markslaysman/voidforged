@@ -1,0 +1,304 @@
+"""Greater Rifts (quests/thevoida/459000.lua, lua_modules/rift_core.lua).
+
+The party gathers in The Void (thevoida), grouped.  The leader walks to Zebuxoruk and
+says "tier N"; the server puts every group member standing in The Void into a new rift
+instance and moves them there.  Inside:
+
+  trash              1% progress each (elites 4%); some are champions with affixes
+  a pylon            spawns at 25/50/75%: walk into it for a group buff, never attack it
+  the Guardian       spawns at 100%: kill it before the 15 minute timer runs out
+  Rift_Portal        opens on a clear or a fail: hail it to go back to The Void
+
+Rift NPCs spawn under names themed on the zone (TempName in Rift_Anachronism.lua:
+"Gnarled_Treant_Executioner", pylons "Conduit_Pylon", the Guardian "Anachronism_of_..."),
+so inside a rift we fight every NPC that isn't a pylon, the portal, the controller or a pet.
+
+A member who dies (or zones out) gets back in by saying "re-enter" to Zebuxoruk.
+
+The tier is the bot's own choice ("tier": "auto"): start at 1, go one deeper after a
+quick clear (under 10 minutes, the speed bonus), stay after a slow one, and drop one
+after a fail.  Results go to data/rift_<name>.json.
+"""
+
+import asyncio
+import json
+import logging
+import math
+import os
+import re
+import time
+
+log = logging.getLogger("hc.rift")
+
+HUB = "thevoida"
+HUB_WAYPOINT = 80
+KEEPER = "zebuxoruk"
+TIME_LIMIT = 900          # rift_config.lua time_limit
+SPEED_SECONDS = 600       # rift_config.lua reward.speed_seconds
+NOT_MOBS = ["pylon", "rift_portal", "rift_controller"]
+GUARDIAN = "anachronism_of_"
+
+
+def base_name(s):
+    """'#Zebuxoruk000' -> 'zebuxoruk', 'Rift_Portal003' -> 'rift_portal'."""
+    return re.sub(r"\d+$", "", s.name.lstrip("#")).lower()
+
+
+def find(c, base):
+    """The nearest live spawn with that base name."""
+    best = None
+    for s in c.spawns.values():
+        if base_name(s) != base or s.spawn_id in c.combat.dead:
+            continue
+        d = math.dist(c.pos[:2], (s.x, s.y))
+        if best is None or d < best[0]:
+            best = (d, s)
+    return best[1] if best else None
+
+
+def find_like(c, test):
+    """The nearest live spawn whose base name passes test."""
+    best = None
+    for s in c.spawns.values():
+        if s.spawn_id in c.combat.dead or not test(base_name(s)):
+            continue
+        d = math.dist(c.pos[:2], (s.x, s.y))
+        if best is None or d < best[0]:
+            best = (d, s)
+    return best[1] if best else None
+
+
+def guardian(c):
+    return find_like(c, lambda n: n.startswith(GUARDIAN))
+
+
+def in_rift(c):
+    return any(base_name(s) in ("rift_controller", "rift_portal") for s in c.spawns.values())
+
+
+class RiftState:
+    """What one character's script knows about its rift."""
+
+    def __init__(self):
+        self.active = False      # we were put in a rift that hasn't ended yet
+        self.tier = 0
+        self.entered = 0.0       # when we first zoned in (monotonic)
+        self.guardian_seen = False
+        self.done = 0            # rifts finished (cleared or failed) by this step
+        self.pylons = set()      # pylon spawn ids we walked into
+        self.reenter_next = 0.0  # follower: earliest time to say "re-enter" again
+        self.record = None
+
+
+class Record:
+    def __init__(self, c):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.path = os.path.join(here, "data", f"rift_{c.cfg['character']}.json")
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                self.data = json.load(f)
+        except (OSError, ValueError):
+            self.data = {"deepest": 0, "runs": []}
+
+    def add(self, tier, cleared, seconds):
+        self.data["runs"].append({"tier": tier, "cleared": cleared, "seconds": round(seconds),
+                                  "at": time.strftime("%Y-%m-%d %H:%M")})
+        self.data["runs"] = self.data["runs"][-50:]
+        if cleared:
+            self.data["deepest"] = max(self.data.get("deepest", 0), tier)
+        try:
+            with open(self.path, "w", encoding="utf-8") as f:
+                json.dump(self.data, f, indent=1)
+        except OSError as e:
+            log.warning("rift: could not save %s: %s", self.path, e)
+
+    def next_tier(self):
+        runs = self.data.get("runs", [])
+        if not runs:
+            return 1
+        last = runs[-1]
+        if not last["cleared"]:
+            return max(1, last["tier"] - 1)
+        if last["seconds"] < SPEED_SECONDS:
+            return min(last["tier"] + 1, self.data.get("deepest", 0) + 1)
+        return last["tier"]
+
+
+async def walk_near(c, w, sp, within=12):
+    if math.dist(c.pos[:2], (sp.x, sp.y)) > within:
+        await w.walk_to((sp.x, sp.y, sp.z), stop_within=within - 2, max_s=30)
+
+
+async def speak(c, w, base, text):
+    """Walk up to an NPC, target it and say something to it.  False if it isn't here."""
+    sp = find(c, base)
+    if sp is None:
+        return False
+    await walk_near(c, w, sp)
+    c.combat.target(sp.spawn_id)
+    await asyncio.sleep(0.5)
+    c.combat.say(text)
+    log.info("rift: said %r to %s", text, sp.name)
+    return True
+
+
+async def wait_moved(seconds):
+    """Sleep while the server moves us; a zone change cancels the step (and this)."""
+    await asyncio.sleep(seconds)
+
+
+def _tier(st, args):
+    t = args.get("tier", "auto")
+    if str(t).isdigit():
+        return int(t)
+    return st.record.next_tier()
+
+
+async def _gather(script, c, until, wait_s=180):
+    """In the hub: invite the party and wait until everyone is here and grouped."""
+    if c.party is None:
+        return
+    t0 = time.monotonic()
+    said = None
+    while time.monotonic() - t0 < wait_s and time.monotonic() < until:
+        missing = []
+        now = time.monotonic()
+        by_name = {o.cfg["character"].lower(): o for o in c.party.clients}
+        names = (c.party.expected - c.party.skipped) or {o.cfg["character"] for o in c.party.clients}
+        for name in sorted(names):
+            o = by_name.get(name.lower())
+            if o is c:
+                continue
+            if o is None:
+                missing.append(f"{name} (not logged in yet)")
+            elif o.me is None or not o.zone_ready or o.zone_name != c.zone_name:
+                missing.append(f"{name} (not here)")
+            elif not c.group.has(name):
+                missing.append(f"{name} (not grouped)")
+                if now > script.invited.get(name, 0):
+                    script.invited[name] = now + 20
+                    c.group.invite(name)
+        if not missing:
+            return
+        if said != missing:
+            said = missing
+            log.info("rift: waiting for %s", ", ".join(missing))
+        await asyncio.sleep(2)
+    log.info("rift: going without %s", ", ".join(said or []))
+
+
+async def run(script, c, w, args, until):
+    """The leader's rift loop.  Returns once `count` rifts are done and we're in the hub."""
+    st = script.rift
+    if st.record is None:
+        st.record = Record(c)
+    count = int(args.get("count", 1))
+    hub = args.get("hub", HUB)
+    await asyncio.sleep(2.5)  # let the zone's spawns arrive
+    tries = 0
+    while time.monotonic() < until and not c.combat.me_dead:
+        if in_rift(c):
+            await clear(script, c, w, args, until)
+            continue
+        if c.zone_name.lower() != hub:
+            if st.done >= count and not st.active:
+                return
+            log.info("rift: going to %s", hub)
+            await script._waypoint(c, w, {"id": args.get("waypoint", HUB_WAYPOINT), "to": hub}, until)
+            return  # the waypoint zones us (and this step runs again there) or it failed
+        if st.done >= count and not st.active:
+            log.info("rift: %d rift(s) done", st.done)
+            return
+        await _gather(script, c, until)
+        if st.active:
+            await speak(c, w, KEEPER, "re-enter")
+            await wait_moved(12)
+            log.info("rift: re-enter did nothing; the rift must be over")
+            st.active = False
+            continue
+        tier = _tier(st, args)
+        st.tier = tier
+        await speak(c, w, KEEPER, f"tier {tier}")
+        await wait_moved(12)
+        tries += 1
+        log.info("rift: tier %d did not open (try %d)", tier, tries)
+        if tries >= 3:
+            log.warning("rift: giving up")
+            return
+
+
+def _over(c):
+    return find(c, "rift_portal") is not None
+
+
+async def clear(script, c, w, args, until):
+    """Inside a rift: kill everything, take pylons, kill the Guardian, leave by the portal."""
+    st = script.rift
+    if st.record is None:
+        st.record = Record(c)
+    if not st.active:
+        st.active, st.entered, st.guardian_seen = True, time.monotonic(), False
+        log.info("rift: in %s, tier %d", c.zone_name, st.tier)
+
+    async def between():
+        if guardian(c) is not None:
+            st.guardian_seen = True
+        if _over(c):
+            await leave(script, c, w)
+            return True
+        p = find_like(c, lambda n: n.endswith("pylon"))
+        if p is not None and p.spawn_id not in st.pylons and math.dist(c.pos[:2], (p.x, p.y)) < 400:
+            st.pylons.add(p.spawn_id)
+            log.info("rift: taking %s", p.name)
+            await w.walk_to((p.x, p.y, p.z), stop_within=1.5, max_s=30)
+            await asyncio.sleep(2)
+            return True
+        return False
+
+    hunt = {"seconds": TIME_LIMIT + 300, "radius": 100000, "max_level": 1000, "exclude": NOT_MOBS,
+            "guards_ok": True,
+            "rest_below": float(args.get("rest_below", 40)), "_between": between, "_stop": lambda: False,
+            "_idle": 3}
+    await script._hunt(c, w, hunt, until)
+
+
+async def leave(script, c, w):
+    st = script.rift
+    if st.active:
+        secs = time.monotonic() - st.entered
+        cleared = st.guardian_seen and guardian(c) is None
+        log.info("rift: tier %d %s after %.0f s", st.tier, "CLEARED" if cleared else "failed", secs)
+        if c.party is None or c.party.leader is c:
+            st.record.add(st.tier, cleared, secs)
+        st.active = False
+        st.done += 1
+    await speak(c, w, "rift_portal", "hail")
+    await wait_moved(15)
+
+
+async def regroup(script, c, w, lead, args, until):
+    """A follower in another zone than the leader: catch up through the hub."""
+    hub = args.get("hub", HUB)
+    here = c.zone_name.lower()
+    if in_rift(c):
+        if _over(c):
+            await leave(script, c, w)
+        else:
+            await asyncio.sleep(3)  # the leader died or zoned out; it comes back with "re-enter"
+        return
+    if here != hub:
+        await script._waypoint(c, w, {"id": args.get("waypoint", HUB_WAYPOINT), "to": hub}, until)
+        await asyncio.sleep(5)
+        return
+    if in_rift(lead):
+        st = script.rift
+        if time.monotonic() < st.reenter_next:
+            await asyncio.sleep(2)
+            return
+        await speak(c, w, KEEPER, "re-enter")
+        await wait_moved(12)
+        # still here: this rift was opened without us; ask again now and then in case we died out of it
+        st.reenter_next = time.monotonic() + 60
+        log.info("rift: not part of %s's rift; waiting in %s", lead.cfg["character"], hub)
+        return
+    await asyncio.sleep(2)  # the leader is on its way here

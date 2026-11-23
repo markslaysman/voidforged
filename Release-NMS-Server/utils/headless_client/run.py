@@ -58,8 +58,12 @@ async def run_party(cfg):
     log = logging.getLogger("hc")
     pc = cfg["party"]
     party = Party(pc["leader"])
+    party.expected = {n for n in pc.get("members", []) if n.lower() != pc["leader"].lower()}
     lcfg = char_cfg(cfg, pc["leader"])
-    lcfg["steps"] = lcfg.get("party_steps") or pc.get("leader_steps") or lcfg.get("steps", [])
+    if pc.get("override"):
+        lcfg["steps"] = pc["leader_steps"]
+    else:
+        lcfg["steps"] = lcfg.get("party_steps") or pc.get("leader_steps") or lcfg.get("steps", [])
     leader = HeadlessClient(lcfg)
     party.add(leader)
     tasks = [start(leader)]
@@ -78,9 +82,13 @@ async def run_party(cfg):
             if online is not False:
                 log.warning("party: %s %s; not logging in", name,
                             "is already online" if online else "could not be checked with /who")
+                party.skipped.add(name)
                 continue
             fcfg = char_cfg(cfg, name)
-            fcfg["steps"] = fcfg.get("party_steps") or pc.get("follower_steps") or [{"assist": {}}]
+            if pc.get("override"):
+                fcfg["steps"] = pc["follower_steps"]
+            else:
+                fcfg["steps"] = fcfg.get("party_steps") or pc.get("follower_steps") or [{"assist": {}}]
             fc = HeadlessClient(fcfg)
             party.add(fc)
             tasks.append(start(fc))
@@ -101,6 +109,9 @@ def main():
     ap.add_argument("--steps", help='steps as JSON, e.g. [{"sell": {}}] (overrides the config)')
     ap.add_argument("--party", nargs="?", const="", default=None, metavar="LEADER,MEMBER,...",
                     help="run a party: the config's \"party\", or these names (the first one leads)")
+    ap.add_argument("--rift", type=int, metavar="COUNT",
+                    help="with --party: the leader runs COUNT rifts, the others follow it in")
+    ap.add_argument("--tier", default="auto", help='with --rift: a tier, or "auto" (the bot picks)')
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
@@ -110,6 +121,12 @@ def main():
         cfg["party"] = {**cfg.get("party", {}), "leader": names[0], "members": names}
     if args.party is not None and not cfg.get("party"):
         ap.error("--party needs names or a \"party\" entry in the config")
+    if args.rift:
+        if args.party is None:
+            ap.error("--rift needs --party")
+        cfg["party"].update(override=True,
+                            leader_steps=[{"rift": {"count": args.rift, "tier": args.tier}}],
+                            follower_steps=[{"assist": {"hub": "thevoida", "waypoint": 80}}])
     if args.minutes is not None:
         cfg["stay_minutes"] = args.minutes
     if args.character:

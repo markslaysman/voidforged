@@ -384,7 +384,7 @@ def face(c, spawn):
     c.send_position(moving=False)
 
 
-def pick_mob(c, center, radius, max_level, names=None, avoid=()):
+def pick_mob(c, center, radius, max_level, names=None, avoid=(), exclude=(), guards_ok=False):
     """The nearest live NPC in range we're allowed to fight."""
     best, best_d = None, None
     for s in c.spawns.values():
@@ -394,10 +394,13 @@ def pick_mob(c, center, radius, max_level, names=None, avoid=()):
             continue
         if s.pet_owner or s.temp_pet:  # someone's pet (or swarm pet): not ours to kill
             continue
+        low = s.name.lower()
+        if any(x in low for x in exclude):
+            continue
         if names:
-            if not any(n.lower() in s.name.lower() for n in names):
+            if not any(n.lower() in low for n in names):
                 continue
-        elif s.level > max_level or "guard" in s.name.lower():
+        elif s.level > max_level or ("guard" in low and not guards_ok):
             continue
         if math.dist(center[:2], (s.x, s.y)) > radius:
             continue
