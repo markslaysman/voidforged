@@ -60,10 +60,10 @@ my %GH_AMENITIES = (
 	merchant => { order => 2, min_tier => 1, infamy => 2000, platinum => 100000,
 		name => 'a Hall Provisioner', desc => 'a merchant with food, drink and spell reagents' },
 );
-# Amenity NPCs and where they stand in the T1 hall by default (third floor, beside the Banker; first guess until the
-# #loc walk). The leader can move one: /say "place <word>" in the hall saves their own spot (GuildHallPlaceAmenity).
+# Amenity NPCs and where they stand in the T1 hall by default (out front, at the end of the line of hall NPCs along
+# the front wall). The leader can move one: /say "place <word>" in the hall saves their own spot (GuildHallPlaceAmenity).
 my %GH_AMENITY_SPAWNS = (
-	merchant => { npc => 1200125, word => 'provisioner', x => -148, y => 80, z => 65.63, h => 384 },
+	merchant => { npc => 1200125, word => 'provisioner', x => -63, y => 21, z => 18, h => 128 },
 );
 my $GH_HALL_VERSION = 60;   # every hall zone uses this version
 my $GH_VOID = { zone_id => 459, x => 25.33, y => 78.03, z => 1.21, h => 241.75 };   # rift_config.lua hub
@@ -648,6 +648,7 @@ sub GuildHallsStatus {
 my %GH_DECOR_CAP  = (1 => 25, 2 => 50, 3 => 75, 4 => 110, 5 => 150);   # placed pieces per hall, by hall tier
 my $GH_DECOR_PAGE = 10;
 my $GH_DECOR_NEAR = 40;      # "decor near" radius
+my $GH_DECOR_STEP_MAX = 10;  # "decor raise" feet per click, up or down
 my $GH_DECOR_VAR  = 'gh_decor';
 
 sub GuildDecorLink {
@@ -901,7 +902,7 @@ sub GuildDecorCommand {
 	} elsif ($text =~ /^decor edit (\d+)$/i) {
 		plugin::GuildDecorPieceMenu($client, $1, "");
 
-	} elsif ($text =~ /^decor (turn|move|remove) (\d+)(?: (-?\d+))?$/i) {
+	} elsif ($text =~ /^decor (turn|move|remove|raise) (\d+)(?: (-?\d+))?$/i) {
 		my ($action, $pid, $amount) = (lc $1, $2, $3 || 0);
 		my $row = $dbh->selectrow_hashref("SELECT * FROM nms_guild_decor_placed WHERE id = ? AND guild_id = ? AND zone = ?",
 			undef, $pid, $guild_id, $zone);
@@ -922,6 +923,10 @@ sub GuildDecorCommand {
 					# headings run 0-512 for a full circle; $amount is in degrees
 					my $h = ($row->{heading} + $amount * 512 / 360) % 512;
 					$dbh->do("UPDATE nms_guild_decor_placed SET heading = ? WHERE id = ?", undef, $h, $pid);
+				} elsif ($action eq 'raise') {
+					# up (or down, negative) by $amount feet, a few feet at a time: banners and shields slide up a wall
+					$amount = $amount > $GH_DECOR_STEP_MAX ? $GH_DECOR_STEP_MAX : $amount < -$GH_DECOR_STEP_MAX ? -$GH_DECOR_STEP_MAX : $amount;
+					$dbh->do("UPDATE nms_guild_decor_placed SET z = z + ? WHERE id = ?", undef, $amount, $pid);
 				} else {
 					$dbh->do("UPDATE nms_guild_decor_placed SET x = ?, y = ?, z = ?, heading = ? WHERE id = ?", undef,
 						$client->GetX(), $client->GetY(), $client->GetZ(), $client->GetHeading(), $pid);
@@ -930,7 +935,9 @@ sub GuildDecorCommand {
 					"SELECT p.id, c.model, p.x, p.y, p.z, p.heading FROM nms_guild_decor_placed p
 					 JOIN nms_guild_decor_catalog c ON c.id = p.catalog_id WHERE p.id = ?", undef, $pid);
 				plugin::GuildDecorSpawnOne($spawn) if $spawn;
-				plugin::GuildDecorPieceMenu($client, $pid, $action eq 'turn' ? "Turned." : "Moved to where you stand.");
+				plugin::GuildDecorPieceMenu($client, $pid, $action eq 'turn' ? "Turned."
+					: $action eq 'raise' ? ($amount > 0 ? "Raised $amount ft." : "Lowered " . -$amount . " ft.")
+					: "Moved to where you stand.");
 			}
 		}
 	} else {
@@ -949,6 +956,10 @@ sub GuildDecorPieceMenu {
 		plugin::GuildDecorLink("decor turn $pid -45", "turn left"),
 		plugin::GuildDecorLink("decor turn $pid 45", "turn right"),
 		plugin::GuildDecorLink("decor turn $pid 180", "turn around"),
+		plugin::GuildDecorLink("decor raise $pid 1", "up 1"),
+		plugin::GuildDecorLink("decor raise $pid 5", "up 5"),
+		plugin::GuildDecorLink("decor raise $pid -1", "down 1"),
+		plugin::GuildDecorLink("decor raise $pid -5", "down 5"),
 		plugin::GuildDecorLink("decor move $pid", "move here"),
 		plugin::GuildDecorLink("decor remove $pid", "remove"),
 		plugin::GuildDecorLink("decor", "stored pieces")));
