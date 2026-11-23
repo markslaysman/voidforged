@@ -18,8 +18,9 @@ NPCs can still be there (Narratex the Story Teller in Dragonscale) and can't be 
 A member who dies (or zones out) gets back in by saying "re-enter" to Zebuxoruk.
 
 The tier is the bot's own choice ("tier": "auto"): start at 1, go one deeper after a
-quick clear (under 10 minutes, the speed bonus), stay after a slow one, and drop one
-after a fail.  Results go to data/rift_<name>.json.
+quick clear (under 10 minutes, the speed bonus) or one where nobody in the party fell
+under 70% HP (too easy to be worth the time), stay after a slow, hard one, and drop
+one after a fail.  Results go to data/rift_<name>.json.
 """
 
 import asyncio
@@ -37,6 +38,7 @@ HUB_WAYPOINT = 80
 KEEPER = "zebuxoruk"
 TIME_LIMIT = 900          # rift_config.lua time_limit
 SPEED_SECONDS = 600       # rift_config.lua reward.speed_seconds
+EASY_HP = 70              # nobody under this % HP all rift: go deeper
 NOT_MOBS = ["pylon", "rift_portal", "rift_controller"]
 RIFT_MOBS = ["_vanguard", "_evoker", "_dominator", "_executioner", "_defender", "anachronism_of_"]
 GUARDIAN = "anachronism_of_"
@@ -90,6 +92,7 @@ class RiftState:
         self.done = 0            # rifts finished (cleared or failed) by this step
         self.pylons = set()      # pylon spawn ids we walked into
         self.reenter_next = 0.0  # follower: earliest time to say "re-enter" again
+        self.min_hp = 100.0      # lowest HP % anyone in the party had this rift
         self.record = None
 
 
@@ -103,9 +106,12 @@ class Record:
         except (OSError, ValueError):
             self.data = {"deepest": 0, "runs": []}
 
-    def add(self, tier, cleared, seconds):
-        self.data["runs"].append({"tier": tier, "cleared": cleared, "seconds": round(seconds),
-                                  "at": time.strftime("%Y-%m-%d %H:%M")})
+    def add(self, tier, cleared, seconds, min_hp=None):
+        run = {"tier": tier, "cleared": cleared, "seconds": round(seconds),
+               "at": time.strftime("%Y-%m-%d %H:%M")}
+        if min_hp is not None:
+            run["min_hp"] = round(min_hp)
+        self.data["runs"].append(run)
         self.data["runs"] = self.data["runs"][-50:]
         if cleared:
             self.data["deepest"] = max(self.data.get("deepest", 0), tier)
@@ -122,7 +128,7 @@ class Record:
         last = runs[-1]
         if not last["cleared"]:
             return max(1, last["tier"] - 1)
-        if last["seconds"] < SPEED_SECONDS:
+        if last["seconds"] < SPEED_SECONDS or last.get("min_hp", 0) >= EASY_HP:
             return min(last["tier"] + 1, self.data.get("deepest", 0) + 1)
         return last["tier"]
 
@@ -240,8 +246,15 @@ async def clear(script, c, w, args, until):
     if st.record is None:
         st.record = Record(c)
     if not st.active:
-        st.active, st.entered, st.guardian_seen = True, time.monotonic(), False
+        st.active, st.entered, st.guardian_seen, st.min_hp = True, time.monotonic(), False, 100.0
         log.info("rift: in %s, tier %d", c.zone_name, st.tier)
+
+    async def watch_hp():
+        while True:
+            party = [c] + (c.party.others(c) if c.party else [])
+            st.min_hp = min([st.min_hp] + [o.combat.hp_pct() for o in party if not o.combat.me_dead])
+            await asyncio.sleep(0.5)
+    watcher = asyncio.ensure_future(watch_hp())
 
     async def between():
         if guardian(c) is not None:
@@ -262,7 +275,10 @@ async def clear(script, c, w, args, until):
             "guards_ok": True,
             "rest_below": float(args.get("rest_below", 40)), "_between": between, "_stop": lambda: False,
             "_idle": 3}
-    await script._hunt(c, w, hunt, until)
+    try:
+        await script._hunt(c, w, hunt, until)
+    finally:
+        watcher.cancel()
 
 
 async def leave(script, c, w):
@@ -270,9 +286,10 @@ async def leave(script, c, w):
     if st.active:
         secs = time.monotonic() - st.entered
         cleared = st.guardian_seen and guardian(c) is None
-        log.info("rift: tier %d %s after %.0f s", st.tier, "CLEARED" if cleared else "failed", secs)
+        log.info("rift: tier %d %s after %.0f s, lowest party HP %.0f%%", st.tier,
+                 "CLEARED" if cleared else "failed", secs, st.min_hp)
         if c.party is None or c.party.leader is c:
-            st.record.add(st.tier, cleared, secs)
+            st.record.add(st.tier, cleared, secs, st.min_hp)
         st.active = False
         st.done += 1
     await speak(c, w, "rift_portal", "hail")
