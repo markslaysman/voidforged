@@ -313,11 +313,30 @@ class Brain:
                 out.append((other, sp))
         return out
 
+    def _guests(self, sid):
+        """(hp %, spawn) for grouped players who aren't our clients (a real player along
+        with the party): the server sends us their HP as group members."""
+        if not self.c.group.members:
+            return []
+        ours = {o.cfg["character"].lower() for o in self.c.party.clients} if self.c.party else set()
+        rng = self.c.spells.num(sid, "range", 100) or 100
+        out = []
+        for name in self.c.group.members:
+            if name.lower() in ours:
+                continue
+            sp = self.c.spawn_by_name(name)
+            hp = self.c.combat.mob_hp.get(sp.spawn_id) if sp else None
+            if sp is None or hp is None or hp <= 0:
+                continue
+            if math.dist(self.c.pos[:2], (sp.x, sp.y)) <= rng * 0.9:
+                out.append((hp, sp))
+        return out
+
     def _lowest_friend(self, sid, pct):
         """Spawn id of whoever in range is lowest on HP, if at or under pct."""
         best = None
-        for cl, sp in self._friends(sid):
-            hp = cl.combat.hp_pct()
+        cands = [(cl.combat.hp_pct(), sp) for cl, sp in self._friends(sid)] + self._guests(sid)
+        for hp, sp in cands:
             if hp <= pct and (best is None or hp < best[0]):
                 best = (hp, sp.spawn_id)
         return best[1] if best else None

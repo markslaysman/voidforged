@@ -127,6 +127,7 @@ class Party:
         self.expected = set()  # every name meant to join, logged in or not yet
         self.skipped = set()   # names that won't come (online elsewhere, or /who couldn't tell)
         self.forming = False   # run.py is still checking and logging in members
+        self.guests = set()    # real players the leader invites and waits for (run.py --invite)
         self.wanted_rest = set()
 
     def add(self, client):

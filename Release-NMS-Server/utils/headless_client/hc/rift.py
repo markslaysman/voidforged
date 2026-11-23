@@ -213,6 +213,8 @@ async def _gather(script, c, until, wait_s=180):
     """In the hub: invite the party and wait until everyone is here and grouped."""
     if c.party is None:
         return
+    if c.party.guests:
+        wait_s = max(wait_s, 1200)  # a real player may need a while to get to The Void
     t0 = time.monotonic()
     said = None
     while time.monotonic() - t0 < wait_s and time.monotonic() < until:
@@ -232,6 +234,14 @@ async def _gather(script, c, until, wait_s=180):
                 missing.append(f"{name} (not grouped)")
                 if now > script.invited.get(name, 0):
                     script.invited[name] = now + 20
+                    c.group.invite(name)
+        for name in sorted(c.party.guests):
+            if c.spawn_by_name(name) is None:
+                missing.append(f"{name} (not in {c.zone_name})")
+            elif not c.group.has(name):
+                missing.append(f"{name} (not grouped)")
+                if now > script.invited.get(name, 0):
+                    script.invited[name] = now + 30
                     c.group.invite(name)
         if not missing and not c.party.forming:
             return

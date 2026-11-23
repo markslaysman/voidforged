@@ -60,6 +60,7 @@ async def run_party(cfg):
     party = Party(pc["leader"])
     party.expected = {n for n in pc.get("members", []) if n.lower() != pc["leader"].lower()}
     party.forming = True
+    party.guests = set(pc.get("guests", []))
     lcfg = char_cfg(cfg, pc["leader"])
     if pc.get("override"):
         lcfg["steps"] = pc["leader_steps"]
@@ -148,6 +149,8 @@ def main():
                     help="run a party: the config's \"party\", or these names (the first one leads)")
     ap.add_argument("--rift", type=int, metavar="COUNT",
                     help="with --party: the leader runs COUNT rifts, the others follow it in")
+    ap.add_argument("--invite", metavar="NAME,...",
+                    help="with --party: real players the leader invites and waits for before a rift")
     ap.add_argument("--tier", default="auto", help='with --rift: a tier, "max" (the deepest the leader may open) or "auto" (the bot picks)')
     args = ap.parse_args()
 
@@ -158,6 +161,10 @@ def main():
         cfg["party"] = {**cfg.get("party", {}), "leader": names[0], "members": names}
     if args.party is not None and not cfg.get("party"):
         ap.error("--party needs names or a \"party\" entry in the config")
+    if args.invite:
+        if args.party is None:
+            ap.error("--invite needs --party")
+        cfg["party"]["guests"] = [n.strip() for n in args.invite.split(",") if n.strip()]
     if args.rift:
         if args.party is None:
             ap.error("--rift needs --party")
