@@ -343,7 +343,14 @@ class Script:
                     mob = m
             if mob is not None:
                 log.info("assist: %s on %s", lead.cfg["character"], mob.name)
-                await self._fight(c, w, mob, None, end)
+                sid = mob.spawn_id
+
+                def wanted():
+                    # stop once the leader has moved on to another mob, unless this one is on us
+                    t = c.party.target
+                    return (t is None or t.spawn_id == sid
+                            or time.monotonic() - cb.attackers.get(sid, 0) < 12)
+                await self._fight(c, w, mob, None, end, wanted)
                 continue
             if cb.hp_pct() < rest_below or (cb.max_mana and cb.mana_pct() < 30):
                 await self._rest(c, end)
@@ -391,7 +398,7 @@ class Script:
         self.gear_checked = c.inventory.version
         return did
 
-    async def _fight(self, c, w, mob, nuke, end):
+    async def _fight(self, c, w, mob, nuke, end, wanted=None):
         cb = c.combat
         sid = mob.spawn_id
         cb.target(sid)
@@ -411,6 +418,13 @@ class Script:
                 return True
             if time.monotonic() - started > 120:
                 log.info("fight: giving up on %s", mob.name)
+                break
+            if wanted is not None and not wanted():
+                log.info("fight: leaving %s, the leader moved on", mob.name)
+                break
+            if attacking and time.monotonic() - started > 15 and cb.mob_hp.get(sid, 100) >= 100:
+                # 15 s in melee and not a scratch: it can't be hurt (a quest NPC, a ward)
+                log.info("fight: %s takes no damage; leaving it", mob.name)
                 break
             d = math.dist(c.pos[:2], (mob.x, mob.y))
             if c.brain:

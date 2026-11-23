@@ -11,7 +11,9 @@ instance and moves them there.  Inside:
 
 Rift NPCs spawn under names themed on the zone (TempName in Rift_Anachronism.lua:
 "Gnarled_Treant_Executioner", pylons "Conduit_Pylon", the Guardian "Anachronism_of_..."),
-so inside a rift we fight every NPC that isn't a pylon, the portal, the controller or a pet.
+so inside a rift we fight only NPCs whose name ends in an archetype (Vanguard, Evoker,
+Dominator, Executioner, Defender: ARCHETYPE_SUFFIX) and the Guardian.  The zone's own
+NPCs can still be there (Narratex the Story Teller in Dragonscale) and can't be hurt.
 
 A member who dies (or zones out) gets back in by saying "re-enter" to Zebuxoruk.
 
@@ -36,6 +38,7 @@ KEEPER = "zebuxoruk"
 TIME_LIMIT = 900          # rift_config.lua time_limit
 SPEED_SECONDS = 600       # rift_config.lua reward.speed_seconds
 NOT_MOBS = ["pylon", "rift_portal", "rift_controller"]
+RIFT_MOBS = ["_vanguard", "_evoker", "_dominator", "_executioner", "_defender", "anachronism_of_"]
 GUARDIAN = "anachronism_of_"
 
 
@@ -255,7 +258,7 @@ async def clear(script, c, w, args, until):
             return True
         return False
 
-    hunt = {"seconds": TIME_LIMIT + 300, "radius": 100000, "max_level": 1000, "exclude": NOT_MOBS,
+    hunt = {"seconds": TIME_LIMIT + 300, "radius": 100000, "names": RIFT_MOBS, "exclude": NOT_MOBS,
             "guards_ok": True,
             "rest_below": float(args.get("rest_below", 40)), "_between": between, "_stop": lambda: False,
             "_idle": 3}

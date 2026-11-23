@@ -92,10 +92,27 @@ def _buff_effects(c):
     return out
 
 
+LEVEL_FORMULAS = {101: 0.5, 102: 1, 103: 2, 104: 3, 105: 4, 109: 0.25}  # spell_effects.cpp CalcSpellEffectValue_formula
+
+
+def effect_value(base, max_, formula, level):
+    """The common level formulas (base + level * k), capped at max; others: base."""
+    k = LEVEL_FORMULAS.get(formula)
+    if k is None:
+        return base
+    sign = -1 if base < 0 else 1
+    v = sign * (abs(base) + int(level * k))
+    if max_:
+        v = min(v, max_) if v > 0 else max(v, -abs(max_))
+    return v
+
+
 def run_speed_bonus(c):
     """The best run speed % among our buffs (the server takes the best, not a sum);
     a snare (negative) wins over everything."""
-    vals = [base for spa, base, *_ in _buff_effects(c) if spa == SE_MOVEMENT_SPEED]
+    level = c.profile.level if getattr(c, "profile", None) else 65  # caster level unknown: ours
+    vals = [effect_value(base, max_, formula, level)
+            for spa, base, _, max_, formula in _buff_effects(c) if spa == SE_MOVEMENT_SPEED]
     neg = [v for v in vals if v < 0]
     if neg:
         return max(sum(neg), -85)
