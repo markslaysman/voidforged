@@ -85,6 +85,8 @@ class Script:
                     self.index += 1
                 continue
             await handler(client, walker, args, until)
+            if sticky and client.combat.me_dead:
+                return  # died: the step runs again after we respawn at our bind
             if sticky:
                 self.index += 1  # only once it returns: cut short by a zone change, it runs again
 

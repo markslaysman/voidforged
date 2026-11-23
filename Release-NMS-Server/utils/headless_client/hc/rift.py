@@ -34,6 +34,8 @@ import time
 log = logging.getLogger("hc.rift")
 
 HUB = "thevoida"
+HUB_ZONE_ID = 459         # rift_config.lua hub.zone_id
+SOULBINDER = "soulbinder_ilsara"
 HUB_WAYPOINT = 80
 KEEPER = "zebuxoruk"
 TIME_LIMIT = 900          # rift_config.lua time_limit
@@ -195,6 +197,18 @@ def _tier(st, args):
     return min(st.record.next_tier(), max(top, 1))
 
 
+async def bind_at_hub(c, w):
+    """Bind at the Soulbinder in The Void, so a death in a rift brings us back to the hub
+    (the Soulbinder casts Bind Affinity on whoever says "bind my soul")."""
+    prof = c.profile
+    if prof is None or getattr(prof, "bind_zone_id", HUB_ZONE_ID) == HUB_ZONE_ID:
+        return
+    if await speak(c, w, SOULBINDER, "bind my soul"):
+        await asyncio.sleep(8)  # the bind spell's cast
+        prof.bind_zone_id = HUB_ZONE_ID
+        log.info("rift: bound at the Soulbinder in %s", HUB)
+
+
 async def _gather(script, c, until, wait_s=180):
     """In the hub: invite the party and wait until everyone is here and grouped."""
     if c.party is None:
@@ -252,6 +266,7 @@ async def run(script, c, w, args, until):
         if st.done >= count and not st.active:
             log.info("rift: %d rift(s) done", st.done)
             return
+        await bind_at_hub(c, w)
         await _gather(script, c, until)
         if st.active:
             await speak(c, w, KEEPER, "re-enter")
@@ -360,6 +375,7 @@ async def regroup(script, c, w, lead, args, until):
         await script._waypoint(c, w, {"id": args.get("waypoint", HUB_WAYPOINT), "to": hub}, until)
         await asyncio.sleep(5)
         return
+    await bind_at_hub(c, w)
     if in_rift(lead):
         st = script.rift
         if time.monotonic() < st.reenter_next:

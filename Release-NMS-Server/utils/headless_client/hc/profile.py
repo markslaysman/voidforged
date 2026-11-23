@@ -71,7 +71,9 @@ class Profile:
         self.class_ = self._u8()
         self.level = self._u8()
         self._u8()
-        self._skip_counted(20)   # binds
+        n = self._u32()          # binds: zone id, x, y, z, heading; the first is where we respawn
+        self.bind_zone_id = struct.unpack_from("<I", self.p, self.i)[0] if n else 0
+        self.i += 20 * n
         self.deity = self._u32()
         self._u32()              # intoxication
         self._skip_counted(4)
