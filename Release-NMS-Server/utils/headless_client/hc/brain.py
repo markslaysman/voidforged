@@ -30,6 +30,29 @@ from .spellbar import SpellBar
 log = logging.getLogger("hc.brain")
 
 SELF_TARGETS = ("F: Myself", "F: Me, then Group", "F: Me")
+CURES = {"has Poison": 35, "has Disease": 36, "has Curse": 116, "has Corruption": 369}
+
+
+class AATable:
+    """data/aa.tsv (export of aa_ranks + aa_ability): rank id -> row."""
+
+    def __init__(self, path):
+        self.rows = {}
+        if not os.path.exists(path):
+            return
+        with open(path, encoding="utf-8", errors="replace") as f:
+            head = f.readline().rstrip("\n").split("\t")
+            for line in f:
+                v = dict(zip(head, line.rstrip("\n").split("\t")))
+                try:
+                    self.rows[int(v["rank_id"])] = {
+                        "name": v["name"], "spell": int(v["spell"]), "recast": int(v["recast_time"]),
+                        "effects": int(v["effects"]), "aa_id": int(v["aa_id"])}
+                except (KeyError, ValueError):
+                    pass
+
+    def get(self, rank_id):
+        return self.rows.get(rank_id)
 
 
 def load_loadout(path, character):
@@ -58,6 +81,16 @@ class Brain:
         rank = {"my HP <=": 0, "HP <=": 0, "has Poison": 1, "has Corruption": 1, "my Mana <=": 2,
                 "missing buff": 3}
         self.rules = sorted(rules, key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("gem") or 99))
+        # discs and AAs: {name: rule} in the loadout
+        self.ability_rules = []
+        for kind, sec in (("disc", "discs"), ("aa", "aas")):
+            for name, r in (self.lo.get(sec) or {}).items():
+                if isinstance(r, dict) and r.get("enabled", True):
+                    self.ability_rules.append(dict(r, spell=name, kind=kind))
+        self.ability_rules.sort(key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("priority") or 50))
+        self.aa_table = AATable(client.cfg.get("aa_file") or os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "aa.tsv"))
+        self._known = (None, {}, {})  # (profile, discs by name, aas by name)
         self.gem_ready = {}       # gem -> monotonic time it can cast again
         self.global_ready = 0.0
         self.casts = {}           # (fight id, gem) -> count, for max_casts
@@ -105,6 +138,52 @@ class Brain:
                      "was taken off the bar" if retired else "is not memorised")
         return None, None
 
+    def _abilities(self):
+        """({disc name: spell id}, {aa name: (rank id, spell id, recast s)}) we own."""
+        p = self.c.profile
+        key = (id(p), tuple(self.c.combat.disciplines))
+        if self._known[0] != key:
+            discs, aas = {}, {}
+            if p is not None:
+                for sid in self.c.combat.disciplines:
+                    discs[self.c.spells.name(sid).lower()] = sid
+                for rank_id in getattr(p, "aa_ranks", {}):
+                    row = self.aa_table.get(rank_id)
+                    if row and row["spell"] > 0 and not row["effects"]:
+                        aas[row["name"].lower()] = (rank_id, row["spell"], row["recast"])
+            self._known = (key, discs, aas)
+            log.info("brain: %d disciplines and %d activatable AAs known", len(discs), len(aas))
+        return self._known[1], self._known[2]
+
+    def _resolve(self, rule):
+        """(key, spell id) for a rule we can use now: key is the gem number,
+        ("disc", spell id) or ("aa", rank id).  (None, None) if we can't."""
+        kind = rule.get("kind", "gem")
+        if kind == "gem":
+            return self._gem_for(rule)
+        discs, aas = self._abilities()
+        name = rule["spell"].lower()
+        if kind == "disc" and name in discs:
+            return ("disc", discs[name]), discs[name]
+        if kind == "aa" and name in aas:
+            return ("aa", aas[name][0]), aas[name][1]
+        if kind == "disc" and not self.c.combat.disciplines:
+            return None, None  # the disc list hasn't arrived yet
+        if (kind, name) not in self.warned:
+            self.warned.add((kind, name))
+            log.info("brain: %s %s is not one we have; rule skipped", kind, rule["spell"])
+        return None, None
+
+    def has_counter(self, effect):
+        """A detrimental buff on us with this counter effect (35 disease... see CURES)."""
+        if self.stacking is None:
+            return False
+        d = self.stacking.d
+        for slot, (sid, caster, tics) in self.c.combat.current_buffs().items():
+            if d.detrimental(sid) and any(e[0] == effect and e[1] > 0 for e in d.effects(sid)):
+                return True
+        return False
+
     def _wanted(self, rule, mob, in_combat, chasing=False):
         cb = self.c.combat
         when = (rule.get("when") or "").strip()
@@ -119,7 +198,8 @@ class Brain:
         if in_combat and when != "missing buff" and on_xtarget < int(rule.get("min_xtar", 1) or 0):
             return False
         if when == "target HP <=":
-            return mob is not None and target.startswith("E") and cb.mob_hp.get(mob.spawn_id, 100.0) <= pct
+            # the mob's HP even when the spell goes on us (e.g. a self burn at "target HP <= 100")
+            return mob is not None and cb.mob_hp.get(mob.spawn_id, 100.0) <= pct
         if when in ("my HP <=", "HP <="):
             return cb.hp_pct() <= pct
         if when == "my Mana <=":
@@ -129,7 +209,7 @@ class Brain:
                 return False
             if chasing:
                 return False
-            sid = self._gem_for(rule)[1]
+            sid = self._resolve(rule)[1]
             if time.monotonic() < self.blocked.get(sid, 0):
                 return False
             due = self.pending_buff.get(sid)
@@ -161,14 +241,18 @@ class Brain:
             return want
         if when in ("always", "in combat"):
             return in_combat
-        return False  # has Poison / has Corruption / unknown: not yet
+        if when in CURES:
+            return self.has_counter(CURES[when])
+        return False  # unknown condition
 
     def _ready(self, gem, sid, mob, target_self):
         c, cb = self.c, self.c.combat
         now = time.monotonic()
         if now < self.global_ready or now < self.gem_ready.get(gem, 0.0) or cb.casting:
             return False
-        if cb.mana < c.spells.num(sid, "mana", 0):
+        if isinstance(gem, int) and cb.mana < c.spells.num(sid, "mana", 0):
+            return False
+        if not isinstance(gem, int) and cb.endurance and cb.endurance < c.spells.num(sid, "EndurCost", 0):
             return False
         if not target_self and mob is not None:
             rng = c.spells.num(sid, "range", 200) or 200
@@ -179,8 +263,12 @@ class Brain:
     # ------------------------------------------------------------ choose
     def next_cast(self, mob, in_combat=True, chasing=False):
         """(gem, spell id, target id, rule) for the first rule to fire, or None."""
-        for rule in self.rules:
-            gem, sid = self._gem_for(rule)
+        rank = {"my HP <=": 0, "HP <=": 0, "has Poison": 1, "has Corruption": 1, "my Mana <=": 2,
+                "missing buff": 3}
+        merged = sorted(self.rules + self.ability_rules,
+                        key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("kind", "gem") != "gem"))
+        for rule in merged:
+            gem, sid = self._resolve(rule)
             if gem is None:
                 continue
             target_self = rule.get("target", "").startswith(SELF_TARGETS) or rule.get("target", "").startswith("F")
@@ -200,11 +288,18 @@ class Brain:
         now = time.monotonic()
         self.global_ready = now + max(c.spells.num(sid, "recovery_time", 1500), 1500) / 1000.0
         recast = c.spells.num(sid, "recast_time", 0) / 1000.0
-        # a fizzle or interrupt still costs the global recovery, not the recast
-        self.gem_ready[gem] = now + (recast if landed is True else 1.0)
+        if isinstance(gem, tuple) and gem[0] == "aa":
+            row = self.aa_table.get(gem[1])
+            recast = max(recast, float(row["recast"]) if row else 0.0)
+        # a fizzle or interrupt still costs the global recovery, not the recast;
+        # a disc/AA the server ignored waits a while before we try again
+        fail_wait = 1.0 if isinstance(gem, int) else 30.0
+        self.gem_ready[gem] = now + (recast if landed is True else fail_wait)
+        if not isinstance(gem, int):
+            self.global_ready = now + 0.5  # discs/AAs don't share the spell recovery
         if landed is True:
-            rule_buff = any((r.get("when") or "").strip() == "missing buff" and self._gem_for(r)[1] == sid
-                            for r in self.rules)
+            rule_buff = any((r.get("when") or "").strip() == "missing buff" and self._resolve(r)[1] == sid
+                            for r in self.rules + self.ability_rules)
             if rule_buff:
                 self.pending_buff[sid] = now + 4.0
             key = (self.fight_id, gem)

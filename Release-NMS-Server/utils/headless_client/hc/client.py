@@ -321,6 +321,7 @@ class HeadlessClient:
         self.combat.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
+        self.combat.buffs_seen = False
         self.combat.attackers.clear()
         self.combat.mob_hp.clear()
         self.cauth_bits = 0
@@ -340,6 +341,7 @@ class HeadlessClient:
             log.warning("zone: could not read the player profile: %s", e)
         if self.profile:
             self.gems = self.profile.gems()
+            log.info("zone: %d AAs owned", len(self.profile.aa_ranks))
             log.info("zone: gems %s", ", ".join(f"{g}={self.spells.name(s)}" for g, s in sorted(self.gems.items())))
             self.combat.hp = self.profile.cur_hp
             self.combat.mana = self.profile.mana

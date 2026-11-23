@@ -78,11 +78,17 @@ class Spells:
             return default
 
 
+DISC_SLOT = 13  # RoF2 casting slot for disciplines
+
+
 class Combat:
     def __init__(self, client):
         self.c = client
         self.hp = self.max_hp = 0
         self.mana = self.max_mana = 0
+        self.endurance = 0
+        self.disciplines = []     # disc spell ids we know (OP_DisciplineUpdate)
+        self.buffs_seen = False   # the full buff list has arrived since zoning in
         self.target_id = 0
         self.mob_hp = {}          # spawn id -> hp %
         self.dead = set()         # spawn ids we saw die
@@ -113,6 +119,8 @@ class Combat:
         ch.handlers["OP_ChannelMessage"] = self._on_chat
         ch.handlers["OP_BuffCreate"] = self._on_buffs
         ch.handlers["OP_Buff"] = self._on_buff
+        ch.handlers["OP_DisciplineUpdate"] = self._on_discs
+        ch.handlers["OP_Action"] = self._on_action
 
     @property
     def me_id(self):
@@ -146,8 +154,10 @@ class Combat:
                 self.mana, self.max_mana = cur, mx
 
     def _on_mana_change(self, p):
-        if len(p) >= 4:
-            self.mana = struct.unpack_from("<I", p)[0]
+        if len(p) >= 8:
+            self.mana, self.endurance = struct.unpack_from("<II", p)
+        if len(p) >= 13 and p[12] == 1:
+            return  # a plain mana/endurance update, not the end of a cast
         if self.casting and self.cast_result and not self.cast_result.done():
             # the server charges mana when the spell goes off
             self.cast_result.set_result(True)
@@ -198,6 +208,20 @@ class Combat:
                 self.cast_result.set_result("interrupted")
             self.casting = None
 
+    def _on_action(self, p):
+        """OP_Action: our spell went off (AAs and discs often send no mana change)."""
+        if len(p) < 37 or not self.casting:
+            return
+        tgt, src = struct.unpack_from("<HH", p)
+        spell = struct.unpack_from("<I", p, 33)[0]
+        if src == self.me_id and spell == self.casting[0] and self.cast_result and not self.cast_result.done():
+            self.cast_result.set_result(True)
+            self.casting = None
+
+    def _on_discs(self, p):
+        n = len(p) // 4
+        self.disciplines = [d for d in struct.unpack_from(f"<{n}I", p) if d and d != 0xFFFFFFFF]
+
     def _on_buffs(self, p):
         """OP_BuffCreate: entity u32, tic timer u32, all u8, count u16, then per buff
         slot u32, spell u32, tics u32, hits u32, caster\0; then type u8."""
@@ -208,6 +232,7 @@ class Combat:
             return  # someone else's, or the target/pet window
         if all_buffs:
             self.buffs.clear()
+            self.buffs_seen = True
         i = 11
         for _ in range(count):
             if i + 16 > len(p):
@@ -304,15 +329,28 @@ class Combat:
         """gem counts from 1, like the spell bar."""
         self.c.zone.send("OP_MemorizeSpell", struct.pack("<IIII", gem - 1, spell_id, 1, 0))
 
-    async def cast(self, gem, spell_id, target_id=0, timeout=None):
-        """Cast from a gem.  Returns True when it lands, else a reason."""
+    async def cast(self, gem, spell_id, target_id=0, timeout=None, slot=None):
+        """Cast from a gem (or a raw casting slot: 13 = discipline).
+        Returns True when it goes off, else a reason."""
         x, y, z = self.c.pos
         tid = target_id or self.target_id
-        pkt = (struct.pack("<II", gem - 1, spell_id) + struct.pack("<6h", -1, -1, -1, -1, -1, -1)
+        pkt = (struct.pack("<II", gem - 1 if slot is None else slot, spell_id) + struct.pack("<6h", -1, -1, -1, -1, -1, -1)
                + struct.pack("<III", tid, 0, 0) + struct.pack("<fff", y, x, z))
+        return await self._await_cast(spell_id, "OP_CastSpell", pkt, timeout)
+
+    async def disc(self, spell_id, target_id=0):
+        return await self.cast(0, spell_id, target_id, slot=DISC_SLOT)
+
+    async def use_aa(self, rank_id, spell_id, target_id=0):
+        """Activate an AA (OP_AAAction, action 0) by the rank id we own."""
+        tid = target_id or self.target_id
+        pkt = struct.pack("<IIII", 0, rank_id, tid, 0)
+        return await self._await_cast(spell_id, "OP_AAAction", pkt, None)
+
+    async def _await_cast(self, spell_id, op, pkt, timeout):
         self.cast_result = asyncio.get_running_loop().create_future()
         self.casting = (spell_id, time.monotonic() + 30)
-        self.c.zone.send("OP_CastSpell", pkt)
+        self.c.zone.send(op, pkt)
         spells = self.c.spells
         wait = timeout or spells.num(spell_id, "cast_time", 3000) / 1000.0 + 3.0
         try:

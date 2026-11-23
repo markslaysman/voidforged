@@ -36,7 +36,11 @@ class Spawn:
     def predict(self, ahead_s):
         """Where it will be in ahead_s seconds, going by its recent speed."""
         import time
-        dt = min(max(0.0, time.monotonic() - self.seen) + ahead_s, 8.0) if self.seen else 0.0
+        age = max(0.0, time.monotonic() - self.seen) if self.seen else 99.0
+        if age > 3.0:
+            # the server only sends updates while a mob moves: no news means it stopped
+            return (self.x, self.y, self.z)
+        dt = min(age + ahead_s, 6.0)
         return (self.x + self.vx * dt, self.y + self.vy * dt, self.z)
 
 

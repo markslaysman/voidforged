@@ -79,6 +79,11 @@ class SpellBar:
             return "retired"
         buff_rules = rule_sids.get(sid)
         if buff_rules is None:
+            if self._good_buff(sid):
+                # a buff on the bar with no rule (we put it there last time): keep it up
+                self._add_rule(sid, self.c.gem_of(sid))
+                log.info("bar: keeping %s (gem %s) up as a buff", self.c.spells.name(sid), self.c.gem_of(sid))
+                return None
             return "unused"
         if buff_rules == "buff":
             v, by = self._verdict(sid)
@@ -157,8 +162,8 @@ class SpellBar:
     def next_change(self):
         """(gem, spell id, why) for the one change to make now, or None."""
         c = self.c
-        if c.profile is None or self.b.stacking is None:
-            return None
+        if c.profile is None or self.b.stacking is None or not c.combat.buffs_seen:
+            return None  # decide only once we know what is on us
         now = time.monotonic()
         if now < self.next_check:
             return None

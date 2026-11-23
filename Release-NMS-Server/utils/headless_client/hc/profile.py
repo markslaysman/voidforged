@@ -55,6 +55,15 @@ class Profile:
         self.i += 4 * n
         return v
 
+    def _u32_list_n(self, per):
+        """A counted array of `per` u32s each, flattened."""
+        n = self._u32()
+        if n > 100000:
+            raise ValueError(f"profile: bad count {n} at {self.i - 4}")
+        v = list(struct.unpack_from(f"<{n * per}I", self.p, self.i))
+        self.i += 4 * n * per
+        return v
+
     def _parse(self):
         self.i = 16
         self.gender = self._u8()
@@ -80,10 +89,11 @@ class Profile:
         self.stats = dict(zip(("STR", "STA", "CHA", "DEX", "INT", "AGI", "WIS"),
                               struct.unpack_from("<7I", self.p, self.i)))
         self.i += 28 + 28
-        self._skip_counted(12)   # AAs
+        flat = self._u32_list_n(3)   # AAs: (rank id, total cost, charges)
+        self.aa_ranks = {flat[k]: (flat[k + 1], flat[k + 2]) for k in range(0, len(flat), 3) if flat[k]}
         self.skills = self._u32_list()
         self._skip_counted(4)    # innate skills
-        self._skip_counted(4)    # disciplines
+        self._skip_counted(4)    # disciplines (empty here; they come in OP_DisciplineUpdate)
         self._skip_counted(4)    # timestamps
         self._skip_counted(4)    # recast timers
         self._skip_counted(4)    # timestamps2

@@ -11,6 +11,7 @@ Config "steps" is a list; each item is one key -> arguments:
     {"memorize": {"1": "Burst of Flame", "2": 288}} gem -> spell name or id
     {"cast": {"spell": "Minor Shielding"}}          from its gem; "target": "self"
     {"say": {"text": "hello", "channel": "say"}}    or "channel": "tell", "to": "Name"
+    {"use": {"disc": "Trueshot Discipline"}}        or {"aa": "Auspice of the Hunter"}; on us
     {"hunt": {"seconds": 300, "radius": 250, "max_level": 2,
               "names": ["rat", "snake"], "nuke": "Burst of Flame",
               "rest_below": 60}}
@@ -130,6 +131,24 @@ class Script:
         res = await c.combat.cast(gem, sid, tid)
         log.info("cast: %s -> %s", c.spells.name(sid), res)
 
+    async def _use(self, c, w, args, until):
+        """Fire one discipline or AA on ourselves (for testing)."""
+        kind = "disc" if "disc" in args else "aa"
+        rule = {"spell": args[kind], "kind": kind, "target": "F: Myself", "when": "always"}
+        if c.brain is None:
+            log.warning("use: no brain (no Triune loadout)")
+            return
+        await asyncio.sleep(2)  # the disc list arrives just after zoning in
+        key, sid = c.brain._resolve(rule)
+        if key is None:
+            log.warning("use: %s %s is not one we have", kind, args[kind])
+            return
+        await self._brain_cast(c, None, (key, sid, c.me.spawn_id, rule))
+        buffs = c.combat.current_buffs()
+        await asyncio.sleep(3)
+        log.info("use: %s is %s on us", c.spells.name(sid),
+                 "now" if c.combat.has_buff_from(sid) else "not")
+
     async def _say(self, c, w, args, until):
         c.combat.say(args["text"], args.get("channel", "say"), args.get("to", ""))
 
@@ -137,6 +156,8 @@ class Script:
         """Find, pull and kill mobs near here until time runs out."""
         cb = c.combat
         end = min(until, time.monotonic() + float(args.get("seconds", 300)))
+        # let the zone-in settle: the server's position fix, our buffs, the disc list
+        await asyncio.sleep(2.5)
         center = tuple(c.pos)
         radius = float(args.get("radius", 250))
         max_level = int(args.get("max_level", (c.profile.level if c.profile else 1) + 1))
@@ -183,6 +204,7 @@ class Script:
         last_nuke = 0.0
         attacking = False
         stuck = 0
+        close_tries = 0
         chase_until = time.monotonic() + math.dist(c.pos[:2], (mob.x, mob.y)) / max(w.speed, 1) * 1.5 + 20
         while time.monotonic() < end and not cb.me_dead:
             if sid in cb.dead or sid not in c.spawns:
@@ -207,7 +229,7 @@ class Script:
                 last_nuke = time.monotonic()
                 log.info("fight: %s -> %s (mob %.0f%%)", c.spells.name(nuke), res, cb.mob_hp.get(sid, 100))
                 continue
-            if d > 6:
+            if d > 6 and not (d < 15 and close_tries >= 2):
                 if time.monotonic() > chase_until:
                     log.info("fight: %s keeps moving away; leaving it", mob.name)
                     break
@@ -215,8 +237,19 @@ class Script:
                 before = d
                 # head for where it will be, and look again every 2 s
                 lead = min(d / max(w.speed, 1), 4.0)
-                await w.walk_to(mob.predict(lead), stop_within=4, max_s=2.0)
+                goal = mob.predict(lead)
+                if math.dist(c.pos[:2], goal[:2]) < 4:
+                    # we're where we thought it would be: its last update is old,
+                    # so go for where it was last seen instead
+                    goal = (mob.x, mob.y, mob.z)
+                    close_tries += 1
+                here = tuple(c.pos)
+                await w.walk_to(goal, stop_within=4, max_s=2.0)
                 await asyncio.sleep(0.05)
+                if math.dist(here[:2], c.pos[:2]) < 1:
+                    # nothing to walk: wait for a fresh position (or melee from here)
+                    await asyncio.sleep(0.5)
+                    continue
                 if before > 12 and math.dist(c.pos[:2], (mob.x, mob.y)) > before - 2:
                     stuck += 1
                     if stuck >= 6:
@@ -241,9 +274,17 @@ class Script:
         cb = c.combat
         if mob is not None and tid == mob.spawn_id:
             face(c, mob)
-        res = await cb.cast(gem, sid, tid)
+        if isinstance(gem, int):
+            res = await cb.cast(gem, sid, tid)
+            how = f"gem {gem}"
+        elif gem[0] == "disc":
+            res = await cb.disc(sid, tid)
+            how = "disc"
+        else:
+            res = await cb.use_aa(gem[1], sid, tid)
+            how = "AA"
         c.brain.cast_done(gem, sid, res)
-        log.info("brain: %s (gem %d, %s, %s %s) -> %s%s", c.spells.name(sid), gem, rule.get("target"),
+        log.info("brain: %s (%s, %s, %s %s) -> %s%s", c.spells.name(sid), how, rule.get("target"),
                  rule.get("when"), rule.get("pct"), res,
                  f" (mob {cb.mob_hp.get(mob.spawn_id, 100):.0f}%)" if mob is not None else "")
 

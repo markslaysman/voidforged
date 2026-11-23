@@ -41,6 +41,14 @@ def find_navmesh(maps_dir, zone, pos):
     """
     nav_dir = os.path.join(maps_dir, "nav")
     names = [f"{zone}.nav"] + [f"{zone}_v{i}.nav" for i in range(10)]
+    nm = _find_navmesh(maps_dir, nav_dir, names, pos, strict=True)
+    if nm is None:
+        # off the mesh (a ledge, a roof, deep water): take the main mesh and walk back onto it
+        nm = _find_navmesh(maps_dir, nav_dir, names, pos, strict=False)
+    return nm
+
+
+def _find_navmesh(maps_dir, nav_dir, names, pos, strict):
     for name in names:
         path = os.path.join(nav_dir, name)
         if not os.path.exists(path):
@@ -51,8 +59,9 @@ def find_navmesh(maps_dir, zone, pos):
             log.warning("could not read %s: %s", path, e)
             continue
         gz = nm.ground_z(pos[0], pos[1], pos[2])
-        if gz is not None and abs(gz - pos[2]) < 15:
-            log.info("navmesh %s (%d polygons) covers our position", name, len(nm.polys))
+        if not strict or (gz is not None and abs(gz - pos[2]) < 15):
+            log.info("navmesh %s (%d polygons) %s", name, len(nm.polys),
+                     "covers our position" if strict else "does not cover us; using it anyway")
             wtr = os.path.join(maps_dir, "water", name[:-4] + ".wtr")
             if os.path.exists(wtr):
                 try:
@@ -63,7 +72,8 @@ def find_navmesh(maps_dir, zone, pos):
             else:
                 log.info("no water map %s; liquids and zone lines unknown", wtr)
             return nm
-        log.info("navmesh %s does not cover (%.1f, %.1f, %.1f)", name, *pos)
+        if strict:
+            log.info("navmesh %s does not cover (%.1f, %.1f, %.1f)", name, *pos)
     return None
 
 
@@ -76,7 +86,11 @@ class Walker:
         self.anim = int(max(me.runspeed, 0.3) * 40)
         ground = navmesh.ground_z(*client.pos)
         # keep the player's own offset above the navmesh surface
-        self.z_offset = client.pos[2] - ground if ground is not None else 0.0
+        # The server lifts us a little on every zone-in, so the measured offset creeps up
+        # session after session if we keep it; anything over max_z_offset is that drift.
+        cap = float(client.cfg.get("max_z_offset", 5.0))
+        measured = client.pos[2] - ground if ground is not None else None
+        self.z_offset = measured if measured is not None and 0.0 <= measured <= cap else min(4.0, cap)
         log.info("walker: %.1f units/s, z offset %.2f", self.speed, self.z_offset)
 
     def path_to(self, goal):
