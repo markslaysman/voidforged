@@ -32,7 +32,7 @@ import os
 import struct
 import time
 
-from .buffplan import SE_BLANK
+from .buffplan import SE_BLANK, keep_strongest
 from .spellbar import BAD, USEFUL
 
 log = logging.getLogger("hc.pet")
@@ -445,7 +445,9 @@ class Pets:
                 continue
             out.append(sid)
         level = lambda s: min((self._class_level(s, cl) for cl in self._classes()), default=255)
-        self._cand_key, self._cand = key, sorted(out, key=lambda s: -level(s))
+        out = keep_strongest(sorted(out, key=lambda s: -level(s)), self.c.brain.stacking,
+                             self.c.profile.level if self.c.profile else 65)
+        self._cand_key, self._cand = key, out
         return self._cand
 
     def _next_buff(self, pet, now):

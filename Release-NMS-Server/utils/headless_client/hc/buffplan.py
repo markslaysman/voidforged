@@ -102,6 +102,20 @@ def _value(base, mx, formula, level):
     return v
 
 
+def keep_strongest(sids, stacking, level=65):
+    """Drop every buff that fights a stronger one in the list (order kept otherwise)."""
+    if stacking is None:
+        return list(sids)
+    keep = []
+    for sid in sids:
+        rival = next((k for k in keep if stacking.fights(k, sid, level)), None)
+        if rival is None:
+            keep.append(sid)
+        elif stacking.stronger(rival, sid, level) == sid:
+            keep[keep.index(rival)] = sid
+    return keep
+
+
 class Stacking:
     def __init__(self, data: SpellData, always_stack=(), multiclass_bypass=True, max_level=65):
         self.d = data
@@ -203,6 +217,29 @@ class Stacking:
                 return ("covered", replaces[0])
             return ("overwrite", replaces)
         return ("stacks", None)
+
+    def stronger(self, a, b, level=65):
+        """Of two buffs that fight over a slot, the one worth keeping: the one with the
+        bigger value on more of the effects they share (each at our level), then the
+        one with more useful effects, then a; a lower-level spell can win
+        (Ancient: Burnout Blaze beats Burnout V)."""
+        def vals(sid):
+            out = {}
+            for e, base, _lim, mx, formula in self.d.effects(sid):
+                if e in IGNORED or e in (SE_BLANK, SE_BLOCK, SE_OVERWRITE):
+                    continue
+                out[e] = out.get(e, 0) + abs(_value(base, mx, formula, level))
+            return out
+        va, vb = vals(a), vals(b)
+        shared = va.keys() & vb.keys()
+        wins = sum((va[e] > vb[e]) - (va[e] < vb[e]) for e in shared)
+        if wins == 0:
+            wins = len(va) - len(vb)
+        return b if wins < 0 else a
+
+    def fights(self, a, b, level=65):
+        """True if the two buffs can't both be on one target."""
+        return self.check(a, b, level, level) != 0 or self.check(b, a, level, level) != 0
 
     def _equal(self, old, new, level):
         e1, e2 = self.d.effects(old), self.d.effects(new)
