@@ -60,10 +60,10 @@ my %GH_AMENITIES = (
 	merchant => { order => 2, min_tier => 1, infamy => 2000, platinum => 100000,
 		name => 'a Hall Provisioner', desc => 'a merchant with food, drink and spell reagents' },
 );
-# Amenity NPCs and where they stand in the T1 hall by default (out front, at the end of the line of hall NPCs along
-# the front wall). The leader can move one: /say "place <word>" in the hall saves their own spot (GuildHallPlaceAmenity).
+# Amenity NPCs and where they stand in the T1 hall by default (out front, at the end of the line of hall NPCs west
+# of the arrival point). The leader can move one: /say "place <word>" in the hall saves their own spot (GuildHallPlaceAmenity).
 my %GH_AMENITY_SPAWNS = (
-	merchant => { npc => 1200125, word => 'provisioner', x => -63, y => 21, z => 18, h => 128 },
+	merchant => { npc => 1200125, word => 'provisioner', x => -30, y => 21, z => 18, h => 384 },
 );
 my $GH_HALL_VERSION = 60;   # every hall zone uses this version
 my $GH_VOID = { zone_id => 459, x => 25.33, y => 78.03, z => 1.21, h => 241.75 };   # rift_config.lua hub
