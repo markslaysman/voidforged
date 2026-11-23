@@ -235,9 +235,24 @@ that can be improved later.
    spells missing from the bar, and swaps a gem doing nothing (a buff
    blocked by a lasting buff, or an unused spell) for the blocker from its
    own book, or else the newest useful self buff that would stack.
-5. **Discs, AAs and clickies:** not built yet (other opcodes); gem rules
-   only for now.
+5. **Discs, AAs and clickies:** loadout discs, AAs and clickies fire from
+   their rules. Clicky buffs we carry with unlimited charges are kept up
+   on their own. Only named or lasting-buff clickies are ever clicked
+   (some clicks are quest hooks, such as Timeshift's weapon cycle).
 6. **Downtime buffing:** follows each loadout's `downtime_buffing`.
+7. **Gear** (`hc/gear.py`): items score in HP-equivalent points from the
+   stats they actually have (dynamic rolls included), their augments,
+   worn and focus effects, and the armor set bonuses they keep or break.
+   Weights come from all of a multiclass character's classes, tilted by
+   the loadout style. Between fights the bot wears one bag item at a time
+   that beats the current one by 10 points and 3%. Weapons, the power
+   source and attuneable items that are not bound yet are never swapped
+   (decisions for later).
+8. **Loot** (`hc/loot.py`): each personal loot offer is inspected (an item
+   link click) and answered: keep upgrades, better weapons, augments and
+   NO DROP items; sell the rest when it has a price; leave it to expire
+   when there's neither a price nor room. It never destroys or passes loot.
+   `loot_keep` in the config is a list of names that are always kept.
 
 ## Rules for test runs
 

@@ -33,6 +33,7 @@ import random
 import time
 
 from .combat import current_attacker, face, pick_mob
+from .gear import slot_name
 
 log = logging.getLogger("hc.script")
 
@@ -45,6 +46,9 @@ class Script:
     def __init__(self, steps):
         self.steps = list(steps)
         self.index = 0
+        self.gear_checked = None  # inventory version we last looked for upgrades in
+        self.gear_warned = set()
+        self.gear_tried = set()   # (item id, slot): try each swap once, in case the server refuses it
 
     @property
     def done(self):
@@ -184,6 +188,8 @@ class Script:
             if (cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30)) and not current_attacker(c):
                 await self._rest(c, end)
                 continue
+            if not current_attacker(c) and await self._loot_and_gear(c):
+                continue
             if c.brain and not current_attacker(c):
                 change = c.brain.bar.next_change()
                 if change:
@@ -205,7 +211,37 @@ class Script:
             won = await self._fight(c, w, mob, nuke, until)  # finish a fight past the hunt's end
             if not won:
                 give_up.add(mob.spawn_id)
-        log.info("hunt: done, %d kills, %d damage dealt, hp %.0f%%", cb.kills, cb.damage_done, cb.hp_pct())
+        await self._loot_and_gear(c)
+        lt = c.loot
+        log.info("hunt: done, %d kills, %d damage dealt, hp %.0f%%; loot kept %d, sold %d, left %d",
+                 cb.kills, cb.damage_done, cb.hp_pct(), lt.kept, lt.sold, lt.left)
+
+    async def _loot_and_gear(self, c):
+        """Answer loot offers, then wear one upgrade from the bags.  True if we did something."""
+        did = await c.loot.decide_pending() > 0
+        gear = c.gear()
+        if gear is None or c.combat.casting or c.inventory.get(0, 33) is not None:
+            return did
+        if c.inventory.version == self.gear_checked:
+            return did
+        for g, it, slot in gear.upgrades(c.inventory):
+            if (it.id, slot) in self.gear_tried:
+                continue
+            if gear.binds(it):
+                if it.id not in self.gear_warned:
+                    self.gear_warned.add(it.id)
+                    log.info("gear: %s would be +%.0f in %s but wearing it attunes it; left in the bag",
+                             it.name, g, slot_name(slot))
+                continue
+            cur = c.inventory.worn().get(slot)
+            log.info("gear: wearing %s in %s (+%.0f over %s)", it.name, slot_name(slot), g,
+                     cur.name if cur else "nothing")
+            self.gear_tried.add((it.id, slot))
+            c.combat.move_item((it.slot, -1 if it.sub == 0xFFFF else it.sub), (slot, -1))
+            await asyncio.sleep(1.0)
+            return True
+        self.gear_checked = c.inventory.version
+        return did
 
     async def _fight(self, c, w, mob, nuke, end):
         cb = c.combat

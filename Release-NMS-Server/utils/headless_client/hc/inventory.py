@@ -33,7 +33,7 @@ STATS = [  # (name, offset in body, format)
     ("damage", 146, "<I"), ("item_type", 158, "<B"), ("CombatEffects", 183, "<i"),
     ("Shielding", 187, "<i"), ("StunResist", 191, "<i"), ("StrikeThrough", 195, "<i"),
     ("SpellShield", 207, "<i"), ("Avoidance", 211, "<i"), ("Accuracy", 215, "<i"),
-    ("nodrop", 9, "<B"),
+    ("nodrop", 9, "<B"), ("attune", 10, "<B"), ("price", 16, "<I"),
 ]
 TERTIARY = [("dotshield", 11, "<i"), ("atk", 15, "<i"), ("haste", 19, "<i"), ("damage_shield", 23, "<i")]
 QUATERNARY = [("backstab", 14, "<I"), ("hSTR", 22, "<i"), ("hINT", 26, "<i"), ("hWIS", 30, "<i"),
@@ -57,6 +57,7 @@ class Item:
         self.bag_slots = 0
         self.subs = {}        # index -> Item (bag contents or augments)
         self.id = 0
+        self.attuned = False  # header inst_nodrop: an attuneable item already bound
 
     def __repr__(self):
         return f"<Item {self.name} {self.slot_type}:{self.slot}/{self.sub}>"
@@ -105,6 +106,7 @@ def _item(r):
     it.slot_type = h[25]
     it.slot, it.sub = struct.unpack_from("<HH", h, 26)
     it.last_cast, it.charges = struct.unpack_from("<Ii", h, 52)
+    it.attuned = bool(struct.unpack_from("<I", h, 60)[0])
     if h[76]:
         r.take(25)  # evolving
     r.cstr(), r.cstr()  # ornaments

@@ -22,6 +22,8 @@ from .script import Script, Zoned
 from .profile import Profile
 from .combat import Combat, Spells
 from .brain import Brain, load_loadout
+from .gear import ArmorSets, GearScorer
+from .loot import Loot
 from .inventory import (Inventory, parse as parse_inventory, parse_item_packet, parse_slot,
                         OWN_PACKETS, OWN_SLOT_TYPES)
 from .spawn import parse_spawn
@@ -159,6 +161,8 @@ class HeadlessClient:
         self.combat = Combat(self)
         self.profile = None
         self.inventory = Inventory()
+        self.loot = Loot(self)
+        self._gear = None
         self.gems = {}  # gem number -> spell id
         self.brain = None
         tdir = cfg.get("triune_dir")
@@ -174,6 +178,21 @@ class HeadlessClient:
                 log.info("brain: Triune loadout for %s: %d gem rules, classes %s, style %s",
                          cfg["character"], len(self.brain.rules), lo.get("classes"),
                          lo.get("control", {}).get("combat_style"))
+
+    def gear(self):
+        """Our GearScorer, once we know our classes (the server's class bits) and level."""
+        if not self.profile:
+            return None
+        bits = self.cauth_bits or (1 << (self.profile.class_ - 1))
+        key = (bits, self.profile.level)
+        if self._gear is None or self._gear[0] != key:
+            here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            sets = ArmorSets(self.cfg.get("armor_sets_file") or os.path.join(here, "data", "armor_sets.tsv"))
+            style = ""
+            if self.brain:
+                style = self.brain.control.get("combat_style", "")
+            self._gear = (key, GearScorer(bits, self.profile.race, self.profile.level, style, sets))
+        return self._gear[1]
 
     def spell_id(self, spell):
         """A spell id from an id or a name in our book."""
@@ -326,6 +345,8 @@ class HeadlessClient:
         ch.handlers["OP_MoveItem"] = self._on_move_item
         ch.handlers["OP_DeleteItem"] = self._on_delete_item
         ch.handlers["OP_DeleteCharge"] = self._on_delete_charge
+        ch.handlers["OP_NmsLootOffer"] = self.loot.on_offer
+        ch.handlers["OP_ItemLinkResponse"] = self._on_item_view
         self.combat.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
@@ -416,11 +437,23 @@ class HeadlessClient:
         except Exception as e:
             log.warning("zone: could not read an item packet: %s", e)
             return
+        if ptype == 0:  # view link: an item we asked to inspect
+            self.loot.on_view(it)
+            return
         if ptype not in OWN_PACKETS or it.slot_type not in OWN_SLOT_TYPES:
             log.debug("zone: item packet type 0x%x (%s, %s) is not ours", ptype, it.name, it.where)
             return
         self.inventory.put(it, queued=(ptype == 0x6A))
         log.info("zone: got %s (%s, %s)", it.name, it.where, OWN_PACKETS[ptype])
+
+    def _on_item_view(self, p):
+        """OP_ItemLinkResponse: the item we asked to inspect (same layout as OP_ItemPacket)."""
+        try:
+            _, it = parse_item_packet(p)
+        except Exception as e:
+            log.warning("zone: could not read an item view: %s", e)
+            return
+        self.loot.on_view(it)
 
     def _on_move_item(self, p):
         if len(p) < 28:
