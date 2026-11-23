@@ -491,7 +491,9 @@ void NPC::AddLootDropFixed(
 				const uint32 slots = (1 << i);
 				if (inst->GetItemSlots(true) & slots) {
 					if (equipment[i]) {
-						compitem = database.GetItem(equipment[i]);
+						// compare against the worn copy so rolled (dynamic) stats count, e.g. pet bag gear
+						const auto *worn = GetInv().GetItem(i);
+						compitem = worn && worn->GetItem() ? worn->GetItem() : database.GetItem(equipment[i]);
 						if (!compitem) {
 							continue;
 						}
@@ -721,6 +723,37 @@ void NPC::AddItem(
 		augment_five,
 		augment_six
 	);
+}
+
+// Pet bags: equip a copy of the owner's own item, so rolled (dynamic) stats and augments come along.
+// The rolled data also decides which item wins a slot.
+void NPC::AddPetBagItem(const EQ::ItemInstance *src)
+{
+	if (!src || !src->GetItem()) {
+		return;
+	}
+
+	uint32 augs[6] = {};
+	for (int a = 0; a < 6; a++) {
+		auto aug = src->GetAugment(a);
+		augs[a] = aug ? aug->GetID() : 0;
+	}
+
+	auto l = LootdropEntriesRepository::NewNpcEntity();
+	l.equip_item   = 1;
+	l.item_charges = 1;
+
+	const auto count_before = m_loot_items.size();
+	AddLootDropFixed(src->GetItem(), l, true, augs[0], augs[1], augs[2], augs[3], augs[4], augs[5]);
+	if (m_loot_items.size() == count_before || !src->HasDynamicStats()) {
+		return; // nothing added, or a normal item (the base copy is already identical)
+	}
+
+	const int16 slot = m_loot_items.back()->equip_slot;
+	if (slot != EQ::invslot::SLOT_INVALID && GetInv().GetItem(slot)) {
+		GetInv().PutItem(slot, *src);
+		CalcBonuses();
+	}
 }
 
 void NPC::AddItemFixed(

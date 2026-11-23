@@ -14085,20 +14085,8 @@ void Client::DoPetBagResync(int class_id) {
 			for (int slot_id = bag_top; slot_id < bag_bot; slot_id++) {
 				auto item_inst = GetInv().GetItem(slot_id);
 				if (item_inst) {
-					auto aug0 = item_inst->GetAugment(0);
-					auto aug1 = item_inst->GetAugment(1);
-					auto aug2 = item_inst->GetAugment(2);
-					auto aug3 = item_inst->GetAugment(3);
-					auto aug4 = item_inst->GetAugment(4);
-					auto aug5 = item_inst->GetAugment(5);
-
-					pet_npc->AddItemFixed(item_inst->GetID(), 1,	true,
-										  aug0 != nullptr ? aug0->GetID() : 0,
-										  aug1 != nullptr ? aug1->GetID() : 0,
-										  aug2 != nullptr ? aug2->GetID() : 0,
-										  aug3 != nullptr ? aug3->GetID() : 0,
-										  aug4 != nullptr ? aug4->GetID() : 0,
-										  aug5 != nullptr ? aug5->GetID() : 0);
+					// the owner's own copy, so rolled (dynamic) stats count on the pet
+					pet_npc->AddPetBagItem(item_inst);
 				}
 			}
 
