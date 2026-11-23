@@ -11,7 +11,9 @@ Config "steps" is a list; each item is one key -> arguments:
     {"memorize": {"1": "Burst of Flame", "2": 288}} gem -> spell name or id
     {"cast": {"spell": "Minor Shielding"}}          from its gem; "target": "self"
     {"say": {"text": "hello", "channel": "say"}}    or "channel": "tell", "to": "Name"
-    {"use": {"disc": "Trueshot Discipline"}}        or {"aa": "Auspice of the Hunter"}; on us
+    {"move_item": {"from": [33, -1], "to": [26, -1]}} (slot, bag sub slot or -1); 33 = cursor
+    {"click_slot": {"slot": 26, "sub": -1, "spell": 36874}}  click whatever is there
+    {"use": {"disc": "Trueshot Discipline"}}        or {"aa": ...} or {"item": "Item Name"}; on us
     {"hunt": {"seconds": 300, "radius": 250, "max_level": 2,
               "names": ["rat", "snake"], "nuke": "Burst of Flame",
               "rest_below": 60}}
@@ -133,7 +135,7 @@ class Script:
 
     async def _use(self, c, w, args, until):
         """Fire one discipline or AA on ourselves (for testing)."""
-        kind = "disc" if "disc" in args else "aa"
+        kind = "disc" if "disc" in args else "item" if "item" in args else "aa"
         rule = {"spell": args[kind], "kind": kind, "target": "F: Myself", "when": "always"}
         if c.brain is None:
             log.warning("use: no brain (no Triune loadout)")
@@ -148,6 +150,17 @@ class Script:
         await asyncio.sleep(3)
         log.info("use: %s is %s on us", c.spells.name(sid),
                  "now" if c.combat.has_buff_from(sid) else "not")
+
+    async def _move_item(self, c, w, args, until):
+        frm, to = tuple(args["from"]), tuple(args["to"])
+        c.combat.move_item(frm, to, int(args.get("count", 0)))
+        log.info("move_item: %s -> %s", frm, to)
+        await asyncio.sleep(float(args.get("_wait", 1.5)))
+
+    async def _click_slot(self, c, w, args, until):
+        res = await c.combat.click(int(args["slot"]), int(args.get("sub", -1)), int(args["spell"]), c.me.spawn_id)
+        log.info("click_slot: %s/%s %s -> %s", args["slot"], args.get("sub", -1), c.spells.name(int(args["spell"])), res)
+        await asyncio.sleep(float(args.get("_wait", 7)))
 
     async def _say(self, c, w, args, until):
         c.combat.say(args["text"], args.get("channel", "say"), args.get("to", ""))
@@ -277,6 +290,9 @@ class Script:
         if isinstance(gem, int):
             res = await cb.cast(gem, sid, tid)
             how = f"gem {gem}"
+        elif gem[0] == "item":
+            res = await cb.click(gem[1], gem[2], sid, tid)
+            how = "item"
         elif gem[0] == "disc":
             res = await cb.disc(sid, tid)
             how = "disc"

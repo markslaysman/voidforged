@@ -22,6 +22,7 @@ from .script import Script, Zoned
 from .profile import Profile
 from .combat import Combat, Spells
 from .brain import Brain, load_loadout
+from .inventory import Inventory, parse as parse_inventory
 from .spawn import parse_spawn
 
 log = logging.getLogger("hc")
@@ -156,6 +157,7 @@ class HeadlessClient:
         self.spells = Spells.load(cfg.get("spells_file") or os.path.join(here, "data", "spells.tsv"))
         self.combat = Combat(self)
         self.profile = None
+        self.inventory = Inventory()
         self.gems = {}  # gem number -> spell id
         self.brain = None
         tdir = cfg.get("triune_dir")
@@ -318,6 +320,7 @@ class HeadlessClient:
         ch.handlers["OP_DeleteSpawn"] = self._on_delete_spawn
         ch.handlers["OP_ClientUpdate"] = self._on_position
         ch.handlers["OP_ServerAuthStats"] = self._on_auth_stats
+        ch.handlers["OP_CharInventory"] = self._on_inventory
         self.combat.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
@@ -388,6 +391,20 @@ class HeadlessClient:
                   s.spawn_id, s.name, s.level, s.npc, s.x, s.y, s.z)
 
     # ------------------------------------------------------------- client check
+    def _on_inventory(self, p):
+        if self.cfg.get("dump_profile"):
+            with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                   "logs", "inventory.bin"), "wb") as f:
+                f.write(p)
+        try:
+            self.inventory = Inventory(parse_inventory(p))
+        except Exception as e:
+            log.warning("zone: could not read the inventory: %s", e)
+            return
+        inv = self.inventory
+        log.info("zone: inventory %d items (%d worn), clickies: %s", len(inv.all_items()), len(inv.worn()),
+                 ", ".join(f"{it.name} ({self.spells.name(it.click['spell'])})" for it in inv.clickies()) or "none")
+
     def _on_auth_stats(self, payload):
         """OP_ServerAuthStats: uint32 count, then {uint32 key, uint64 value}.  Key 1 is the
         class bitmask; the patched client answers it with OP_CAuth (Handle_OP_CAuth)."""

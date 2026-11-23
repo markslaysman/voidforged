@@ -87,6 +87,10 @@ class Brain:
             for name, r in (self.lo.get(sec) or {}).items():
                 if isinstance(r, dict) and r.get("enabled", True):
                     self.ability_rules.append(dict(r, spell=name, kind=kind))
+        for r in self.lo.get("clickies") or []:
+            if isinstance(r, dict) and r.get("enabled", True) and r.get("name"):
+                self.ability_rules.append(dict(r, spell=r["name"], kind="item"))
+        self.auto_clicky_inv = None  # inventory we last scanned for clicky buffs
         self.ability_rules.sort(key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("priority") or 50))
         self.aa_table = AATable(client.cfg.get("aa_file") or os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "aa.tsv"))
@@ -155,12 +159,46 @@ class Brain:
             log.info("brain: %d disciplines and %d activatable AAs known", len(discs), len(aas))
         return self._known[1], self._known[2]
 
+    def _find_item(self, name):
+        want = name.lower()
+        for it in self.c.inventory.clickies():
+            if it.name.lower() == want:
+                return it
+        return None
+
+    def _auto_clickies(self):
+        """Clicky buffs we carry that no rule mentions: keep them up too (unlimited
+        charges only, so nothing gets used up), once per inventory we receive."""
+        inv = self.c.inventory
+        if self.auto_clicky_inv is inv or not inv.items or self.stacking is None or not self.c.combat.buffs_seen:
+            return
+        self.auto_clicky_inv = inv
+        named = {r["spell"].lower() for r in self.ability_rules if r.get("kind") == "item"}
+        for it in inv.clickies():
+            sid = it.click["spell"]
+            unlimited = it.charges in (-1, 0) or it.click["max_charges"] in (-1, 0)
+            if it.name.lower() in named or not unlimited or it.click["type"] not in (1, 4, 5):
+                continue
+            if not self.bar._good_buff(sid):
+                continue
+            self.ability_rules.append({"spell": it.name, "kind": "item", "when": "missing buff",
+                                       "target": "F: Myself", "pct": 100, "_auto": True})
+            log.info("brain: will keep %s up from %s (%s)", self.c.spells.name(sid), it.name, it.where)
+
     def _resolve(self, rule):
         """(key, spell id) for a rule we can use now: key is the gem number,
         ("disc", spell id) or ("aa", rank id).  (None, None) if we can't."""
         kind = rule.get("kind", "gem")
         if kind == "gem":
             return self._gem_for(rule)
+        if kind == "item":
+            it = self._find_item(rule["spell"])
+            if it is not None:
+                return ("item", it.slot, it.sub), it.click["spell"]
+            if ("item", rule["spell"]) not in self.warned and self.c.inventory.items:
+                self.warned.add(("item", rule["spell"]))
+                log.info("brain: clicky %s is not in our bags or gear; rule skipped", rule["spell"])
+            return None, None
         discs, aas = self._abilities()
         name = rule["spell"].lower()
         if kind == "disc" and name in discs:
@@ -265,6 +303,7 @@ class Brain:
         """(gem, spell id, target id, rule) for the first rule to fire, or None."""
         rank = {"my HP <=": 0, "HP <=": 0, "has Poison": 1, "has Corruption": 1, "my Mana <=": 2,
                 "missing buff": 3}
+        self._auto_clickies()
         merged = sorted(self.rules + self.ability_rules,
                         key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("kind", "gem") != "gem"))
         for rule in merged:
@@ -288,6 +327,9 @@ class Brain:
         now = time.monotonic()
         self.global_ready = now + max(c.spells.num(sid, "recovery_time", 1500), 1500) / 1000.0
         recast = c.spells.num(sid, "recast_time", 0) / 1000.0
+        if isinstance(gem, tuple) and gem[0] == "item":
+            it = next((i for i in self.c.inventory.clickies() if (i.slot, i.sub) == gem[1:]), None)
+            recast = max(recast, float(it.click["recast"]) if it else 0.0)
         if isinstance(gem, tuple) and gem[0] == "aa":
             row = self.aa_table.get(gem[1])
             recast = max(recast, float(row["recast"]) if row else 0.0)

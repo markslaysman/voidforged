@@ -78,7 +78,8 @@ class Spells:
             return default
 
 
-DISC_SLOT = 13  # RoF2 casting slot for disciplines
+DISC_SLOT = 13  # RoF2 casting slots: disciplines, item clicks
+ITEM_SLOT = 12
 
 
 class Combat:
@@ -329,14 +330,28 @@ class Combat:
         """gem counts from 1, like the spell bar."""
         self.c.zone.send("OP_MemorizeSpell", struct.pack("<IIII", gem - 1, spell_id, 1, 0))
 
-    async def cast(self, gem, spell_id, target_id=0, timeout=None, slot=None):
+    async def cast(self, gem, spell_id, target_id=0, timeout=None, slot=None, inv=None):
         """Cast from a gem (or a raw casting slot: 13 = discipline).
         Returns True when it goes off, else a reason."""
         x, y, z = self.c.pos
         tid = target_id or self.target_id
-        pkt = (struct.pack("<II", gem - 1 if slot is None else slot, spell_id) + struct.pack("<6h", -1, -1, -1, -1, -1, -1)
+        # inventory slot (type, unknown, slot, sub, aug, unknown): only for item clicks
+        where = struct.pack("<6h", 0, 0, inv[0], inv[1], -1, 0) if inv else struct.pack("<6h", -1, -1, -1, -1, -1, -1)
+        pkt = (struct.pack("<II", gem - 1 if slot is None else slot, spell_id) + where
                + struct.pack("<III", tid, 0, 0) + struct.pack("<fff", y, x, z))
         return await self._await_cast(spell_id, "OP_CastSpell", pkt, timeout)
+
+    async def click(self, slot, sub, spell_id, target_id=0):
+        """Click an item: RoF2 casting slot 12, with where the item is."""
+        sub = -1 if sub == 0xFFFF else sub
+        return await self.cast(0, spell_id, target_id, slot=ITEM_SLOT, inv=(slot, sub))
+
+    def move_item(self, frm, to, count=0):
+        """OP_MoveItem between possessions slots: frm/to are (slot, sub) with sub -1
+        for a slot itself (33 = cursor, 23-32 general, 0-22 worn)."""
+        def slot(s):
+            return struct.pack("<6h", 0, 0, s[0], s[1], -1, 0)
+        self.c.zone.send("OP_MoveItem", slot(frm) + slot(to) + struct.pack("<I", count))
 
     async def disc(self, spell_id, target_id=0):
         return await self.cast(0, spell_id, target_id, slot=DISC_SLOT)
