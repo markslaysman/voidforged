@@ -10,5 +10,17 @@
   "log_hex_bytes": 64,
   "world_host_override": "",
   "zone_host_override": "",
-  "camp_wait_s": 30
+  "camp_wait_s": 30,
+  "behaviour": "stand",
+  "maps_dir": "",
+  "goto": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "wander_radius": 150,
+  "wander_pause_s": 3,
+  "seed": null
 }

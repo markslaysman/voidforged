@@ -96,11 +96,25 @@ drift from what the server uses.
    select, world and character select; zone in; stay connected with keepalives
    and position; log every packet. Done when the character shows in game and
    stays 10+ minutes.
-2. **Movement and pathing.** Load the server's `maps/` files (`.map` for Z and
-   line of sight, `nav/*.nav` for paths) in Python. Walk with ClientUpdate at
-   run speed, following path nodes. Track our position from the server's
-   corrections. Handle zone lines (OP_ZoneChange → new zone session without
-   going back to login).
+2. **Movement and pathing.** **Walking done 2026-11-22** (`hc/navmesh.py`,
+   `hc/movement.py`):
+   - Loads the server's Detour navmesh. That's `maps/nav/<zone>.nav`, or
+     `<zone>_vN.nav` when it's the one that covers our position.
+   - Finds paths the way the server's FindPath does: nearest polygon, A* with
+     the same area costs, then the funnel algorithm.
+   - Walks with ClientUpdate every 0.25 s at the server's NPC run speed
+     (runspeed x 40 x 0.58, about 16 units/s). It keeps the player's height
+     above the detail mesh.
+   - Takes the server's word when it moves us (summon, #goto).
+   - Behaviours in config: `stand`, `goto` (a list of points) and `wander`
+     (random reachable points within a radius).
+   - Test: 25 walks in the Bazaar, all complete. No warp or ghost flags, and
+     the saved position matched the client's.
+   - Maps aren't in git. Copy `<runtime>/maps/nav/<zone>*.nav` into
+     `utils/headless_client/maps/nav/` (gitignored) or set `maps_dir`.
+   - Still to do: zone lines (OP_ZoneChange, then a new zone session without
+     going back to login), doors, water and lava flags, and `.map` line of
+     sight for when the navmesh is missing.
 3. **Targeting, melee and casting.** Track spawns (ZoneEntry/NewSpawn/
    DeleteSpawn/MobUpdate/HPUpdate). Then: target (TargetMouse), auto attack,
    cast (CastSpell / BeginCast / InterruptCast), mem spells from the player

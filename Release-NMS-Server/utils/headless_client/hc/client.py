@@ -9,12 +9,15 @@ Packet order is taken from the server:
 
 import asyncio
 import logging
+import os
+import random
 import struct
 import time
 
 from .daybreak import DaybreakSession
 from .des import eq_decrypt, eq_encrypt
 from .opcodes import DEFAULT_LOGIN_CONF, DEFAULT_ZONE_CONF, OpcodeTable
+from .movement import Walker, find_navmesh, eq12, parse_server_position
 from .spawn import parse_spawn
 
 log = logging.getLogger("hc")
@@ -140,6 +143,11 @@ class HeadlessClient:
         self.me = None
         self.spawns = {}
         self.zone_name = "?"
+        self.pos = [0.0, 0.0, 0.0]
+        self.heading = 0.0  # EQ float heading, 0..512
+        self._pos_seq = 0
+        self._last_pos_sent = 0.0
+        self._last_history = 0.0
 
     # ------------------------------------------------------------- login
     async def login(self):
@@ -252,6 +260,7 @@ class HeadlessClient:
         ch.handlers["OP_ZoneEntry"] = self._on_spawn
         ch.handlers["OP_NewSpawn"] = self._on_spawn
         ch.handlers["OP_DeleteSpawn"] = self._on_delete_spawn
+        ch.handlers["OP_ClientUpdate"] = self._on_position
         name = cfg["character"]
 
         ch.send("OP_ZoneEntry", struct.pack("<I", 0) + name.encode().ljust(64, b"\x00") + bytes(8))
@@ -262,6 +271,8 @@ class HeadlessClient:
             await asyncio.sleep(0.1)
         if not self.me:
             raise LoginError("zone never sent our spawn")
+        self.pos = [self.me.x, self.me.y, self.me.z]
+        self.heading = self.me.heading / 4.0
         log.info("zone: we are spawn id %d at (%.1f, %.1f, %.1f)",
                  self.me.spawn_id, self.me.x, self.me.y, self.me.z)
 
@@ -294,13 +305,34 @@ class HeadlessClient:
         if len(payload) >= 4:
             self.spawns.pop(struct.unpack_from("<I", payload)[0], None)
 
-    def send_position(self, seq):
-        me = self.me
-        # PlayerPositionUpdateClient_Struct (46 bytes, packed); no decode in rof2.cpp
-        heading_bits = me.heading & 0xFFF
-        pkt = struct.pack("<HHH4sfIffffIfI", seq & 0xFFFF, me.spawn_id, 0, bytes(4),
-                          0.0, heading_bits, me.x, 0.0, me.z, me.y, 0, 0.0, 0)
+    def _on_position(self, payload):
+        upd = parse_server_position(payload)
+        if upd is None:
+            return
+        sid, x, y, z, h = upd
+        if self.me and sid == self.me.spawn_id:
+            # the server moved us (summon, #goto, knockback): take its word
+            log.info("zone: server moved us to (%.1f, %.1f, %.1f)", x, y, z)
+            self.pos = [x, y, z]
+            self.heading = h / 4.0
+        s = self.spawns.get(sid)
+        if s:
+            s.x, s.y, s.z, s.heading = x, y, z, h
+
+    def send_position(self, moving=False, velocity=(0.0, 0.0, 0.0), animation=0):
+        """OP_ClientUpdate: PlayerPositionUpdateClient_Struct (46 bytes, packed).
+
+        No decode in rof2.cpp, so this is the emu layout.  Deltas stay 0 and
+        `animation` carries the movement speed, the way the server moves NPCs
+        (mob_movement_manager.cpp); other clients animate from that.
+        """
+        x, y, z = self.pos
+        pkt = struct.pack("<HHH4sfIffffIfI", self._pos_seq & 0xFFFF, self.me.spawn_id, 0, bytes(4),
+                          0.0, eq12(self.heading) & 0xFFF, x, 0.0, z, y,
+                          (animation if moving else 0) & 0x3FF, 0.0, 0)
         assert len(pkt) == 46
+        self._pos_seq += 1
+        self._last_pos_sent = time.monotonic()
         self.zone.send("OP_ClientUpdate", pkt)
 
     def send_movement_history(self):
@@ -310,35 +342,74 @@ class HeadlessClient:
         goes 70 s without one.  One UpdateMovementEntry (Y, X, Z, type,
         timestamp; 17 bytes) of type 1 (Collision) is a no-op on the server.
         """
-        me = self.me
+        x, y, z = self.pos
         stamp = int(time.monotonic() * 1000) & 0xFFFFFFFF
-        self.zone.send("OP_FloatListThing", struct.pack("<fffBI", me.y, me.x, me.z, 1, stamp))
+        self._last_history = time.monotonic()
+        self.zone.send("OP_FloatListThing", struct.pack("<fffBI", y, x, z, 1, stamp))
+
+    async def _heartbeat(self):
+        """Keep the server happy while standing still (or between legs)."""
+        interval = float(self.cfg.get("position_interval_s", 3.0))
+        last_report = time.monotonic()
+        while True:
+            now = time.monotonic()
+            if now - self._last_pos_sent >= interval:
+                self.send_position()
+            if now - self._last_history >= 30:
+                self.send_movement_history()
+            while not self.zone.inbox.empty():  # everything is logged already
+                self.zone.inbox.get_nowait()
+            if now - last_report >= 60:
+                last_report = now
+                st = self.zone.session.stats
+                log.info("zone: still connected in %s at (%.1f, %.1f, %.1f), %d spawns, "
+                         "udp sent=%d recv=%d resent=%d", self.zone_name, *self.pos,
+                         len(self.spawns), st["sent"], st["recv"], st["resent"])
+            await asyncio.sleep(0.5)
+
+    async def _behaviour(self, until):
+        """Phase 2 behaviours, picked by config: goto, wander, or stand still."""
+        cfg = self.cfg
+        mode = cfg.get("behaviour", "stand")
+        if mode == "stand":
+            await asyncio.sleep(max(0.0, until - time.monotonic()))
+            return
+        maps_dir = cfg.get("maps_dir") or os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "maps")
+        nav = find_navmesh(maps_dir, self.zone_name, self.pos)
+        if nav is None:
+            log.warning("no navmesh for %s under %s; standing still", self.zone_name, maps_dir)
+            await asyncio.sleep(max(0.0, until - time.monotonic()))
+            return
+        walker = Walker(self, nav)
+        if mode == "goto":
+            for goal in cfg.get("goto", []):
+                await walker.walk_to(tuple(goal))
+                await asyncio.sleep(1.0)
+            await asyncio.sleep(max(0.0, until - time.monotonic()))
+        elif mode == "wander":
+            rng = random.Random(cfg.get("seed"))
+            center = (self.pos[0], self.pos[1])
+            await walker.wander(center, float(cfg.get("wander_radius", 150)),
+                                float(cfg.get("wander_pause_s", 3)), rng, until)
+        else:
+            raise ValueError(f"unknown behaviour {mode!r}")
 
     async def stay(self, minutes: float):
-        """Sit in zone, sending position updates, until time is up or we drop."""
-        end = time.monotonic() + minutes * 60 if minutes > 0 else float("inf")
-        interval = float(self.cfg.get("position_interval_s", 3.0))
-        seq, last_report = 0, time.monotonic()
+        """Stay in zone running the configured behaviour until time is up or we drop."""
+        until = time.monotonic() + minutes * 60 if minutes > 0 else float("inf")
         closed = self.zone.session.closed
-        last_history = 0.0
-        while time.monotonic() < end and not closed.done():
-            self.send_position(seq)
-            seq += 1
-            if time.monotonic() - last_history >= 30:
-                last_history = time.monotonic()
-                self.send_movement_history()
-            # drain the inbox so it does not grow (everything is logged already)
-            while not self.zone.inbox.empty():
-                self.zone.inbox.get_nowait()
-            if time.monotonic() - last_report >= 60:
-                last_report = time.monotonic()
-                st = self.zone.session.stats
-                log.info("zone: still connected in %s, %d spawns known, udp sent=%d recv=%d resent=%d",
-                         self.zone_name, len(self.spawns), st["sent"], st["recv"], st["resent"])
-            try:
-                await asyncio.wait_for(asyncio.shield(closed), interval)
-            except asyncio.TimeoutError:
-                pass
+        hb = asyncio.ensure_future(self._heartbeat())
+        beh = asyncio.ensure_future(self._behaviour(until))
+        try:
+            done, _ = await asyncio.wait({beh, closed}, timeout=None if minutes <= 0 else
+                                         max(1.0, until - time.monotonic()) + 5,
+                                         return_when=asyncio.FIRST_COMPLETED)
+            if beh in done and beh.exception():
+                raise beh.exception()
+        finally:
+            hb.cancel()
+            beh.cancel()
         if closed.done():
             raise ConnectionError(f"zone session ended: {closed.result()}")
 

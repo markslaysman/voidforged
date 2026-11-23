@@ -1,0 +1,142 @@
+"""Walking: navmesh paths turned into a stream of OP_ClientUpdate packets.
+
+Speed and heading follow the server:
+  * zone/mob.cpp: base_runspeed = runspeed * 40 (the spawn's float runspeed).
+  * zone/mob_movement_manager.cpp: NPCs move frame_time * speed * 0.4 * 1.45
+    units per second, so a runspeed of 0.7 is about 16 units/s.  We move at
+    the same rate; the warp check (cheat_manager.cpp) is far more lenient.
+  * zone/position.cpp: heading 0 = +y (north), 90 deg = +x; EQ float heading
+    is degrees * 511.5 / 360, and the packet carries it * 4 (FloatToEQ12).
+"""
+
+import asyncio
+import logging
+import math
+import os
+import struct
+
+from .navmesh import NavMesh
+
+log = logging.getLogger("hc.move")
+
+TICK_S = 0.25
+
+
+def heading_to(x1, y1, x2, y2):
+    """EQ float heading (0..512) from (x1, y1) facing (x2, y2)."""
+    deg = math.degrees(math.atan2(x2 - x1, y2 - y1)) % 360.0
+    return deg * 511.5 / 360.0
+
+
+def eq12(heading):
+    return int((heading + 2048.0) * 4.0) % 2048
+
+
+def find_navmesh(maps_dir, zone, pos):
+    """The zone's nav file that actually covers pos.
+
+    A zone can have several geometry versions (zone.nav, zone_v0.nav, ...);
+    pick the first whose navmesh has ground right under us.
+    """
+    nav_dir = os.path.join(maps_dir, "nav")
+    names = [f"{zone}.nav"] + [f"{zone}_v{i}.nav" for i in range(10)]
+    for name in names:
+        path = os.path.join(nav_dir, name)
+        if not os.path.exists(path):
+            continue
+        try:
+            nm = NavMesh(path)
+        except Exception as e:
+            log.warning("could not read %s: %s", path, e)
+            continue
+        gz = nm.ground_z(pos[0], pos[1], pos[2])
+        if gz is not None and abs(gz - pos[2]) < 15:
+            log.info("navmesh %s (%d polygons) covers our position", name, len(nm.polys))
+            return nm
+        log.info("navmesh %s does not cover (%.1f, %.1f, %.1f)", name, *pos)
+    return None
+
+
+class Walker:
+    def __init__(self, client, navmesh: NavMesh):
+        self.c = client
+        self.nav = navmesh
+        me = client.me
+        self.speed = max(me.runspeed, 0.3) * 40 * 0.4 * 1.45  # units per second
+        self.anim = int(max(me.runspeed, 0.3) * 40)
+        ground = navmesh.ground_z(*client.pos)
+        # keep the player's own offset above the navmesh surface
+        self.z_offset = client.pos[2] - ground if ground is not None else 0.0
+        log.info("walker: %.1f units/s, z offset %.2f", self.speed, self.z_offset)
+
+    def path_to(self, goal):
+        return self.nav.find_path(tuple(self.c.pos), goal)
+
+    async def walk_to(self, goal, stop_within=1.0):
+        """Follow a navmesh path to goal.  Returns True if we got there."""
+        path, complete = self.path_to(goal)
+        if not path:
+            log.warning("walker: no path from (%.1f, %.1f) to (%.1f, %.1f)",
+                        self.c.pos[0], self.c.pos[1], goal[0], goal[1])
+            return False
+        length = sum(math.dist(a[:2], b[:2]) for a, b in zip(path, path[1:]))
+        log.info("walker: to (%.1f, %.1f, %.1f), %d waypoints, %.0f units, %s",
+                 goal[0], goal[1], goal[2], len(path), length,
+                 "complete" if complete else "partial (goal not reachable)")
+        for wp in path[1:]:
+            await self._leg(wp)
+            if self.c.zone.session.closed.done():
+                return False
+        self.c.send_position(moving=False)
+        return complete and math.dist(self.c.pos[:2], goal[:2]) <= max(stop_within, 2.0)
+
+    async def _leg(self, wp):
+        c = self.c
+        while True:
+            x, y, z = c.pos
+            dx, dy = wp[0] - x, wp[1] - y
+            d = math.hypot(dx, dy)
+            if d < 0.05:
+                return
+            step = self.speed * TICK_S
+            c.heading = heading_to(x, y, wp[0], wp[1])
+            if step >= d:
+                nx, ny = wp[0], wp[1]
+            else:
+                nx, ny = x + dx / d * step, y + dy / d * step
+            gz = self.nav.ground_z(nx, ny, z - self.z_offset)
+            nz = (gz + self.z_offset) if gz is not None else wp[2] + self.z_offset
+            vel = (dx / d * self.speed, dy / d * self.speed, 0.0)
+            c.pos = [nx, ny, nz]
+            c.send_position(moving=True, velocity=vel, animation=self.anim)
+            if step >= d:
+                return
+            await asyncio.sleep(TICK_S)
+
+    async def wander(self, center, radius, pause_s, rng, until):
+        """Walk to random reachable points near center until `until` (monotonic)."""
+        import time
+        reachable = self.nav.reachable_from(self.c.pos)
+        log.info("walker: %d polygons reachable from here", len(reachable))
+        while time.monotonic() < until and not self.c.zone.session.closed.done():
+            goal = self.nav.random_point(rng, near=center, radius=radius, polys=reachable)
+            ok = await self.walk_to(goal)
+            log.info("walker: arrived=%s at (%.1f, %.1f, %.1f)", ok, *self.c.pos)
+            await asyncio.sleep(pause_s)
+
+
+def parse_server_position(payload):
+    """OP_ClientUpdate from the server: (spawn_id, x, y, z, heading12)."""
+    if len(payload) < 24:
+        return None
+    spawn_id = struct.unpack_from("<H", payload)[0]
+    w = struct.unpack_from("<5I", payload, 4)
+
+    def s19(v):
+        return v - (1 << 19) if v & (1 << 18) else v
+
+    y = s19((w[0] >> 12) & 0x7FFFF) / 8.0
+    x = s19(w[2] & 0x7FFFF) / 8.0
+    heading = (w[2] >> 19) & 0xFFF
+    z = s19((w[3] >> 10) & 0x7FFFF) / 8.0
+    return spawn_id, x, y, z, heading

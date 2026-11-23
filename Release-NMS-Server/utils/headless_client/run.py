@@ -3,6 +3,7 @@
 
     python run.py                      # uses config.local.json
     python run.py --config other.json --minutes 15
+    python run.py --behaviour wander   # walk around on the zone's navmesh
 
 Copy config.example.json to config.local.json (gitignored) and fill it in.
 Every packet is written to logs/<character>_<time>.log.
@@ -27,6 +28,7 @@ def main():
     ap.add_argument("--config", default=os.path.join(HERE, "config.local.json"))
     ap.add_argument("--minutes", type=float, help="how long to stay in zone (0 = forever)")
     ap.add_argument("--character", help="override the character name")
+    ap.add_argument("--behaviour", choices=["stand", "goto", "wander"], help="override the behaviour")
     ap.add_argument("--verbose", action="store_true", help="also print every packet to the console")
     args = ap.parse_args()
 
@@ -36,6 +38,8 @@ def main():
         cfg["stay_minutes"] = args.minutes
     if args.character:
         cfg["character"] = args.character
+    if args.behaviour:
+        cfg["behaviour"] = args.behaviour
 
     log_dir = cfg.get("log_dir") or os.path.join(HERE, "logs")
     os.makedirs(log_dir, exist_ok=True)

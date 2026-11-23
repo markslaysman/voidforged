@@ -26,6 +26,7 @@ class Spawn:
     y: float = 0.0
     z: float = 0.0
     heading: int = 0  # 12-bit EQ heading, as sent
+    runspeed: float = 0.7
 
 
 def _cstr(buf, i):
@@ -57,6 +58,7 @@ def parse_spawn(buf: bytes) -> Spawn:
     i += 4 * props  # bodytype
     i += 1 + 6 + 12  # curHp, colours/styles, drakkin fields
     i += 4  # illusion, material, variation, headtype
+    runspeed = struct.unpack_from("<f", buf, i + 9)[0]
     i += 4 + 1 + 4 + 4  # size, face, walk, run
     race = struct.unpack_from("<I", buf, i)[0]
     i += 4
@@ -77,4 +79,4 @@ def parse_spawn(buf: bytes) -> Spawn:
     x = _signed(w[2] & 0x7FFFF, 19) / 8.0
     heading = (w[2] >> 19) & 0xFFF
     z = _signed((w[3] >> 10) & 0x7FFFF, 19) / 8.0
-    return Spawn(name, spawn_id, level, npc, race, class_, last_name, x, y, z, heading)
+    return Spawn(name, spawn_id, level, npc, race, class_, last_name, x, y, z, heading, runspeed)

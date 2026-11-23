@@ -2,3 +2,4 @@
 config.local.json
 logs/
 __pycache__/
+maps/
