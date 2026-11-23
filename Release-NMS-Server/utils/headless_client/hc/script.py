@@ -26,7 +26,7 @@ import math
 import random
 import time
 
-from .combat import face, pick_mob
+from .combat import current_attacker, face, pick_mob
 
 log = logging.getLogger("hc.script")
 
@@ -139,16 +139,16 @@ class Script:
         rest_below = float(args.get("rest_below", 60))
         give_up = set()
         while time.monotonic() < end and not cb.me_dead:
-            if cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30):
+            if (cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30)) and not current_attacker(c):
                 await self._rest(c, end)
                 continue
-            mob = pick_mob(c, center, radius, max_level, names, give_up)
+            mob = current_attacker(c) or pick_mob(c, center, radius, max_level, names, give_up)
             if mob is None:
                 log.info("hunt: nothing to fight within %.0f; waiting", radius)
                 await asyncio.sleep(10)
                 continue
             log.info("hunt: %s (lvl %d) at %.0f units", mob.name, mob.level, math.dist(c.pos[:2], (mob.x, mob.y)))
-            won = await self._fight(c, w, mob, nuke, end)
+            won = await self._fight(c, w, mob, nuke, until)  # finish a fight past the hunt's end
             if not won:
                 give_up.add(mob.spawn_id)
         log.info("hunt: done, %d kills, %d damage dealt, hp %.0f%%", cb.kills, cb.damage_done, cb.hp_pct())

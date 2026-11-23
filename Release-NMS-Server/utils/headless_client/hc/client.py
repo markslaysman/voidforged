@@ -305,6 +305,8 @@ class HeadlessClient:
         ch.handlers["OP_ServerAuthStats"] = self._on_auth_stats
         self.combat.register(ch)
         self.combat.dead.clear()
+        self.combat.me_dead = False
+        self.combat.attackers.clear()
         self.combat.mob_hp.clear()
         self.cauth_bits = 0
         self.cauth_sent = False
@@ -595,6 +597,10 @@ class HeadlessClient:
         finally:
             hb.cancel()
             task.cancel()
+        if self.combat.me_dead:
+            # the server sends the dead to their bind point and drops the session
+            log.info("zone: died; going back through world to the bind point")
+            return "zoned"
         if self.zone_requested:
             # the server can drop the session before its success reply reaches us
             log.info("zone: session closed after a server zone request; carrying on as zoned")

@@ -95,6 +95,7 @@ class Combat:
         self.kills = 0
         self.damage_done = 0
         self.last_hit = 0.0
+        self.attackers = {}       # spawn id -> last time it hit us
 
     # ------------------------------------------------------------ wiring
     def register(self, ch):
@@ -153,6 +154,7 @@ class Combat:
             return
         sid, killer, corpse = struct.unpack_from("<III", p)
         self.dead.add(sid)
+        self.attackers.pop(sid, None)
         self.c.spawns.pop(sid, None)
         if sid == self.me_id:
             self.me_dead = True
@@ -177,6 +179,7 @@ class Combat:
             self.damage_done += dmg
         if target == self.me_id and dmg > 0:
             self.last_hit = time.monotonic()
+            self.attackers[source] = self.last_hit
             log.debug("fight: took %d from %d", dmg, source)
 
     def _on_begin_cast(self, p):
@@ -278,4 +281,17 @@ def pick_mob(c, center, radius, max_level, names=None, avoid=()):
         d = math.dist(c.pos[:2], (s.x, s.y))
         if best_d is None or d < best_d:
             best, best_d = s, d
+    return best
+
+
+def current_attacker(c, within_s=12.0):
+    """A live mob that hit us recently, if any (adds come first)."""
+    now = time.monotonic()
+    best = None
+    for sid, t in list(c.combat.attackers.items()):
+        s = c.spawns.get(sid)
+        if s is None or sid in c.combat.dead or now - t > within_s:
+            continue
+        if best is None or t > c.combat.attackers[best.spawn_id]:
+            best = s
     return best
