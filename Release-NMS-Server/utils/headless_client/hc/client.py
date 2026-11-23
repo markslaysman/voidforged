@@ -18,6 +18,7 @@ from .daybreak import DaybreakSession
 from .des import eq_decrypt, eq_encrypt
 from .opcodes import DEFAULT_LOGIN_CONF, DEFAULT_ZONE_CONF, OpcodeTable
 from .movement import Walker, find_navmesh, eq12, parse_server_position
+from .script import Script, Zoned
 from .spawn import parse_spawn
 
 log = logging.getLogger("hc")
@@ -88,7 +89,7 @@ class Channel:
             self.inbox.put_nowait((name, payload))
 
     def _log(self, direction, name, op, payload):
-        if name == "OP_Login":  # zero-key DES is as good as plain text: never log it
+        if name in ("OP_Login", "OP_CAuth"):  # credentials / client auth answer: never log them
             pktlog.info("%s %s %-28s 0x%04x len=%-5d <credentials not logged>",
                         self.name, direction, name, op, len(payload))
             return
@@ -212,21 +213,30 @@ class HeadlessClient:
         return out
 
     # ------------------------------------------------------------- world
-    async def enter_world(self):
+    async def enter_world(self, zoning=False):
+        """World: from character select, or (zoning=True) between two zones.
+
+        When zoning, SendLoginInfo carries zoning=1 and world skips character
+        select (HandleSendLoginInfoPacket); we go straight to EnterWorld.
+        """
         cfg = self.cfg
         ch = await Channel("world", self.game_ops, self.hex_bytes).open(
             self.world_host, int(cfg.get("world_port", 9000)))
+        want = cfg["character"]
         try:
             info = f"{self.lsid}\x00{self.key}\x00".encode().ljust(64, b"\x00")
-            ch.send("OP_SendLoginInfo", info + bytes(124) + b"\x00" + bytes(275))  # 488 bytes
-            _, payload = await ch.expect("OP_SendCharInfo")
-            chars = self._parse_char_info(payload)
-            for c in chars:
-                log.info("world: character %-20s level %-3d class %-2d zone %d",
-                         c["name"], c["level"], c["class"], c["zone"])
-            want = cfg["character"]
-            if not any(c["name"].lower() == want.lower() for c in chars):
-                raise LoginError(f"character {want!r} not on this account")
+            ch.send("OP_SendLoginInfo", info + bytes(124) + (b"\x01" if zoning else b"\x00")
+                    + bytes(275))  # 488 bytes
+            if zoning:
+                await ch.expect("OP_PostEnterWorld")
+            else:
+                _, payload = await ch.expect("OP_SendCharInfo")
+                chars = self._parse_char_info(payload)
+                for c in chars:
+                    log.info("world: character %-20s level %-3d class %-2d zone %d",
+                             c["name"], c["level"], c["class"], c["zone"])
+                if not any(c["name"].lower() == want.lower() for c in chars):
+                    raise LoginError(f"character {want!r} not on this account")
             ch.send("OP_EnterWorld", want.encode().ljust(64, b"\x00") + struct.pack("<II", 0, 0))
             name, payload = await ch.expect("OP_ZoneServerInfo", "OP_ZoneUnavail", timeout=60)
             if name == "OP_ZoneUnavail":
@@ -257,10 +267,22 @@ class HeadlessClient:
         cfg = self.cfg
         ch = await Channel("zone", self.game_ops, self.hex_bytes).open(host, port)
         self.zone = ch
+        self.me = None
+        self.spawns = {}
+        self.doors = {}
+        self.zone_change = asyncio.get_running_loop().create_future()
+        self.zone_requested = False  # the server asked us to move (door, portal, summon)
+        ch.handlers["OP_SpawnDoor"] = self._on_doors
+        ch.handlers["OP_ZoneChange"] = self._on_zone_change
+        ch.handlers["OP_RequestClientZoneChange"] = self._on_request_zone_change
         ch.handlers["OP_ZoneEntry"] = self._on_spawn
         ch.handlers["OP_NewSpawn"] = self._on_spawn
         ch.handlers["OP_DeleteSpawn"] = self._on_delete_spawn
         ch.handlers["OP_ClientUpdate"] = self._on_position
+        ch.handlers["OP_ServerAuthStats"] = self._on_auth_stats
+        self.cauth_bits = 0
+        self.cauth_sent = False
+        self.zone_ready = False
         name = cfg["character"]
 
         ch.send("OP_ZoneEntry", struct.pack("<I", 0) + name.encode().ljust(64, b"\x00") + bytes(8))
@@ -288,6 +310,8 @@ class HeadlessClient:
         await asyncio.sleep(0.5)
         ch.send("OP_ClientReady")
         log.info("zone: ClientReady sent - %s should be in game in %s", name, self.zone_name)
+        self.zone_ready = True  # OP_CAuth is a connected-only opcode on the server
+        self._send_cauth()
 
     def _on_spawn(self, payload):
         try:
@@ -298,8 +322,111 @@ class HeadlessClient:
         self.spawns[s.spawn_id] = s
         if self.me is None and s.name.lower() == self.cfg["character"].lower():
             self.me = s
+            self._send_cauth()  # if the class bits came before our spawn
         log.debug("spawn %d %s lvl %d npc=%d (%.1f, %.1f, %.1f)",
                   s.spawn_id, s.name, s.level, s.npc, s.x, s.y, s.z)
+
+    # ------------------------------------------------------------- client check
+    def _on_auth_stats(self, payload):
+        """OP_ServerAuthStats: uint32 count, then {uint32 key, uint64 value}.  Key 1 is the
+        class bitmask; the patched client answers it with OP_CAuth (Handle_OP_CAuth)."""
+        if self.cauth_sent or len(payload) < 4:
+            return
+        count = struct.unpack_from("<I", payload)[0]
+        if count >= 1000 or len(payload) < 4 + count * 12:
+            return
+        for i in range(count):
+            key, val = struct.unpack_from("<IQ", payload, 4 + i * 12)
+            if key == 1:
+                self.cauth_bits = val & 0xFFFFFFFF
+                break
+        self._send_cauth()
+
+    def _send_cauth(self):
+        """The same answer eqgame_dll sends (FireCAuthHandshake): class bits * spawn id,
+        XOR'd with the server's auth key (config "cauth_key", kept in config.local.json)."""
+        key = self.cfg.get("cauth_key")
+        if self.cauth_sent or not self.zone_ready or not self.cauth_bits or not self.me or not key:
+            if key is None and self.cauth_bits and not self.cauth_sent:
+                log.warning("zone: no cauth_key in config; the server will move us to the Bazaar")
+                self.cauth_sent = True
+            return
+        h = bytearray(struct.pack("<Q", (self.cauth_bits * self.me.spawn_id) & 0xFFFFFFFFFFFFFFFF))
+        kb = struct.pack("<I", int(key))
+        for i in range(8):
+            h[i] ^= kb[i % 4]
+        self.zone.send("OP_CAuth", bytes(h).ljust(256, b"\x00") + struct.pack("<i", 0))
+        self.cauth_sent = True
+        log.info("zone: client check answered")
+
+    # ------------------------------------------------------------- doors, zoning
+    def _on_doors(self, payload):
+        """OP_SpawnDoor: RoF2 Door_Struct[] (100 bytes each, rof2_structs.h)."""
+        for i in range(0, len(payload) - 99, 100):
+            d = payload[i:i + 100]
+            name = d[:32].split(b"\x00")[0].decode("latin-1")
+            y, x, z, heading = struct.unpack_from("<4f", d, 32)
+            door_id, opentype = d[60], d[61]
+            self.doors[door_id] = {"id": door_id, "name": name, "x": x, "y": y, "z": z,
+                                   "heading": heading, "opentype": opentype}
+        log.info("zone: %d doors", len(self.doors))
+
+    def find_door(self, name=None, door_id=None):
+        if door_id is not None:
+            return self.doors.get(int(door_id))
+        cands = [d for d in self.doors.values() if name and d["name"].lower() == name.lower()]
+        cands.sort(key=lambda d: (d["x"] - self.pos[0]) ** 2 + (d["y"] - self.pos[1]) ** 2)
+        return cands[0] if cands else None
+
+    async def click_door(self, door_id, wait_s=10.0):
+        """OP_ClickDoor (ClickDoor_Struct, 16 bytes, no RoF2 decode).
+
+        Teleport doors make the server MovePC us, which comes back as
+        OP_RequestClientZoneChange; returns True if that zoned us out.
+        """
+        pkt = struct.pack("<BBBBB3sIH2s", door_id, 0, 0, 0, 0, bytes(3), 0, self.me.spawn_id, bytes(2))
+        self.zone.send("OP_ClickDoor", pkt)
+        try:
+            await asyncio.wait_for(asyncio.shield(self.zone_change), wait_s)
+        except asyncio.TimeoutError:
+            log.info("zone: door %d clicked, no zone change", door_id)
+            return False
+        return self.zone_change.result() is True
+
+    def _zone_change_packet(self, zone_id, instance_id=0, x=None, y=None, z=None, reason=0):
+        # RoF2 ZoneChange_Struct, 100 bytes (DECODE(OP_ZoneChange))
+        x = self.pos[0] if x is None else x
+        y = self.pos[1] if y is None else y
+        z = self.pos[2] if z is None else z
+        return (self.cfg["character"].encode().ljust(64, b"\x00")
+                + struct.pack("<HHIIfffIiI", zone_id, instance_id, 0, 0, y, x, z, reason, 0, 0))
+
+    async def request_zone_change(self, zone_id=0, wait_s=20.0):
+        """Ask to zone from where we stand (a zone line); zone_id 0 lets the server pick
+        the nearest zone point (ZoneUnsolicited in Handle_OP_ZoneChange)."""
+        self.zone.send("OP_ZoneChange", self._zone_change_packet(zone_id))
+        ok = await asyncio.wait_for(asyncio.shield(self.zone_change), wait_s)
+        if ok is not True:
+            raise RuntimeError(f"zone change refused ({ok})")
+
+    def _on_request_zone_change(self, payload):
+        """The server wants us elsewhere (door, summon, gate): answer like the client."""
+        zone_id, instance_id = struct.unpack_from("<HH", payload, 0)
+        y, x, z, heading = struct.unpack_from("<4f", payload, 8)
+        rtype = struct.unpack_from("<I", payload, 24)[0]
+        log.info("zone: server asks us to zone to %d:%d (%.1f, %.1f, %.1f)", zone_id, instance_id, x, y, z)
+        self.zone_requested = True
+        self.zone.send("OP_ZoneChange", self._zone_change_packet(zone_id, instance_id, x, y, z, rtype))
+
+    def _on_zone_change(self, payload):
+        if len(payload) < 96:
+            return
+        zone_id, instance_id = struct.unpack_from("<HH", payload, 64)
+        success = struct.unpack_from("<i", payload, 92)[0]
+        log.info("zone: zone change reply: zone %d:%d success %d", zone_id, instance_id, success)
+        if self.zone_change.done():
+            return
+        self.zone_change.set_result(True if success == 1 else success)
 
     def _on_delete_spawn(self, payload):
         if len(payload) >= 4:
@@ -367,51 +494,69 @@ class HeadlessClient:
                          len(self.spawns), st["sent"], st["recv"], st["resent"])
             await asyncio.sleep(0.5)
 
-    async def _behaviour(self, until):
-        """Phase 2 behaviours, picked by config: goto, wander, or stand still."""
+    def _steps_from_config(self):
         cfg = self.cfg
-        mode = cfg.get("behaviour", "stand")
-        if mode == "stand":
-            await asyncio.sleep(max(0.0, until - time.monotonic()))
-            return
-        maps_dir = cfg.get("maps_dir") or os.path.join(os.path.dirname(os.path.dirname(
+        if "steps" in cfg:
+            return cfg["steps"]
+        mode = cfg.get("behaviour", "stand")  # phase 2 shortcuts
+        if mode == "wander":
+            return [{"wander": {"seconds": 10 ** 9, "radius": cfg.get("wander_radius", 150),
+                                "pause": cfg.get("wander_pause_s", 3), "seed": cfg.get("seed")}}]
+        if mode == "goto":
+            return [{"goto": p} for p in cfg.get("goto", [])]
+        return []
+
+    def _walker(self):
+        maps_dir = self.cfg.get("maps_dir") or os.path.join(os.path.dirname(os.path.dirname(
             os.path.abspath(__file__))), "maps")
         nav = find_navmesh(maps_dir, self.zone_name, self.pos)
         if nav is None:
-            log.warning("no navmesh for %s under %s; standing still", self.zone_name, maps_dir)
-            await asyncio.sleep(max(0.0, until - time.monotonic()))
-            return
-        walker = Walker(self, nav)
-        if mode == "goto":
-            for goal in cfg.get("goto", []):
-                await walker.walk_to(tuple(goal))
-                await asyncio.sleep(1.0)
-            await asyncio.sleep(max(0.0, until - time.monotonic()))
-        elif mode == "wander":
-            rng = random.Random(cfg.get("seed"))
-            center = (self.pos[0], self.pos[1])
-            await walker.wander(center, float(cfg.get("wander_radius", 150)),
-                                float(cfg.get("wander_pause_s", 3)), rng, until)
-        else:
-            raise ValueError(f"unknown behaviour {mode!r}")
+            log.warning("no navmesh for %s under %s", self.zone_name, maps_dir)
+            return None
+        return Walker(self, nav)
 
-    async def stay(self, minutes: float):
-        """Stay in zone running the configured behaviour until time is up or we drop."""
-        until = time.monotonic() + minutes * 60 if minutes > 0 else float("inf")
+    async def stay(self, script, until):
+        """Run the script in this zone.  Returns "zoned" if we left the zone,
+        "done" when the time is up; raises if the connection drops."""
         closed = self.zone.session.closed
         hb = asyncio.ensure_future(self._heartbeat())
-        beh = asyncio.ensure_future(self._behaviour(until))
+
+        async def body():
+            walker = self._walker() if not script.done else None
+            if not script.done:
+                if walker is None:
+                    raise RuntimeError(f"steps need a navmesh for {self.zone_name}")
+                await script.run(self, walker, until)
+                log.info("script finished; standing by")
+            await asyncio.sleep(max(0.0, until - time.monotonic()))
+
+        task = asyncio.ensure_future(body())
+        zoned = asyncio.shield(self.zone_change)
         try:
-            done, _ = await asyncio.wait({beh, closed}, timeout=None if minutes <= 0 else
-                                         max(1.0, until - time.monotonic()) + 5,
-                                         return_when=asyncio.FIRST_COMPLETED)
-            if beh in done and beh.exception():
-                raise beh.exception()
+            await asyncio.wait({task, closed, zoned}, return_when=asyncio.FIRST_COMPLETED)
+            if self.zone_change.done() and self.zone_change.result() is True:
+                # moved by the server mid-step (portal, summon): the step is cut short
+                if not task.done():
+                    log.info("zone: moved out of %s by the server", self.zone_name)
+                return "zoned"
+            if not task.done() and not closed.done():
+                # a refused zone change: the step that asked sees it and raises
+                await asyncio.wait({task, closed}, return_when=asyncio.FIRST_COMPLETED)
+            if task.done():
+                exc = task.exception()
+                if isinstance(exc, Zoned):
+                    return "zoned"
+                if exc:
+                    raise exc
+                return "done"
         finally:
             hb.cancel()
-            beh.cancel()
-        if closed.done():
-            raise ConnectionError(f"zone session ended: {closed.result()}")
+            task.cancel()
+        if self.zone_requested:
+            # the server can drop the session before its success reply reaches us
+            log.info("zone: session closed after a server zone request; carrying on as zoned")
+            return "zoned"
+        raise ConnectionError(f"zone session ended: {closed.result()}")
 
     async def camp(self):
         """Leave cleanly, the way the real client does.
@@ -437,13 +582,24 @@ class HeadlessClient:
             self.zone.close()
 
     async def run(self):
+        minutes = float(self.cfg.get("stay_minutes", 10))
+        until = time.monotonic() + minutes * 60 if minutes > 0 else float("inf")
+        script = Script(self._steps_from_config())
         await self.login()
         host, port = await self.enter_world()
-        await self.zone_in(host, port)
-        try:
-            await self.stay(float(self.cfg.get("stay_minutes", 10)))
-        finally:
-            top = sorted(self.zone.counts.items(), key=lambda kv: -kv[1])[:15]
-            log.info("zone: packets received by opcode: %s", ", ".join(f"{k}={v}" for k, v in top))
-            if not self.zone.session.closed.done():
-                await self.camp()
+        while True:
+            await self.zone_in(host, port)
+            result = "error"
+            try:
+                result = await self.stay(script, until)
+            finally:
+                top = sorted(self.zone.counts.items(), key=lambda kv: -kv[1])[:12]
+                log.info("zone: packets received by opcode: %s", ", ".join(f"{k}={v}" for k, v in top))
+                if result == "zoned":
+                    log.info("zone: leaving %s", self.zone_name)
+                    self.zone.close()
+                elif not self.zone.session.closed.done():
+                    await self.camp()
+            if result != "zoned":
+                return
+            host, port = await self.enter_world(zoning=True)

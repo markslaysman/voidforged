@@ -16,6 +16,7 @@ import os
 import struct
 
 from .navmesh import NavMesh
+from .watermap import WaterMap
 
 log = logging.getLogger("hc.move")
 
@@ -52,6 +53,15 @@ def find_navmesh(maps_dir, zone, pos):
         gz = nm.ground_z(pos[0], pos[1], pos[2])
         if gz is not None and abs(gz - pos[2]) < 15:
             log.info("navmesh %s (%d polygons) covers our position", name, len(nm.polys))
+            wtr = os.path.join(maps_dir, "water", name[:-4] + ".wtr")
+            if os.path.exists(wtr):
+                try:
+                    counts = nm.tag_regions(WaterMap(wtr))
+                    log.info("water map %s: polygons tagged %s", os.path.basename(wtr), counts or "none")
+                except Exception as e:
+                    log.warning("could not read %s: %s", wtr, e)
+            else:
+                log.info("no water map %s; liquids and zone lines unknown", wtr)
             return nm
         log.info("navmesh %s does not cover (%.1f, %.1f, %.1f)", name, *pos)
     return None

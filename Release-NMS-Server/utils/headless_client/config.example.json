@@ -22,5 +22,29 @@
   ],
   "wander_radius": 150,
   "wander_pause_s": 3,
-  "seed": null
+  "seed": null,
+  "cauth_key": null,
+  "steps": [
+    {
+      "click_door": {
+        "name": "IT78"
+      }
+    },
+    {
+      "stand": 30
+    },
+    {
+      "wander": {
+        "seconds": 120,
+        "radius": 150,
+        "pause": 3
+      }
+    },
+    {
+      "zone_line": {
+        "zone_id": 151
+      }
+    }
+  ],
+  "_steps_help": "steps override behaviour; see hc/script.py. cauth_key: the server's patch check key (Custom:ServerAuthKey), local config only."
 }

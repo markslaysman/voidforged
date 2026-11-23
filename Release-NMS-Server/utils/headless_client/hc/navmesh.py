@@ -29,8 +29,17 @@ POLYTYPE_OFFMESH = 1
 
 # area costs from PathfinderNavmesh::FindPath
 AREA_COST = {0: 1.0, 1: 3.0, 2: 5.0, 4: 1.0, 5: 2.0, 6: 2.0, 7: 4.0, 8: 1.0, 9: 0.1, 10: 0.1}
-# default include flags used by the server for normal walking (PathingNotDisabled)
-DEFAULT_INCLUDE = 0xFFFF ^ 0  # every flag; refine once we need lava/water avoidance
+# PathingPolyFlags (zone/pathfinder_interface.h)
+FLAG_NORMAL, FLAG_WATER, FLAG_LAVA, FLAG_ZONELINE = 1, 2, 4, 8
+FLAG_VWATER, FLAG_PORTAL, FLAG_DISABLED = 128, 512, 2048
+DEFAULT_INCLUDE = 0xFFFF
+# never walk through lava or disabled polygons; water is allowed at the
+# server's area cost (3x) unless the caller also excludes FLAG_WATER|FLAG_VWATER
+DEFAULT_EXCLUDE = FLAG_LAVA | FLAG_DISABLED
+
+
+def passable(poly, include=DEFAULT_INCLUDE, exclude=DEFAULT_EXCLUDE):
+    return bool(poly.flags & include) and not (poly.flags & exclude)
 
 
 def _align4(n):
@@ -85,6 +94,42 @@ class NavMesh:
                     li = nxt
                     guard += 1
         self._build_grid()
+
+    def tag_regions(self, watermap):
+        """Mark polygons that lie in water, lava or zone lines (server water map).
+
+        Sets the same flag bits and area ids the server's pathing uses, so the
+        filter and AREA_COST treat them like a navmesh built with liquids.
+        Returns {region name: polygon count}.
+        """
+        from .watermap import LAVA, NAMES, SLIME, VWATER, WATER, ZONELINE, ICE
+        flag_area = {WATER: (FLAG_WATER, 1), LAVA: (FLAG_LAVA, 2), VWATER: (FLAG_VWATER, 7),
+                     SLIME: (32, 5), ICE: (64, 6)}
+        counts = {}
+        self.zone_line_polys = []
+        for p in self.polys:
+            if p.ptype == POLYTYPE_OFFMESH:
+                continue
+            r = watermap.region(p.center[0], p.center[2], p.center[1] + 1.0)
+            if r == 0:
+                continue
+            counts[NAMES.get(r, str(r))] = counts.get(NAMES.get(r, str(r)), 0) + 1
+            if r == ZONELINE:
+                p.flags |= FLAG_ZONELINE
+                self.zone_line_polys.append(p)
+            elif r in flag_area:
+                p.flags, p.area = flag_area[r]
+        return counts
+
+    def zone_lines(self, eq_pos, max_dist=None):
+        """Zone-line polygon centres (EQ coords), nearest first."""
+        out = []
+        for p in getattr(self, "zone_line_polys", []):
+            c = (p.center[0], p.center[2], p.center[1])
+            d = math.dist(c[:2], eq_pos[:2])
+            if max_dist is None or d <= max_dist:
+                out.append((d, c))
+        return [c for _, c in sorted(out)]
 
     def _strip_salt(self, ref):
         return ref & ((1 << (self.tile_bits + self.poly_bits)) - 1)
@@ -194,7 +239,7 @@ class NavMesh:
                 return a[1] + (c[1] - a[1]) * u + (b[1] - a[1]) * v
         return None
 
-    def nearest_poly(self, pt, ext=(5.0, 100.0, 5.0)):
+    def nearest_poly(self, pt, ext=(5.0, 100.0, 5.0), exclude=0):
         """(poly, point on poly) nearest to pt within ext, like findNearestPoly."""
         c = self.CELL
         best, best_pt, best_d = None, None, float("inf")
@@ -205,6 +250,8 @@ class NavMesh:
                     if id(poly) in seen:
                         continue
                     seen.add(id(poly))
+                    if poly.flags & exclude:
+                        continue
                     if (poly.bmax[0] < pt[0] - ext[0] or poly.bmin[0] > pt[0] + ext[0] or
                             poly.bmax[2] < pt[2] - ext[2] or poly.bmin[2] > pt[2] + ext[2] or
                             poly.bmax[1] < pt[1] - ext[1] or poly.bmin[1] > pt[1] + ext[1]):
@@ -245,7 +292,7 @@ class NavMesh:
         return None
 
     def find_poly_path(self, start_poly, start_pt, end_poly, end_pt, include=DEFAULT_INCLUDE,
-                       max_nodes=20000):
+                       exclude=DEFAULT_EXCLUDE, max_nodes=20000):
         def dist(p, q):
             return math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2)
 
@@ -263,7 +310,7 @@ class NavMesh:
                 best_poly = poly
                 break
             for n, edge, side, bmin, bmax in poly.links:
-                if not (n.flags & include):
+                if not passable(n, include, exclude):
                     continue
                 if poly.ptype == POLYTYPE_OFFMESH or n.ptype == POLYTYPE_OFFMESH:
                     npos = n.center
@@ -334,7 +381,7 @@ class NavMesh:
             pts.append(end_pt)
         return pts
 
-    def find_path(self, start_eq, end_eq):
+    def find_path(self, start_eq, end_eq, exclude=DEFAULT_EXCLUDE):
         """EQ (x, y, z) to EQ (x, y, z): list of EQ waypoints, plus a 'complete' flag.
 
         An incomplete path ends at the reachable point nearest the goal, as on
@@ -342,11 +389,11 @@ class NavMesh:
         """
         s = (start_eq[0], start_eq[2], start_eq[1])
         e = (end_eq[0], end_eq[2], end_eq[1])
-        sp, spt = self.nearest_poly(s)
-        ep, ept = self.nearest_poly(e)
+        sp, spt = self.nearest_poly(s)  # where we stand, whatever it is
+        ep, ept = self.nearest_poly(e, exclude=exclude)
         if sp is None or ep is None:
             return [], False
-        polys, complete = self.find_poly_path(sp, spt, ep, ept)
+        polys, complete = self.find_poly_path(sp, spt, ep, ept, exclude=exclude)
         if not complete:
             last = polys[-1]
             _, ept = last, self.nearest_point_on(last, e)
@@ -368,8 +415,8 @@ class NavMesh:
         poly, pt = self.nearest_poly((x, z_hint, y), ext=(2.0, 50.0, 2.0))
         return None if poly is None else pt[1]
 
-    def reachable_from(self, eq_pos):
-        """Every polygon connected to the one under eq_pos."""
+    def reachable_from(self, eq_pos, exclude=DEFAULT_EXCLUDE):
+        """Every polygon connected to the one under eq_pos (through passable ones)."""
         start, _ = self.nearest_poly((eq_pos[0], eq_pos[2], eq_pos[1]))
         if start is None:
             return []
@@ -377,7 +424,7 @@ class NavMesh:
         while stack:
             p = stack.pop()
             for n, *_ in p.links:
-                if id(n) not in seen:
+                if id(n) not in seen and not (n.flags & exclude):
                     seen[id(n)] = n
                     stack.append(n)
         return list(seen.values())

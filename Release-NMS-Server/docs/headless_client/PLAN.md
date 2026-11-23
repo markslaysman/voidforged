@@ -86,6 +86,16 @@ drift from what the server uses.
 - **Leaving:** Camp starts the server's camp timer (29 s, 0.1 s in the
   Bazaar), and the server saves when it fires. The client then sends Logout,
   and the server replies and disconnects. That's what the real client does.
+- **Patch check (Custom:ServerAuthStats):** a client that never answers is
+  told "You are not using the latest ... client" every 6 s from about 20 s
+  after zone-in, and is moved to the Bazaar after 66 s (`client_process.cpp`).
+  The patched client answers automatically (`FireCAuthHandshake` in
+  `eqgame_dll/eqgame.cpp`). OP_ServerAuthStats stat key 1 carries the class
+  bitmask, and the client sends OP_CAuth (260 bytes) with the 8-byte
+  `bitmask * spawn_id` XOR'd with the server's auth key. OP_CAuth is a
+  connected-only opcode, so it is sent after ClientReady, and the server
+  echoes it back when accepted. The key lives only in `config.local.json`
+  (`cauth_key`), and the packet is never logged.
 - World sends the zone as its configured address (the tailnet one), and that
   works from the LAN too. Zone sessions use the compression pass; login and
   world use none.
@@ -112,9 +122,22 @@ drift from what the server uses.
      the saved position matched the client's.
    - Maps aren't in git. Copy `<runtime>/maps/nav/<zone>*.nav` into
      `utils/headless_client/maps/nav/` (gitignored) or set `maps_dir`.
-   - Still to do: zone lines (OP_ZoneChange, then a new zone session without
-     going back to login), doors, water and lava flags, and `.map` line of
-     sight for when the navmesh is missing.
+   - **Finished 2026-11-22:**
+     - **Zone lines:** walk into the zone line region (from the water map),
+       send OP_ZoneChange, then go back to world with the zoning flag and
+       zone in. There's no new login.
+     - **Doors:** OP_SpawnDoor is parsed, OP_ClickDoor is sent, and a
+       teleport door's OP_RequestClientZoneChange is answered.
+     - **Water and lava:** the server's navmeshes have no liquid flags, so
+       polygons are tagged from `maps/water/<zone>.wtr` (`hc/watermap.py`).
+       Paths skip lava by default.
+     - **Moves started by the server** (portals, summons, the patch check)
+       carry on in the new zone.
+     - Behaviour is a list of `steps` in the config (`hc/script.py`): stand,
+       wander, goto, zone_line and click_door.
+     - Tested live: Bazaar → Shadowhaven → Bazaar by zone line, door IT78 to
+       East Commonlands, and 3.5 minutes there with the patch check answered.
+   - Not done: `.map` line of sight for when the navmesh is missing.
 3. **Targeting, melee and casting.** Track spawns (ZoneEntry/NewSpawn/
    DeleteSpawn/MobUpdate/HPUpdate). Then: target (TargetMouse), auto attack,
    cast (CastSpell / BeginCast / InterruptCast), mem spells from the player
@@ -135,6 +158,31 @@ drift from what the server uses.
    by service name or the LAN IP. Credentials come from a mounted, gitignored
    file. It runs after the nightly build or on demand, and writes reports to
    `~/voidforged/headless/`.
+
+## Stretch goals (2026-11-22)
+
+1. **Merric, Sylvie and Nixie play on their own**, rifts included. The bot
+   decides spells, burns and timing; the user's MQ2/AutoCombat settings give
+   the starting rules. Needed first:
+   - Phase 3, plus:
+     - spells and abilities (spell bar, buffs, mana, cooldowns, pets);
+     - group play (follow, assist, heal and buff each other, loot);
+     - a priority-based decision layer;
+     - the rift flow (Rift Keeper, tiers, champion affixes, claims).
+   - Blockers: World:MaxClientsPerIP 2 (a third client needs a GM account or
+     the user's go to change it), and each account's credentials in
+     `config.local.json`.
+   - These are real characters, so new behaviour is tried on Testtest first.
+2. **Gear chosen for each class, and dynamic items rerolled for the best
+   rolls.** Scoring builds on the dynamic items system:
+   - `dynamic_affix_pool` gives each class's affix weights and min/max rolls.
+     The weights act as a class stat value table, and the ranges show how
+     close a roll is to the top. Use #dyninfo's compare and roll ranges
+     (`zone/dynamic_items.cpp`).
+   - Set bonuses, tier ladders and the uncapped % stats (DynamicItemPctCap 0)
+     also count.
+   - Rerolls spend real currency, so each session and item gets a budget and
+     an "accept above X% of max" stop, and every reroll is logged.
 
 ## Rules for test runs
 
