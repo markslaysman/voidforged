@@ -96,6 +96,7 @@ class RiftState:
         self.reenter_next = 0.0  # follower: earliest time to say "re-enter" again
         self.min_hp = 100.0      # lowest HP % anyone in the party had this rift
         self.server_deepest = None  # our deepest clear as the server has it (Zebuxoruk tells us)
+        self.cleaned = False     # said "close" once at the start of this run
         self.record = None
 
 
@@ -166,22 +167,29 @@ async def server_deepest(c, w):
     """Ask Zebuxoruk about rifts and read our deepest clear from his answer
     ("Your deepest Fracture: Tier N"; no line at all means none yet)."""
     found = []
+    said_none = []
 
     def hook(text):
         m = DEEPEST_RE.search(text)
         if m:
             found.append(int(m.group(1)))
+        elif "Choose how deep you would tear the Fabric" in text:
+            said_none.append(True)  # the tier menu came, but no deepest line: no clears yet
     c.zone.text_hooks.append(hook)
     try:
         if not await speak(c, w, KEEPER, "rifts"):
             return None
         for _ in range(10):
-            if found:
+            if found or (said_none and _ >= 2):  # the deepest line follows the menu
                 break
             await asyncio.sleep(0.5)
     finally:
         c.zone.text_hooks.remove(hook)
-    return found[0] if found else 0
+    if found:
+        return found[0]
+    if said_none:
+        return 0
+    return None  # no answer we could read: unknown, not "none"
 
 
 def _tier(st, args):
@@ -284,9 +292,21 @@ async def run(script, c, w, args, until):
             log.info("rift: re-enter did nothing; the rift must be over")
             st.active = False
             continue
+        if not st.cleaned:
+            # a rift left over from an earlier run (stopped, or everyone died) would block a new one
+            st.cleaned = True
+            await speak(c, w, KEEPER, "close")
+            await asyncio.sleep(3)
         if st.server_deepest is None and not str(args.get("tier", "auto")).isdigit():
             st.server_deepest = await server_deepest(c, w)
             log.info("rift: Zebuxoruk says our deepest clear is tier %s", st.server_deepest)
+            if st.server_deepest is None:
+                tries += 1
+                log.warning("rift: could not read our deepest tier from Zebuxoruk (try %d)", tries)
+                if tries >= 3:
+                    return
+                await asyncio.sleep(5)
+                continue
         tier = _tier(st, args)
         st.tier = tier
         await speak(c, w, KEEPER, f"tier {tier}")
