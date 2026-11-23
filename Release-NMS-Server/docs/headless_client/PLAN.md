@@ -231,9 +231,10 @@ that can be improved later.
    CheckStackConflict) casts a buff only when it would stack or improve on
    what's there. It refreshes when 3 tics are left. A buff that lands but
    never shows is dropped for 10 minutes.
-4. **Spell bar:** the bot keeps the bar matching the Triune loadout and
-   memorizes missing spells itself. Next, it swaps a gem whose spell is
-   useless (e.g. a blocked buff) for the best spell in the book.
+4. **Spell bar:** the bot's own (`hc/spellbar.py`). It memorizes loadout
+   spells missing from the bar, and swaps a gem doing nothing (a buff
+   blocked by a lasting buff, or an unused spell) for the blocker from its
+   own book, or else the newest useful self buff that would stack.
 5. **Discs, AAs and clickies:** not built yet (other opcodes); gem rules
    only for now.
 6. **Downtime buffing:** follows each loadout's `downtime_buffing`.
