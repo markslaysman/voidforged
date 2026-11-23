@@ -150,6 +150,11 @@ class Script:
             if (cb.hp_pct() < rest_below or (nuke and cb.mana_pct() < 30)) and not current_attacker(c):
                 await self._rest(c, end)
                 continue
+            if c.brain and not current_attacker(c):
+                pick = c.brain.next_cast(None, in_combat=False)
+                if pick:
+                    await self._brain_cast(c, None, pick)
+                    continue
             mob = current_attacker(c) or pick_mob(c, center, radius, max_level, names, give_up)
             if mob is None:
                 log.info("hunt: nothing to fight within %.0f; waiting", radius)
@@ -165,6 +170,8 @@ class Script:
         cb = c.combat
         sid = mob.spawn_id
         cb.target(sid)
+        if c.brain:
+            c.brain.new_fight(mob)
         started = time.monotonic()
         last_nuke = 0.0
         attacking = False
@@ -180,6 +187,11 @@ class Script:
                 log.info("fight: giving up on %s", mob.name)
                 break
             d = math.dist(c.pos[:2], (mob.x, mob.y))
+            if c.brain:
+                pick = c.brain.next_cast(mob, chasing=d > 15)
+                if pick:
+                    await self._brain_cast(c, mob, pick)
+                    continue
             if nuke and c.gem_of(nuke) and d < c.spells.num(nuke, "range", 200) * 0.9 \
                     and time.monotonic() - last_nuke > c.spells.num(nuke, "recast_time", 1500) / 1000 + 0.5 \
                     and cb.mana >= c.spells.num(nuke, "mana", 0):
@@ -194,11 +206,13 @@ class Script:
                     break
                 # close in; walk_to follows the whole path, then we look again
                 before = d
-                await w.walk_to((mob.x, mob.y, mob.z), stop_within=4)
-                await asyncio.sleep(0.25)
-                if math.dist(c.pos[:2], (mob.x, mob.y)) > before - 2:
+                # head for where it will be, and look again every 2 s
+                lead = min(d / max(w.speed, 1), 4.0)
+                await w.walk_to(mob.predict(lead), stop_within=4, max_s=2.0)
+                await asyncio.sleep(0.05)
+                if before > 12 and math.dist(c.pos[:2], (mob.x, mob.y)) > before - 2:
                     stuck += 1
-                    if stuck >= 3:
+                    if stuck >= 6:
                         log.info("fight: cannot reach %s", mob.name)
                         break
                 else:
@@ -214,6 +228,17 @@ class Script:
         if attacking:
             cb.attack(False)
         return False
+
+    async def _brain_cast(self, c, mob, pick):
+        gem, sid, tid, rule = pick
+        cb = c.combat
+        if mob is not None and tid == mob.spawn_id:
+            face(c, mob)
+        res = await cb.cast(gem, sid, tid)
+        c.brain.cast_done(gem, sid, res)
+        log.info("brain: %s (gem %d, %s, %s %s) -> %s%s", c.spells.name(sid), gem, rule.get("target"),
+                 rule.get("when"), rule.get("pct"), res,
+                 f" (mob {cb.mob_hp.get(mob.spawn_id, 100):.0f}%)" if mob is not None else "")
 
     async def _rest(self, c, end):
         cb = c.combat

@@ -82,27 +82,38 @@ class Walker:
     def path_to(self, goal):
         return self.nav.find_path(tuple(self.c.pos), goal)
 
-    async def walk_to(self, goal, stop_within=1.0):
-        """Follow a navmesh path to goal.  Returns True if we got there."""
+    async def walk_to(self, goal, stop_within=1.0, max_s=None):
+        """Follow a navmesh path to goal.  Returns True if we got there.
+        max_s stops early (for chasing something that moves)."""
+        import time
+        t_end = time.monotonic() + max_s if max_s else None
         path, complete = self.path_to(goal)
         if not path:
             log.warning("walker: no path from (%.1f, %.1f) to (%.1f, %.1f)",
                         self.c.pos[0], self.c.pos[1], goal[0], goal[1])
             return False
         length = sum(math.dist(a[:2], b[:2]) for a, b in zip(path, path[1:]))
-        log.info("walker: to (%.1f, %.1f, %.1f), %d waypoints, %.0f units, %s",
+        (log.debug if max_s else log.info)("walker: to (%.1f, %.1f, %.1f), %d waypoints, %.0f units, %s",
                  goal[0], goal[1], goal[2], len(path), length,
                  "complete" if complete else "partial (goal not reachable)")
         for wp in path[1:]:
-            await self._leg(wp)
+            await self._leg(wp, t_end)
             if self.c.zone.session.closed.done():
                 return False
+            if t_end and time.monotonic() >= t_end:
+                self.c.send_position(moving=False)
+                return False
+            if math.dist(self.c.pos[:2], goal[:2]) <= stop_within:
+                break
         self.c.send_position(moving=False)
         return complete and math.dist(self.c.pos[:2], goal[:2]) <= max(stop_within, 2.0)
 
-    async def _leg(self, wp):
+    async def _leg(self, wp, t_end=None):
+        import time
         c = self.c
         while True:
+            if t_end and time.monotonic() >= t_end:
+                return
             x, y, z = c.pos
             dx, dy = wp[0] - x, wp[1] - y
             d = math.hypot(dx, dy)

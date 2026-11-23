@@ -29,6 +29,15 @@ class Spawn:
     runspeed: float = 0.7
     pet_owner: int = 0
     temp_pet: int = 0
+    vx: float = 0.0       # estimated from position updates, units/s
+    vy: float = 0.0
+    seen: float = 0.0     # monotonic time of the last position update
+
+    def predict(self, ahead_s):
+        """Where it will be in ahead_s seconds, going by its recent speed."""
+        import time
+        dt = min(max(0.0, time.monotonic() - self.seen) + ahead_s, 8.0) if self.seen else 0.0
+        return (self.x + self.vx * dt, self.y + self.vy * dt, self.z)
 
 
 def _cstr(buf, i):

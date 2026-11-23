@@ -21,6 +21,7 @@ from .movement import Walker, find_navmesh, eq12, parse_server_position
 from .script import Script, Zoned
 from .profile import Profile
 from .combat import Combat, Spells
+from .brain import Brain, load_loadout
 from .spawn import parse_spawn
 
 log = logging.getLogger("hc")
@@ -156,6 +157,20 @@ class HeadlessClient:
         self.combat = Combat(self)
         self.profile = None
         self.gems = {}  # gem number -> spell id
+        self.brain = None
+        tdir = cfg.get("triune_dir")
+        if tdir:
+            path = os.path.join(tdir, f"triune_loadout__{cfg['character']}.lua")
+            try:
+                lo = load_loadout(path, cfg["character"])
+            except Exception as e:
+                lo = None
+                log.warning("could not read %s: %s", path, e)
+            if lo:
+                self.brain = Brain(self, lo)
+                log.info("brain: Triune loadout for %s: %d gem rules, classes %s, style %s",
+                         cfg["character"], len(self.brain.rules), lo.get("classes"),
+                         lo.get("control", {}).get("combat_style"))
 
     def spell_id(self, spell):
         """A spell id from an id or a name in our book."""
@@ -325,6 +340,7 @@ class HeadlessClient:
             log.warning("zone: could not read the player profile: %s", e)
         if self.profile:
             self.gems = self.profile.gems()
+            log.info("zone: gems %s", ", ".join(f"{g}={self.spells.name(s)}" for g, s in sorted(self.gems.items())))
             self.combat.hp = self.profile.cur_hp
             self.combat.mana = self.profile.mana
         if self.cfg.get("dump_profile"):
@@ -487,7 +503,14 @@ class HeadlessClient:
             self.heading = h / 4.0
         s = self.spawns.get(sid)
         if s:
-            s.x, s.y, s.z, s.heading = x, y, z, h
+            now = time.monotonic()
+            if s.seen:
+                dt = now - s.seen
+                if 0.5 < dt < 15:
+                    s.vx, s.vy = (x - s.x) / dt, (y - s.y) / dt
+                elif dt >= 15:
+                    s.vx = s.vy = 0.0
+            s.x, s.y, s.z, s.heading, s.seen = x, y, z, h, now
 
     def send_position(self, moving=False, velocity=(0.0, 0.0, 0.0), animation=0):
         """OP_ClientUpdate: PlayerPositionUpdateClient_Struct (46 bytes, packed).

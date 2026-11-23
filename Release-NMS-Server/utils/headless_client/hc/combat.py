@@ -96,6 +96,8 @@ class Combat:
         self.damage_done = 0
         self.last_hit = 0.0
         self.attackers = {}       # spawn id -> last time it hit us
+        self.buffs = {}           # buff slot -> spell id (ours)
+        self.buff_info = {}       # buff slot -> (caster name, tics left, monotonic time seen)
 
     # ------------------------------------------------------------ wiring
     def register(self, ch):
@@ -109,6 +111,8 @@ class Combat:
         ch.handlers["OP_BeginCast"] = self._on_begin_cast
         ch.handlers["OP_InterruptCast"] = self._on_interrupt
         ch.handlers["OP_ChannelMessage"] = self._on_chat
+        ch.handlers["OP_BuffCreate"] = self._on_buffs
+        ch.handlers["OP_Buff"] = self._on_buff
 
     @property
     def me_id(self):
@@ -193,6 +197,67 @@ class Combat:
             if self.cast_result and not self.cast_result.done():
                 self.cast_result.set_result("interrupted")
             self.casting = None
+
+    def _on_buffs(self, p):
+        """OP_BuffCreate: entity u32, tic timer u32, all u8, count u16, then per buff
+        slot u32, spell u32, tics u32, hits u32, caster\0; then type u8."""
+        if len(p) < 11:
+            return
+        ent, _, all_buffs, count = struct.unpack_from("<IIBH", p)
+        if ent != self.me_id or p[-1] != 0:
+            return  # someone else's, or the target/pet window
+        if all_buffs:
+            self.buffs.clear()
+        i = 11
+        for _ in range(count):
+            if i + 16 > len(p):
+                break
+            slot, spell, tics, hits = struct.unpack_from("<IIII", p, i)
+            i += 16
+            end = p.index(b"\x00", i)
+            caster = p[i:end].decode("latin-1")
+            i = end + 1
+            if spell in (0xFFFFFFFF, 0):
+                self.buffs.pop(slot, None)
+                self.buff_info.pop(slot, None)
+            else:
+                self.buffs[slot] = spell
+                self.buff_info[slot] = (caster, tics, time.monotonic())
+        if all_buffs:
+            log.info("fight: %d buffs on us: %s", len(self.buffs),
+                     ", ".join(self.c.spells.name(s) for s in self.buffs.values()))
+
+    def _on_buff(self, p):
+        """OP_Buff (SpellBuffPacket_Struct, 100 bytes): entity, buff (spell at +12),
+        slot at 92, bufffade at 96 (1 = fades).  A refresh comes only as this."""
+        if len(p) < 100:
+            return
+        ent = struct.unpack_from("<I", p)[0]
+        if ent != self.me_id:
+            return
+        spell, duration = struct.unpack_from("<II", p, 12)
+        slot, fade = struct.unpack_from("<II", p, 92)
+        if fade == 1 or spell in (0, 0xFFFFFFFF):
+            self.buffs.pop(slot, None)
+            self.buff_info.pop(slot, None)
+        else:
+            self.buffs[slot] = spell
+            caster = self.buff_info.get(slot, ("", 0, 0))[0]
+            self.buff_info[slot] = (caster, duration, time.monotonic())
+
+    def current_buffs(self):
+        """{slot: (spell id, caster, tics left now)} for the buff planner."""
+        now = time.monotonic()
+        out = {}
+        me = self.c.cfg["character"]
+        for slot, sid in self.buffs.items():
+            caster, tics, seen = self.buff_info.get(slot, ("", 0, now))
+            left = tics - int((now - seen) / 6) if tics < 0xFFFF0000 else 10 ** 6  # 6 s per tic
+            out[slot] = (sid, "self" if caster in ("", me) else caster, left)
+        return out
+
+    def has_buff_from(self, spell_id):
+        return spell_id is not None and spell_id in self.buffs.values()
 
     def _on_chat(self, p):
         try:
@@ -281,6 +346,8 @@ def pick_mob(c, center, radius, max_level, names=None, avoid=()):
         if math.dist(center[:2], (s.x, s.y)) > radius:
             continue
         d = math.dist(c.pos[:2], (s.x, s.y))
+        # a wandering mob is harder to catch: count it as further away
+        d += 15 * math.hypot(s.vx, s.vy)
         if best_d is None or d < best_d:
             best, best_d = s, d
     return best

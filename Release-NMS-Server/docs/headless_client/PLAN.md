@@ -217,6 +217,27 @@ drift from what the server uses.
    a cheap/better model split keep costs down. Keys stay in local config or
    environment variables.
 
+## Decisions the bot makes itself
+
+The user's rule (2026-11-22): the characters run with no intervention, so
+every open question becomes something the bot decides, with a safe default
+that can be improved later.
+
+1. **Rule order:** heals ("my HP <="), then cures, mana, buffs, then damage,
+   in gem order inside each group.
+2. **Burns:** burn_only rules fire on a named mob (Triune's "boss"). Later:
+   rift and raid bosses, and fights going badly.
+3. **Buffs:** the buff planner (`hc/buffplan.py`, a copy of the server's
+   CheckStackConflict) casts a buff only when it would stack or improve on
+   what's there. It refreshes when 3 tics are left. A buff that lands but
+   never shows is dropped for 10 minutes.
+4. **Spell bar:** the bot keeps the bar matching the Triune loadout and
+   memorizes missing spells itself. Next, it swaps a gem whose spell is
+   useless (e.g. a blocked buff) for the best spell in the book.
+5. **Discs, AAs and clickies:** not built yet (other opcodes); gem rules
+   only for now.
+6. **Downtime buffing:** follows each loadout's `downtime_buffing`.
+
 ## Rules for test runs
 
 - Test accounts and characters only. World:MaxClientsPerIP is 2 (GMs are
