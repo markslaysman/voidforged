@@ -249,8 +249,9 @@ that can be improved later.
    source and attuneable items that are not bound yet are never swapped
    (decisions for later).
 8. **Loot** (`hc/loot.py`): each personal loot offer is inspected (an item
-   link click) and answered: keep upgrades, better weapons, augments and
-   NO DROP items; sell the rest when it has a price; leave it to expire
+   link click) and answered: keep upgrades, better weapons, augments,
+   NO DROP items and anything a quest script mentions (data/quest_items.txt,
+   a read-only export of the item ids in quests, plugins and lua_modules); sell the rest when it has a price; leave it to expire
    when there's neither a price nor room. It never destroys or passes loot.
    `loot_keep` in the config is a list of names that are always kept.
 9. **Party** (`hc/group.py`, `run.py --party Leader,Member,...`): our

@@ -4,7 +4,8 @@ loot for each of us, and an offer we never answer expires (Custom:NmsLootOfferEx
 For each offer we inspect the item (OP_ItemLinkClick, answered by an OP_ItemPacket
 "view link"), score it with hc/gear.py and answer with OP_NmsLootDecision:
 
-  keep   an upgrade, a weapon we might use, an augment, or anything NO DROP
+  keep   an upgrade, a weapon we might use, an augment, anything NO DROP, or an
+         item a quest script mentions (data/quest_items.txt)
   sell   gear that is no upgrade, and other tradeable items that have a price
   (none) when it can't be sold and we have no room: the offer is left to expire
 
@@ -13,6 +14,7 @@ We never destroy or pass loot (passing waits for group play).
 
 import asyncio
 import logging
+import os
 import struct
 
 from .inventory import GENERAL
@@ -49,6 +51,7 @@ class Loot:
         self.views = {}       # item id -> Item, from view-link packets
         self.waiting = {}     # item id -> future
         self.kept = self.sold = self.left = 0
+        self._quest_items = None
 
     # ------------------------------------------------------------ packets
     def on_offer(self, p):
@@ -83,6 +86,20 @@ class Loot:
     def answer(self, offer, action):
         pkt = (struct.pack("<HIIB", 0, offer["offer_id"], offer["item_id"], action) + b"\x00" * 64)
         self.c.zone.send("OP_NmsLootDecision", pkt)
+
+    def quest_items(self):
+        """Item ids the server's quest scripts mention (data/quest_items.txt, a read-only
+        export: ids found in quests/plugins/lua_modules that are items)."""
+        if self._quest_items is None:
+            here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            path = self.c.cfg.get("quest_items_file") or os.path.join(here, "data", "quest_items.txt")
+            try:
+                with open(path, encoding="utf-8") as f:
+                    self._quest_items = {int(x) for x in f.read().split() if x.isdigit()}
+            except OSError:
+                self._quest_items = set()
+                log.warning("loot: no %s; quest items may get sold", path)
+        return self._quest_items
 
     # ------------------------------------------------------------ choices
     def free_space(self):
@@ -126,6 +143,8 @@ class Loot:
                         return (KEEP if room else None), f"upgrade +{g:.0f} but it attunes; kept, not worn"
                     return (KEEP if room else None), f"upgrade for {slot_label(slot)} (+{g:.0f})"
             why = "no upgrade" if slot is not None else (g or "not for us")
+            if offer["item_id"] in self.quest_items():
+                return (KEEP if room else None), f"{why}, but a quest uses it"
             if self._sellable(it):
                 return SELL, why
             if st.get("nodrop", 1) == 0:
@@ -133,6 +152,8 @@ class Loot:
             return None, f"{why}, nothing to sell"
         if st.get("nodrop", 1) == 0:
             return (KEEP if room else None), "NO DROP"
+        if offer["item_id"] in self.quest_items():
+            return (KEEP if room else None), "a quest uses it"
         if self._sellable(it):
             return SELL, "vendor item"
         return (KEEP if room else None), "no sell value"
