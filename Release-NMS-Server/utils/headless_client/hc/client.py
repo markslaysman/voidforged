@@ -25,6 +25,7 @@ from .brain import Brain, load_loadout
 from .gear import ArmorSets, GearScorer
 from .loot import Loot
 from .group import Group
+from .merchant import Merchant
 from .inventory import (Inventory, parse as parse_inventory, parse_item_packet, parse_slot,
                         OWN_PACKETS, OWN_SLOT_TYPES)
 from .spawn import parse_spawn
@@ -175,6 +176,7 @@ class HeadlessClient:
         self.inventory = Inventory()
         self.loot = Loot(self)
         self.group = Group(self)
+        self.merchant = Merchant(self)
         self.party = None
         self.zone_ready = False
         self._gear = None
@@ -371,6 +373,7 @@ class HeadlessClient:
         ch.handlers["OP_ItemLinkResponse"] = self._on_item_view
         self.combat.register(ch)
         self.group.register(ch)
+        self.merchant.register(ch)
         self.combat.dead.clear()
         self.combat.me_dead = False
         self.combat.buffs_seen = False

@@ -51,6 +51,7 @@ class Script:
         self.gear_warned = set()
         self.gear_tried = set()   # (item id, slot): try each swap once, in case the server refuses it
         self.invited = {}         # name -> time we may invite them again
+        self.sell_next = 0.0      # earliest time we try the vault merchant again
         self.waiting_for = {}     # name -> what we last said we wait for
 
     @property
@@ -185,6 +186,11 @@ class Script:
             log.info("waypoint: asked for waypoint %d (try %d)", wid, attempt)
             await asyncio.sleep(float(args.get("_wait", 10)))
         log.info("waypoint: still in %s; the waypoint may be locked", c.zone_name)
+
+    async def _sell(self, c, w, args, until):
+        """Sell looted junk through the vault merchant now."""
+        n = await c.merchant.sell_junk()
+        log.info("sell: sold %d item(s)", n)
 
     async def _say(self, c, w, args, until):
         c.combat.say(args["text"], args.get("channel", "say"), args.get("to", ""))
@@ -322,6 +328,12 @@ class Script:
     async def _loot_and_gear(self, c):
         """Answer loot offers, then wear one upgrade from the bags.  True if we did something."""
         did = await c.loot.decide_pending() > 0
+        # bags getting full: sell what we looted that the rules call junk
+        low_on_room = c.loot.free_space() <= int(c.cfg.get("sell_when_free", 6))
+        if low_on_room and not c.combat.casting and time.monotonic() > self.sell_next:
+            self.sell_next = time.monotonic() + 120
+            if await c.merchant.sell_junk() > 0:
+                return True
         gear = c.gear()
         if gear is None or c.combat.casting or c.inventory.get(0, 33) is not None:
             return did

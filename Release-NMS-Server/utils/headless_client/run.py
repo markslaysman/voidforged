@@ -98,6 +98,7 @@ def main():
     ap.add_argument("--character", help="override the character name")
     ap.add_argument("--behaviour", choices=["stand", "goto", "wander"], help="override the behaviour")
     ap.add_argument("--verbose", action="store_true", help="also print every packet to the console")
+    ap.add_argument("--steps", help='steps as JSON, e.g. [{"sell": {}}] (overrides the config)')
     ap.add_argument("--party", nargs="?", const="", default=None, metavar="LEADER,MEMBER,...",
                     help="run a party: the config's \"party\", or these names (the first one leads)")
     args = ap.parse_args()
@@ -119,6 +120,8 @@ def main():
             cfg.update(over)
     if args.behaviour:
         cfg["behaviour"] = args.behaviour
+    if args.steps:
+        cfg["steps"] = json.loads(args.steps)
 
     log_dir = cfg.get("log_dir") or os.path.join(HERE, "logs")
     os.makedirs(log_dir, exist_ok=True)

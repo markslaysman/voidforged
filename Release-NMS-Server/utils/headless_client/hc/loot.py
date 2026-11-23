@@ -52,6 +52,7 @@ class Loot:
         self.waiting = {}     # item id -> future
         self.kept = self.sold = self.left = 0
         self._quest_items = None
+        self._ledger = None
 
     # ------------------------------------------------------------ packets
     def on_offer(self, p):
@@ -87,6 +88,14 @@ class Loot:
         pkt = (struct.pack("<HIIB", 0, offer["offer_id"], offer["item_id"], action) + b"\x00" * 64)
         self.c.zone.send("OP_NmsLootDecision", pkt)
 
+    @property
+    def ledger(self):
+        """What this bot kept from loot: the only items it will ever sell (hc/merchant.py)."""
+        if self._ledger is None:
+            from .merchant import Ledger
+            self._ledger = Ledger(self.c)
+        return self._ledger
+
     def quest_items(self):
         """Item ids the server's quest scripts mention (data/quest_items.txt, a read-only
         export: ids found in quests/plugins/lua_modules that are items)."""
@@ -116,9 +125,9 @@ class Loot:
     def _sellable(self, it):
         return it.stats.get("price", 0) > 0 and it.stats.get("nodrop", 0) != 0 and not it.subs
 
-    def judge(self, it, offer):
+    def judge(self, it, offer, selling=False):
         """(action or None, why)."""
-        room = self.free_space() > 1  # keep one slot spare for the cursor
+        room = selling or self.free_space() > 1  # keep one slot spare for the cursor
         name = offer["name"]
         keep_names = {n.lower() for n in self.c.cfg.get("loot_keep", [])}
         if name.lower() in keep_names:
@@ -174,6 +183,7 @@ class Loot:
             n += 1
             if action == KEEP:
                 self.kept += 1
+                self.ledger.add(offer["name"], max(offer.get("charges") or 1, 1))
             else:
                 self.sold += 1
             log.info("loot: %s %s (%s)", "keep" if action == KEEP else "sell", offer["name"], why)

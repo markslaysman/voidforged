@@ -254,6 +254,12 @@ that can be improved later.
    a read-only export of the item ids in quests, plugins and lua_modules); sell the rest when it has a price; leave it to expire
    when there's neither a price nor room. It never destroys or passes loot.
    `loot_keep` in the config is a list of names that are always kept.
+   Selling (`hc/merchant.py`): when the bags get low on room (6 free slots,
+   `sell_when_free`), the bot opens the Nautilus Vault merchant
+   (`#vault_merchant`) and sells what it looted that the rules would sell.
+   It only ever sells items in its loot ledger (`data/loot_ledger_<name>.json`,
+   what it kept from loot offers), so nothing the character already owned
+   is touched.
 9. **Party** (`hc/group.py`, `run.py --party Leader,Member,...`): our
    characters run in one process and share what each knows exactly (HP,
    mana, buffs, target). Before a follower logs in, the leader checks /who
