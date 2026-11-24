@@ -132,6 +132,8 @@ All tuning is in `dynamic_affix_pool`, one row per class per stat. Edit, then `#
 | `weight` | for random affixes: how often it's picked. 200 is twice as likely as 100. Ignored when `guaranteed = 1`. |
 | `min_value`, `max_value` | roll range (before `stat_multiplier`) |
 | `slot_mask` | `0` = any item. Otherwise the affix only rolls on items worn in those slots (see below). |
+| `added_version` | pool version the line joined in (default 1) |
+| `retired_version` | pool version the line left in; `0` = still in the pool |
 
 **Rules of thumb**
 * **Low isn't zero.** If a class shouldn't care about a stat, give it a small range like 1–6
@@ -139,9 +141,13 @@ All tuning is in `dynamic_affix_pool`, one row per class per stat. Edit, then `#
   no Mana for Rogues).
 * **Ranges are safe to change at any time.** Existing items update and keep their relative roll:
   a roll near the top of the old range lands near the top of the new one.
-* **Pool changes reshuffle random affixes.** Adding or removing a `guaranteed = 0` row, or
-  changing a weight, can change *which* random affixes existing items of that class have.
-  Guaranteed stats never move. Settle the pools before launch; after launch, prefer range changes.
+* **Version pool changes; don't edit them in place.** Items store only their seed and re-roll from the
+  pool on every load, so adding or deleting a `guaranteed = 0` row, or changing a weight, would change
+  *which* random affixes existing items have. Instead give new rows a higher `added_version`, and set
+  `retired_version` on rows that leave (never delete them). Each item remembers the pool version it was
+  bought with (custom_data `dyn_pv`, missing = 1) and keeps rolling from that pool, so owned items never
+  change. New items use the latest version. Reforges offer every line that isn't retired, old items
+  included. Guaranteed stats never move.
 * **Small pools repeat.** If a class has only 3 random affixes and items roll up to 3, every item
   gets all three. Add entries to make casters' items more varied.
 
@@ -246,26 +252,34 @@ To make a 0-able stat appear less often, lower its `max_value`; to make it never
 class, delete that class's row.
 
 **Heroic Corruption** is the one heroic resist left in the random pools, at **2-10** (weight 20),
-low enough not to crowd out class affixes.
+low enough not to crowd out class affixes. Pool version 2 (2026-11-29) retired it for the seven caster
+classes (Cleric, Druid, Shaman, Necromancer, Wizard, Magician, Enchanter) and gave them **Spell Haste %**
+(1-5), **Mana Efficiency %** (1-6) and **Twincast %** (1-3), weight 100 each. Items bought before keep
+their lines.
 
 | Class | Random affixes |
 |---|---|
 | 1 Warrior | 1HS, 2HS, 1HB, 2HB, Pierce, Defense, Parry, Riposte, Bash, Bash Dmg (all 100) |
-| 2 Cleric | 1HB, 2HB, Defense (100), Healing (250), Magic (100) |
+| 2 Cleric | 1HB, 2HB, Defense (100), Healing (250), Magic (100), + v2 casters |
 | 3 Paladin | 1HS, 2HS, 1HB, 2HB, Defense, Parry, Riposte, Bash, Bash Dmg, Healing (all 100) |
 | 4 Ranger | 1HS, 2HS, Pierce (100), Archery (250), Defense, Parry, Riposte, Dodge, Fire, Cold (100) |
 | 5 Shadowknight | 1HS, 2HS, 1HB, 2HB, Defense, Parry, Riposte, Bash, Bash Dmg, Disease, Poison, Magic (all 100) |
-| 6 Druid | 1HB, Defense (100), Fire, Cold (150), Magic (100), Healing (150) |
+| 6 Druid | 1HB, Defense (100), Fire, Cold (150), Magic (100), Healing (150), + v2 casters |
 | 7 Monk | H2H (250), 1HB, 2HB, Defense, Block, Dodge, Riposte (100), Flying Kick (150), Flying Kick Dmg (200) |
 | 8 Bard | 1HS, Pierce, 1HB, Defense, Dodge, Parry, Riposte (100), Stringed, Wind, Brass, Percussion, Singing (150) |
 | 9 Rogue | Pierce (250), 1HS, 1HB, Defense, Dodge, Parry, Riposte (100), Backstab (150), Backstab Dmg (250) |
-| 10 Shaman | 1HB, 2HB, Defense, Cold, Poison, Disease (100), Healing (150) |
-| 11 Necromancer | Fire (100), Poison, Disease (150), Magic (100) |
-| 12 Wizard | Fire, Cold, Magic (150) |
-| 13 Magician | Fire (200), Magic (150), Cold (100) |
-| 14 Enchanter | Magic (200), Poison, Cold (100) |
+| 10 Shaman | 1HB, 2HB, Defense, Cold, Poison, Disease (100), Healing (150), + v2 casters |
+| 11 Necromancer | Fire (100), Poison, Disease (150), Magic (100), + v2 casters |
+| 12 Wizard | Fire, Cold, Magic (150), + v2 casters |
+| 13 Magician | Fire (200), Magic (150), Cold (100), + v2 casters |
+| 14 Enchanter | Magic (200), Poison, Cold (100), + v2 casters |
 | 15 Beastlord | H2H (200), 1HB, 2HB, Pierce, Block, Dodge, Parry, Riposte, Cold, Poison, Healing (100) |
 | 16 Berserker | 2HS, 2HB, 1HS, 1HB, Defense, Parry, Riposte, Dodge (100), Frenzy (150), Frenzy Dmg (250) |
+
+"+ v2 casters" = Spell Haste %, Mana Efficiency %, Twincast % (100 each), from pool version 2. Their totals
+from gear are capped by `Custom:DynSpellHasteCap` (25; the usual 50% spell haste cap still applies),
+`Custom:DynManaEfficiencyCap` (30) and `Custom:DynTwincastCap` (75). Twincast repeats only direct damage
+and direct heals (no buffs, DoTs or HoTs).
 
 ---
 
@@ -324,6 +338,9 @@ to-hit and damage; defensive skills drive their avoidance chance.
 | `spell_fire_pct`, `spell_cold_pct`, `spell_magic_pct`, `spell_poison_pct`, `spell_disease_pct` | +% damage from your spells of that resist type, nukes and DoTs |
 | `heal_amount_pct` | +% to heals you cast, direct and over time |
 | `bard_stringed_pct`, `bard_wind_pct`, `bard_brass_pct`, `bard_percussion_pct`, `bard_singing_pct` | song effect +% for that instrument type, applied after the song cap |
+| `spell_haste_pct` | spells cast this % faster (bard songs excluded); total capped by `Custom:DynSpellHasteCap` |
+| `mana_efficiency_pct` | spells cost this % less mana; total capped by `Custom:DynManaEfficiencyCap` |
+| `twincast_pct` | this % chance a direct damage or direct heal spell casts a second time for free; capped by `Custom:DynTwincastCap` |
 
 Adding a brand-new kind of affix needs a code change; these are all the codes the server knows.
 

@@ -843,6 +843,14 @@ bool Client::HandleEnterWorldPacket(const EQApplicationPacket *app) {
 		}
 	}
 
+	// One character per Tailscale user (docker/tailnet_monitor), off unless World:OneCharPerTailnetUser
+	if (
+		RuleB(World, OneCharPerTailnetUser) &&
+		(RuleI(World, AddMaxClientsStatus) < 0 || GetAdmin() < RuleI(World, AddMaxClientsStatus))
+	) {
+		ClientList::Instance()->EnforceOneCharPerTailnetUser(GetIP(), account_id);
+	}
+
 	auto ew = (EnterWorld_Struct *) app->pBuffer;
 	strn0cpy(char_name, ew->name, sizeof(char_name));
 
@@ -858,6 +866,21 @@ bool Client::HandleEnterWorldPacket(const EQApplicationPacket *app) {
 		LogInfo("Could not get CharInfo for [{}]", char_name);
 		eqs->Close();
 		return true;
+	}
+
+	// Character -> IP log (docker/tailnet_monitor turns the IP into the Tailscale user and device). The table is made
+	// by the monitor's first pass; until then the insert fails quietly.
+	if (RuleB(World, LogCharacterLogins) && static_cast<uint32>(l.front().account_id) == account_id) {
+		database.QueryDatabase(
+			fmt::format(
+				"INSERT INTO `character_logins` (`login_at`, `character_id`, `character_name`, `account_id`, `ip`) "
+				"VALUES (UTC_TIMESTAMP(), {}, '{}', {}, '{}')",
+				l.front().id,
+				Strings::Escape(l.front().name),
+				account_id,
+				Strings::Escape(long2ip(GetIP()))
+			)
+		);
 	}
 
 	auto r = WorldContentService::Instance()->FindZone(zone_id, instance_id);

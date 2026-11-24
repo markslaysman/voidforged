@@ -35,6 +35,14 @@ struct DynamicAffixDef {
 	int32               min_value  = 0;
 	int32               max_value  = 0;
 	uint32              slot_mask  = 0; // 0 = any slot
+	// Pool versions (dynamic_affix_pool.added_version / retired_version): an item rolled with pool version v
+	// rolls only the lines with added_version <= v and (retired_version 0 or v < retired_version), so adding
+	// or retiring a line never changes items players already own. Reforges offer current lines only.
+	uint8               added_version   = 1;
+	uint8               retired_version = 0; // 0 = never
+
+	bool InVersion(uint8 v) const { return added_version <= v && (retired_version == 0 || v < retired_version); }
+	bool IsCurrent() const { return retired_version == 0; }
 };
 
 // One stat line on a rolled item
@@ -128,7 +136,11 @@ public:
 	// The seed is the only per-item data stored; it lives in the item's custom_data so it persists
 	// through inventory, bank and corpse saves. 0 = not rolled.
 	static uint64 GetSeed(const EQ::ItemInstance &inst);
-	static void SetSeed(EQ::ItemInstance &inst, uint64 seed);
+	// pool_version -1 = the current pool version (new rolls); the version is written before the seed
+	static void SetSeed(EQ::ItemInstance &inst, uint64 seed, int pool_version = -1);
+	// The pool version the item was rolled with (custom_data dyn_pv; missing = 1)
+	static uint8 GetPoolVersion(const EQ::ItemInstance &inst);
+	uint8 CurrentPoolVersion() const { return m_pool_version; }
 
 	// #reforge record (custom_data dyn_ench) and the choices paid for but not yet taken (dyn_offer:
 	// "from|seed", so they survive zoning). Setting the enchant rebuilds the item's stats.
@@ -179,7 +191,7 @@ public:
 	static constexpr uint32 RIFT_HEART_DISPLAY_BASE = 0xF000000; // + tier: the Chronal Heart's display IDs
 	static constexpr uint32 RAID_CORE_DISPLAY_BASE  = 0xF100000; // + power: the Prismatic Core's display IDs
 	static bool IsDisplayId(uint32 id) { return id >= DISPLAY_ID_BASE; }
-	bool ResolveDisplayId(uint32 display_id, uint32 &item_id, uint64 &seed, std::string &enchant) const;
+	bool ResolveDisplayId(uint32 display_id, uint32 &item_id, uint64 &seed, std::string &enchant, uint8 &pool_version) const;
 	uint32 ResolveItemId(uint32 id) const; // real item ID for a display ID, otherwise unchanged
 
 	// Equipment slot groups used to line up comparable items (paired slots like Ear/Wrist/Finger and
@@ -230,12 +242,14 @@ private:
 
 	std::unordered_map<uint32, DynamicItemDef>              m_items;
 	std::unordered_map<uint8, std::vector<DynamicAffixDef>> m_class_pools;
+	uint8                                                   m_pool_version = 1; // highest added/retired version
 	std::unordered_map<std::string, std::string>            m_suffixes; // affix code -> name suffix
 
 	struct DisplayIdEntry {
 		uint32      item_id;
 		uint64      seed;
 		std::string enchant; // custom_data dyn_ench
+		uint8       pool_version = 1;
 	};
 	std::unordered_map<uint32, DisplayIdEntry> m_display_ids;
 

@@ -13,10 +13,12 @@ static constexpr int NMS_SPA_HEROIC_AGI = 9003;
 static constexpr int NMS_SPA_HEROIC_DEX = 9004;
 static constexpr int NMS_SPA_HEROIC_INT = 9005;
 static constexpr int NMS_SPA_HEROIC_WIS = 9006;
+// Paragon of Alacrity: lowers the discipline/AA cooldown cap by this % (Client::GetAbilityReuseCap)
+static constexpr int NMS_SPA_REUSE_CAP_PCT = 9007;
 
 inline bool NmsIsParagonSpa(int effect_id)
 {
-	return effect_id >= NMS_SPA_HEROIC_STR && effect_id <= NMS_SPA_HEROIC_WIS;
+	return effect_id >= NMS_SPA_HEROIC_STR && effect_id <= NMS_SPA_REUSE_CAP_PCT;
 }
 
 // Adds the heroic stats of the character's AAs to its item bonuses (before CalcHeroicBonuses)

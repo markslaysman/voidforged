@@ -116,6 +116,11 @@ enum eDynamicAffixID {
 	AFFIX_PERCUSSION_MOD_PCT,
 	AFFIX_SINGING_MOD_PCT,
 
+	// Caster % Mods (2026-11-29, pool version 2)
+	AFFIX_SPELL_HASTE_PCT,
+	AFFIX_MANA_EFFICIENCY_PCT,
+	AFFIX_TWINCAST_PCT,
+
 	AFFIX_MAX
 };
 
@@ -173,6 +178,11 @@ struct DynamicItemBonuses {
 	int32_t MeleeCritChancePct = 0;
 	int32_t MeleeCritDmgPct = 0;
 	int32_t ArcheryCritChancePct = 0;
+
+	// Caster % (capped by Custom:DynSpellHasteCap, DynManaEfficiencyCap, DynTwincastCap)
+	int32_t SpellHastePct = 0;     // cast time reduction
+	int32_t ManaEfficiencyPct = 0; // mana cost reduction
+	int32_t TwincastPct = 0;       // chance a direct damage / direct heal spell casts again
 };
 } // namespace EQ
 

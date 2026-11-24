@@ -338,6 +338,8 @@ RULE_INT(World, PVPSettings, 0, "Sets the PVP settings for the server. 1=Rallos 
 RULE_INT(World, PVPMinLevel, 0, "Minimum level to pvp")
 RULE_BOOL (World, IsGMPetitionWindowEnabled, false, "Setting whether the GM petition window is available")
 RULE_INT (World, FVNoDropFlag, 0, "Sets the Firiona Vie settings on the client, allowing trading of no-drop items. 1=for all players, 2=for GM only")
+RULE_BOOL (World, LogCharacterLogins, false, "Write every character entering the world (time, character, account, IP) to character_logins; docker/tailnet_monitor adds the Tailscale user and device")
+RULE_BOOL (World, OneCharPerTailnetUser, false, "One character online per Tailscale user (all their devices): a new login drops the same user's other character. Needs docker/tailnet_monitor filling tailnet_devices; accounts with status >= AddMaxClientsStatus are exempt")
 RULE_BOOL (World, IPLimitDisconnectAll, true, "Disconnect all current clients by IP if they go over the IP limit.  This should allow people to quickly reconnect in the case of dead sessions waiting to timeout")
 RULE_INT (World, TellQueueSize, 20, "Maximum tell queue size")
 RULE_BOOL(World, StartZoneSameAsBindOnCreation, true, "Should the start zone always be the same location as your bind?")
@@ -1302,10 +1304,18 @@ RULE_INT(Custom,    MaxAACritDmgFocus,						500, "Maximum combined AA critical d
 // Dynamic item percent lines: caps on the character's total from all items and set bonuses
 RULE_INT(Custom,    DynamicItemPctCap,						100, "Cap on each dynamic item percent total (a skill %, ability damage %, spell type damage %, heal %, bard instrument %, crit damage %). 0 = no cap.")
 RULE_INT(Custom,    DynamicItemCritChancePctCap,			50, "Cap on each dynamic item critical hit chance total (spell, DoT, heal, HoT, melee, archery). 0 = no cap.")
+RULE_INT(Custom,    DynSpellHasteCap,						25, "Cap on the Spell Haste % total from dynamic items (the 50% spell haste cap with focus effects still applies). 0 = no cap.")
+RULE_INT(Custom,    DynManaEfficiencyCap,					30, "Cap on the Mana Efficiency % (spell mana cost reduction) total from dynamic items. 0 = no cap.")
+RULE_INT(Custom,    DynTwincastCap,						75, "Cap on the Twincast % total from dynamic items: chance a direct damage or direct heal spell casts again. 0 = no cap.")
 // Resurrection Weakness: a rez with sickness restores full HP, mana and endurance, and Resurrection Sickness becomes a short weakness
 RULE_BOOL(Custom,   RezWeaknessEnabled,						true, "Rez to full HP, mana and endurance; Resurrection Sickness drops its stat losses and instead cuts melee damage, spell damage and healing done by RezWeaknessPct for RezWeaknessSeconds.")
 RULE_INT(Custom,    RezWeaknessPct,							35, "Percent less melee damage, spell damage and healing done while Resurrection Sickness is on a player (RezWeaknessEnabled).")
 RULE_INT(Custom,    RezWeaknessSeconds,						60, "Length of Resurrection Sickness in seconds when RezWeaknessEnabled (rounded up to 6 second ticks).")
+RULE_BOOL(Custom,   RootFadesOnCasterDeath,					true, "When an NPC dies, any detrimental root it cast on a player or a player's pet in the zone fades.")
+// Shadow Curse (SK AA, Wake the Dead spell): raised corpses all share one look instead of copying the corpse
+RULE_INT(Custom,    ShadowCurseSpellID,						36900, "Wake the Dead spell whose pets use the ShadowCurseRace look. 0 = off.")
+RULE_INT(Custom,    ShadowCurseRace,						373, "Race for ShadowCurseSpellID pets (373 = Shade). 0 = keep the corpse's race and size.")
+RULE_REAL(Custom,   ShadowCurseSize,						4.0, "Size for ShadowCurseSpellID pets when ShadowCurseRace is set.")
 
 // Nautilus Vault (key item, #vault_* commands, Proc Locker, clicky autoload, vault bank/merchant). Ported from Triptych.
 RULE_BOOL(Custom,   NautilusVault,							true, "Enable the Nautilus Vault (#vault_*) storage, Proc Locker, clicky autoload, vault bank/merchant, and the Nautilus Vault inventory key. Off = no vault commands, grant, or combat hooks.")
@@ -1368,6 +1378,12 @@ RULE_INT(Custom,    ReforgeCostGrowthPct,					25, "Each reforge of the same item
 RULE_INT(Custom,    ReforgeCostMaxPct,						500, "Reforge costs stop rising at this percent of the first")
 RULE_STRING(Custom, StackingPromiseSpells,				"44135,44136,44137,44138,44139", "Promise buffs (cast on fade) that stack instead of overwriting, weakest tier first: Voidlight Promise I-V (Hopebringer)")
 RULE_INT(Custom,    PromiseMaxStacks,						5, "Most stacks a stacking promise buff holds; its fade spell lands once per stack")
+RULE_INT(Custom,    AbilityReuseCapSeconds,				600, "Longest a discipline or AA cooldown can be before reductions (cooldowns under it are left alone); 0 = off")
+RULE_INT(Custom,    AbilityReuseFloorSeconds,				300, "Reductions (full tier set, Paragon of Alacrity) lower the cooldown cap down to this, never below")
+RULE_INT(Custom,    AbilityReuseSetPctPerTier,				5, "Cooldown cap reduction % per gear tier of the best full (9 piece) tier set worn")
+RULE_STRING(Custom, AbilityReuseCapExemptAAs,				"182,453,481,482,483,484,485,486,487,511,2000,8081,8130", "AA ability ids the cooldown cap leaves alone (special tab: XP, recovery, summon and utility AAs, Throne of Heroes)")
+RULE_STRING(Custom, StackingWardSpells,					"44250,44251,44252,44253,44254", "Ward buffs (SPA 442, trigger on a condition) that stack instead of overwriting, weakest tier first: Null Absolution I-V (Hammer of Holy Vengeance tier copies)")
+RULE_INT(Custom,    WardMaxStacks,						3, "Most stacks a stacking ward holds; each new one restarts its timer and its triggered spell lands once per stack")
 RULE_BOOL(Custom,   VaultResonance,						true, "Stat-only vault clickies share one Vault Resonance buff slot instead of one buff each (docs/vault/VAULT_RESONANCE.md); off = one buff per clicky")
 RULE_INT(Custom,    VaultResonanceSpell,					44690, "Spell id of the Vault Resonance buff; folding stays off until this spell exists")
 

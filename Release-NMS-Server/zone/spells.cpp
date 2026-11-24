@@ -3922,14 +3922,12 @@ bool Mob::HasDiscBuff()
 // if caster is null, the buff will be added with the caster level being
 // the level of the mob
 // Index of spell_id in Custom:StackingPromiseSpells (weakest tier first), or -1 when it is not a stacking promise
-int StackingPromiseRank(uint16 spell_id)
+// Index of spell_id in a comma separated spell id rule (weakest tier first), or -1 when it is not listed
+static int SpellRankInRuleList(uint16 spell_id, const std::string &rule, std::string &cached_rule, std::vector<uint16> &ids)
 {
 	if (!IsValidSpell(spell_id)) {
 		return -1;
 	}
-	static std::string cached_rule;
-	static std::vector<uint16> ids;
-	const std::string rule = RuleS(Custom, StackingPromiseSpells);
 	if (rule != cached_rule) {
 		cached_rule = rule;
 		ids.clear();
@@ -3945,6 +3943,21 @@ int StackingPromiseRank(uint16 spell_id)
 		}
 	}
 	return -1;
+}
+
+int StackingPromiseRank(uint16 spell_id)
+{
+	static std::string cached_rule;
+	static std::vector<uint16> ids;
+	return SpellRankInRuleList(spell_id, RuleS(Custom, StackingPromiseSpells), cached_rule, ids);
+}
+
+// Index of spell_id in Custom:StackingWardSpells (weakest tier first), or -1 when it is not a stacking ward
+int StackingWardRank(uint16 spell_id)
+{
+	static std::string cached_rule;
+	static std::vector<uint16> ids;
+	return SpellRankInRuleList(spell_id, RuleS(Custom, StackingWardSpells), cached_rule, ids);
 }
 
 int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_override, bool disable_buff_overwrite)
@@ -3996,6 +4009,31 @@ int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_overrid
 		}
 	}
 
+	// Stacking ward (Custom:StackingWardSpells): a new ward from the same caster adds a stack to the one already
+	// up and restarts its timer; when the ward triggers, its spell lands once per stack (TryTriggerOnCastRequirement).
+	// A stronger tier upgrades the ward. Each caster keeps their own ward.
+	if (const int new_rank = StackingWardRank(spell_id); new_rank >= 0) {
+		const int slots = GetMaxTotalSlots();
+		for (int slot = 0; slot < slots; slot++) {
+			const int old_rank = StackingWardRank(buffs[slot].spellid);
+			if (old_rank < 0 || strcasecmp(buffs[slot].caster_name, caster ? caster->GetCleanName() : "") != 0) {
+				continue;
+			}
+			const int max_stacks = std::max(1, RuleI(Custom, WardMaxStacks));
+			buffs[slot].promise_stacks = static_cast<uint8>(std::min(max_stacks, std::max<int>(1, buffs[slot].promise_stacks) + 1));
+			if (new_rank > old_rank) {
+				buffs[slot].spellid     = spell_id;
+				buffs[slot].casterlevel = caster_level;
+			}
+			buffs[slot].ticsremaining = duration;
+			buffs[slot].ticsinitial   = duration;
+			buffs[slot].InitExpirationTimer();
+			buffs[slot].UpdateClient = true;
+			LogSpells("Buff [{}] stacked onto ward [{}] in slot [{}], now [{}] stacks", spell_id, buffs[slot].spellid, slot, buffs[slot].promise_stacks);
+			return slot;
+		}
+	}
+
 	LogSpells("Trying to add buff [{}] cast by [{}] (cast level [{}]) with duration [{}]",
 		spell_id, caster?caster->GetName():"UNKNOWN", caster_level, duration);
 
@@ -4029,8 +4067,9 @@ int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_overrid
 		if (IsValidOrSuppressedSpell(curbuf.spellid)) {
 			uint16 buff_spellid = curbuf.spellid == SPELL_SUPPRESSED ? curbuf.suppressedid : curbuf.spellid;
 
-			// Stacking promises from different casters sit side by side (see the promise check above)
-			if (StackingPromiseRank(spell_id) >= 0 && StackingPromiseRank(buff_spellid) >= 0 &&
+			// Stacking promises (and wards) from different casters sit side by side (see the checks above)
+			if (((StackingPromiseRank(spell_id) >= 0 && StackingPromiseRank(buff_spellid) >= 0) ||
+				 (StackingWardRank(spell_id) >= 0 && StackingWardRank(buff_spellid) >= 0)) &&
 				strcasecmp(curbuf.caster_name, caster ? caster->GetCleanName() : "") != 0) {
 				continue;
 			}
@@ -4231,7 +4270,7 @@ int Mob::AddBuff(Mob *caster, uint16 spell_id, int duration, int32 level_overrid
 	buffs[emptyslot].virus_spread_time = 0;
 	buffs[emptyslot].instrument_mod = caster ? caster->GetInstrumentMod(spell_id) : 10;
 	buffs[emptyslot].ticsinitial = duration;
-	buffs[emptyslot].promise_stacks = StackingPromiseRank(spell_id) >= 0 ? 1 : 0;
+	buffs[emptyslot].promise_stacks = (StackingPromiseRank(spell_id) >= 0 || StackingWardRank(spell_id) >= 0) ? 1 : 0;
 
 	buffs[emptyslot].InitExpirationTimer();
 
@@ -5487,6 +5526,33 @@ void Mob::BuffFadeBySpellIDAndCaster(uint16 spell_id, uint16 caster_id)
 		if (
 			buffs[buff_slot].spellid == spell_id &&
 			buffs[buff_slot].casterid == caster_id
+		) {
+			BuffFadeBySlot(buff_slot, false);
+			recalc_bonus = true;
+		}
+	}
+
+	if (recalc_bonus) {
+		CalcBonuses();
+	}
+}
+
+// Custom:RootFadesOnCasterDeath - drop detrimental roots that caster_id put on this mob
+void Mob::BuffFadeRootsByCaster(uint16 caster_id)
+{
+	if (!caster_id) {
+		return;
+	}
+
+	bool recalc_bonus = false;
+	int buff_count = GetMaxTotalSlots();
+	for (int buff_slot = 0; buff_slot < buff_count; buff_slot++) {
+		const uint16 current_spell_id = buffs[buff_slot].spellid;
+		if (
+			IsValidSpell(current_spell_id) &&
+			buffs[buff_slot].casterid == caster_id &&
+			IsDetrimentalSpell(current_spell_id) &&
+			IsEffectInSpell(current_spell_id, SE_Root)
 		) {
 			BuffFadeBySlot(buff_slot, false);
 			recalc_bonus = true;

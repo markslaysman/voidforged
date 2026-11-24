@@ -205,6 +205,56 @@ void ClientList::GetCLEIP(uint32 in_ip) {
 	}
 }
 
+// World:OneCharPerTailnetUser: one character online per Tailscale user. tailnet_devices (Tailscale IP -> the user who
+// owns that device, i.e. the invite) is kept by docker/tailnet_monitor. A new login drops the same user's characters
+// on other accounts; exempt statuses (World:AddMaxClientsStatus, the headless bots) are never dropped or counted.
+// An IP the table doesn't know (or no table at all) is left alone.
+void ClientList::EnforceOneCharPerTailnetUser(uint32 in_ip, uint32 account_id) {
+	auto results = database.QueryDatabase("SELECT `ip`, `ts_user_id` FROM `tailnet_devices`");
+	if (!results.Success()) {
+		return;
+	}
+
+	std::map<std::string, std::string> owner;
+	for (auto row : results) {
+		owner[row[0] ? row[0] : ""] = row[1] ? row[1] : "";
+	}
+
+	const auto mine = owner.find(long2ip(in_ip));
+	if (mine == owner.end() || mine->second.empty()) {
+		return;
+	}
+
+	const int exempt_status = RuleI(World, AddMaxClientsStatus);
+	LinkedListIterator<ClientListEntry*> iterator(clientlist);
+	iterator.Reset();
+	while (iterator.MoreElements()) {
+		ClientListEntry *cle = iterator.GetData();
+		const auto theirs = owner.find(long2ip(cle->GetIP()));
+		if (
+			cle->AccountID() != account_id &&
+			cle->zone() != 0 &&
+			(exempt_status < 0 || cle->Admin() < exempt_status) &&
+			theirs != owner.end() && theirs->second == mine->second
+		) {
+			LogClientLogin("One char per tailnet user: dropping [{}] (account [{}]) for a new login by the same user", cle->name(), cle->LSName());
+			if (strlen(cle->name())) {
+				auto pack = new ServerPacket(ServerOP_KickPlayer, sizeof(ServerKickPlayer_Struct));
+				auto skp = (ServerKickPlayer_Struct*) pack->pBuffer;
+				strn0cpy(skp->adminname, "SessionLimit", sizeof(skp->adminname));
+				strn0cpy(skp->name, cle->name(), sizeof(skp->name));
+				skp->adminrank = 255;
+				ZSList::Instance()->SendPacket(pack);
+				safe_delete(pack);
+			}
+			cle->SetOnline(CLE_Status::Offline);
+			iterator.RemoveCurrent();
+			continue;
+		}
+		iterator.Advance();
+	}
+}
+
 void ClientList::DisconnectByIP(uint32 in_ip) {
 	ClientListEntry* cle = nullptr;
 	LinkedListIterator<ClientListEntry*> iterator(clientlist);

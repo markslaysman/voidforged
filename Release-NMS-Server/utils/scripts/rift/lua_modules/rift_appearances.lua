@@ -219,7 +219,6 @@ M.zones["anguish"] = {
 }
 
 M.zones["frostcrypt"] = {
-    { race = 2250, gender = 0, texture = 0, helmtexture = 0, size = 3, bodytype = 0, name = "Block Of Ice" },
 }
 
 M.zones["convorteum"] = {
@@ -303,7 +302,6 @@ M.bosses["chardok"] = {
 }
 M.bosses["befallen"] = {
     { race = 719, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "Fallen Knight" },
-    { race = 487, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "Banshee" },
     { race = 571, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "Ghoul Lord" },
 }
 M.bosses["karnor"] = {
@@ -359,7 +357,6 @@ M.bosses["akheva"] = {
 M.bosses["griegsend"] = {
     { race = 588, gender = 0, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "Grieg Phantom" },
     { race = 659, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 5, name = "Marionette" },
-    { race = 487, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 3, name = "Banshee" },
 }
 M.bosses["dreadspire"] = {
     { race = 365, gender = 2, texture = 0, helmtexture = 0, size = 8, bodytype = 1, name = "Master Vule the Silent Tear" },
@@ -1036,6 +1033,8 @@ M.bosses["rivervale"] = {
 -- size_cap[short_name]: tallest model allowed in tight zones (see SIZE_CAP in the generator)
 M.size_cap["befallen"] = 7
 M.size_cap["cazicthule"] = 7
+M.size_cap["karnor"] = 7
+M.size_cap["mistmoore"] = 7
 M.size_cap["permafrost"] = 7
 M.size_cap["soldungb"] = 7
 -- cap_skip_races[race]: never used in a capped zone (too tall at any size)

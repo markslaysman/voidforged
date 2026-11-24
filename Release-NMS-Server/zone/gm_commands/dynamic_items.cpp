@@ -149,7 +149,8 @@ void command_dynitem(Client *c, const Seperator *sep)
 			return;
 		}
 
-		DynamicItemsManager::SetSeed(*inst, seed);
+		// setseed restores an item: it keeps the pool version it was rolled with; reroll is a new roll
+		DynamicItemsManager::SetSeed(*inst, seed, is_setseed ? DynamicItemsManager::GetPoolVersion(*inst) : -1);
 		ResaveDynamicItem(t, slot_id, inst);
 		mgr->SendSummary(t, *inst);
 
@@ -944,6 +945,9 @@ namespace {
 			case EQ::AFFIX_HOT_CRIT_CHANCE_PCT:
 			case EQ::AFFIX_MELEE_CRIT_CHANCE_PCT:
 			case EQ::AFFIX_ARCHERY_CRIT_CHANCE_PCT: return RuleI(Custom, DynamicItemCritChancePctCap);
+			case EQ::AFFIX_SPELL_HASTE_PCT:     return RuleI(Custom, DynSpellHasteCap);
+			case EQ::AFFIX_MANA_EFFICIENCY_PCT: return RuleI(Custom, DynManaEfficiencyCap);
+			case EQ::AFFIX_TWINCAST_PCT:        return RuleI(Custom, DynTwincastCap);
 			case EQ::AFFIX_SPELL_DAMAGE:    return RuleI(Character, ItemSpellDmgCap);
 			case EQ::AFFIX_HEAL_AMOUNT:     return RuleI(Character, ItemHealAmtCap);
 			case EQ::AFFIX_ATTACK:          return m->CalcItemATKCap();

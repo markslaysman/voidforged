@@ -9623,7 +9623,8 @@ void Client::Handle_OP_ItemLinkClick(const EQApplicationPacket *app)
 		uint32 dynamic_item_id = 0;
 		uint64 dynamic_seed    = 0;
 		std::string dynamic_enchant;
-		if (!DynamicItemsManager::Instance()->ResolveDisplayId(ivrs->item_id, dynamic_item_id, dynamic_seed, dynamic_enchant)) {
+		uint8 dynamic_pool_version = 1;
+		if (!DynamicItemsManager::Instance()->ResolveDisplayId(ivrs->item_id, dynamic_item_id, dynamic_seed, dynamic_enchant, dynamic_pool_version)) {
 			Message(Chat::White, "That item's details aren't available in this zone.");
 			return;
 		}
@@ -9638,7 +9639,7 @@ void Client::Handle_OP_ItemLinkClick(const EQApplicationPacket *app)
 			if (!dynamic_enchant.empty()) {
 				dynamic_inst->SetCustomData(EQ::ItemInstance::DYNAMIC_ENCHANT_KEY, dynamic_enchant);
 			}
-			DynamicItemsManager::SetSeed(*dynamic_inst, dynamic_seed);
+			DynamicItemsManager::SetSeed(*dynamic_inst, dynamic_seed, dynamic_pool_version);
 			SendItemPacket(0, dynamic_inst, ItemPacketViewLink);
 			safe_delete(dynamic_inst);
 		}

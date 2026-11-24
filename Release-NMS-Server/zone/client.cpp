@@ -15565,6 +15565,9 @@ void Client::CheckArmorSetBonuses(StatBonuses* itembonuses) {
 		m_set_bonus_procs.insert(proc);
 	}
 
+	// Full tier set lowers the discipline/AA cooldown cap by its gear tier (GetAbilityReuseCap)
+	m_reuse_set_pct = static_cast<int>(nimbus_gear_tier) * RuleI(Custom, AbilityReuseSetPctPerTier);
+
 	// Full set bonus nimbus, by the set's class and gear tier (armor_set_nimbus)
 	m_set_nimbus_wanted = 0;
 	if (nimbus_gear_tier) {
@@ -15574,6 +15577,38 @@ void Client::CheckArmorSetBonuses(StatBonuses* itembonuses) {
 		}
 	}
 	RefreshSetNimbus();
+}
+
+uint32 Client::GetAbilityReuseCap(uint32 aa_ability_id) const
+{
+	const int cap = RuleI(Custom, AbilityReuseCapSeconds);
+	if (cap <= 0) {
+		return 0;
+	}
+
+	if (aa_ability_id) {
+		static std::string cached_rule;
+		static std::vector<uint32> exempt;
+		const std::string rule = RuleS(Custom, AbilityReuseCapExemptAAs);
+		if (rule != cached_rule) {
+			cached_rule = rule;
+			exempt.clear();
+			for (const auto &s : Strings::Split(rule, ',')) {
+				if (Strings::IsNumber(s)) {
+					exempt.push_back(Strings::ToUnsignedInt(s));
+				}
+			}
+		}
+		if (std::find(exempt.begin(), exempt.end(), aa_ability_id) != exempt.end()) {
+			return 0;
+		}
+	}
+
+	// Reductions lower the cap, never below the floor (and never above the cap itself)
+	const int floor   = std::clamp(RuleI(Custom, AbilityReuseFloorSeconds), 0, cap);
+	const int pct     = std::clamp(GetReuseCapPct(), 0, 100);
+	const int reduced = cap - cap * pct / 100;
+	return static_cast<uint32>(std::max(floor, reduced));
 }
 
 bool Client::IsSetNimbusHidden()

@@ -5469,6 +5469,11 @@ int32 Mob::GetActSpellCasttime(uint16 spell_id, int32 casttime, bool skip_displa
 		}
 	}
 
+	// Spell Haste % on dynamic items (capped by Custom:DynSpellHasteCap); counts toward the 50% cap below
+	if (IsClient() && !IsBardSong(spell_id)) {
+		cast_reducer += CastToClient()->dynamic_item_bonuses.SpellHastePct;
+	}
+
 	cast_reducer = std::min(cast_reducer, 50);  //Max cast time with focusSpellHaste and level reducer is 50% of cast time.
 	cast_reducer += cast_reducer_no_limit;
 	casttime = casttime * (100 - cast_reducer) / 100;
@@ -6118,7 +6123,11 @@ void Mob::TryTriggerOnCastRequirement()
 				for (int i = 0; i < EFFECT_COUNT; i++) {
 					if ((spells[spell_id].effect_id[i] == SE_TriggerOnReqTarget) || (spells[spell_id].effect_id[i] == SE_TriggerOnReqCaster)) {
 						if (PassCastRestriction(spells[spell_id].limit_value[i])) {
-							SpellFinished(spells[spell_id].base_value[i], this, EQ::spells::CastingSlot::Item, 0, -1, spells[spell_id].resist_difficulty);
+							// A stacking ward (Custom:StackingWardSpells) lands its spell once per stack
+							const int times = std::max<int>(1, buffs[e].promise_stacks);
+							for (int n = 0; n < times; n++) {
+								SpellFinished(spells[spell_id].base_value[i], this, EQ::spells::CastingSlot::Item, 0, -1, spells[spell_id].resist_difficulty);
+							}
 							if (!TryFadeEffect(e)) {
 								BuffFadeBySlot(e);
 							}
@@ -6144,6 +6153,22 @@ void Mob::TryTwincast(Mob *caster, Mob *target, uint32 spell_id)
 	if (IsOfClientBot())
 	{
 		int focus = GetFocusEffect(focusTwincast, spell_id);
+
+		// Twincast % on dynamic items (capped by Custom:DynTwincastCap): direct damage and direct heals only,
+		// no buffs, DoTs or HoTs
+		if (IsClient() && CastToClient()->dynamic_item_bonuses.TwincastPct > 0 && spells[spell_id].buff_duration == 0) {
+			bool direct_hp = false;
+			for (int i = 0; i < EFFECT_COUNT; i++) {
+				if ((spells[spell_id].effect_id[i] == SE_CurrentHP || spells[spell_id].effect_id[i] == SE_CurrentHPOnce) &&
+					spells[spell_id].base_value[i] != 0) {
+					direct_hp = true;
+					break;
+				}
+			}
+			if (direct_hp) {
+				focus = std::min(100, focus + CastToClient()->dynamic_item_bonuses.TwincastPct);
+			}
+		}
 
 		if (focus > 0)
 		{
@@ -8928,10 +8953,21 @@ void Mob::ApplyGlobalBuff(uint32 spell_id, uint32 duration, time_t current_time)
 		//unexpired, calc duration and refresh
 		int64 duration = std::max((int64)1, time_difference / (int64)6);
 
+		// World buffs land at the target's plain level and follow it as it levels. Before, the refresh
+		// below kept the caster level of the first landing forever (stale low levels, or a temporary
+		// casting-level bonus baked in), so level-scaled Echoes (Selo, Power) were stuck.
+		const int level = std::max(1, static_cast<int>(GetLevel()));
+
 		int slot = FindFirstBuffSlotBySpellId(spell_id);
+		if (slot != 0xFFFFFFFF && slot < GetMaxTotalSlots() && buffs[slot].casterlevel != level)
+		{
+			BuffFadeBySlot(slot);
+			slot = 0xFFFFFFFF;
+		}
+
 		if (slot == 0xFFFFFFFF)
 		{
-			ApplySpellBuff(spell_id, duration);
+			ApplySpellBuff(spell_id, duration, level);
 		}
 		else if(slot < GetMaxTotalSlots())
 		{

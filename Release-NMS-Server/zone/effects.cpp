@@ -891,6 +891,11 @@ int32 Mob::GetActSpellCost(uint16 spell_id, int32 cost)
 	int16 focus_redux = GetFocusEffect(focusManaCost, spell_id);
 	PercentManaReduction += focus_redux;
 
+	// Mana Efficiency % on dynamic items (capped by Custom:DynManaEfficiencyCap)
+	if (IsClient()) {
+		PercentManaReduction += CastToClient()->dynamic_item_bonuses.ManaEfficiencyPct;
+	}
+
 	cost -= cost * PercentManaReduction / 100;
 
 	// Gift of Mana - reduces spell cost to 1 mana
@@ -1327,6 +1332,11 @@ bool Client::UseDiscipline(uint32 spell_id, uint32 target) {
 		}
 		else {
 			reduced_recast -= focus;
+		}
+
+		// Cooldown cap (Custom:AbilityReuse*): long discipline cooldowns are cut to the character's cap
+		if (const uint32 reuse_cap = GetAbilityReuseCap(); reuse_cap && reduced_recast > reuse_cap) {
+			reduced_recast = reuse_cap;
 		}
 
 		LogDebug("reduced_recast: [{}]", reduced_recast);

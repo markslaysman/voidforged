@@ -407,12 +407,38 @@ function rift.spawn_guardian(x, y, z, h)
     save_state()
     rift.announce(15, "An Anachronism tears through the Fabric! Defeat the Rift Guardian to seal the Rift!")
 
-    -- Clear the remaining trash and any unclaimed pylons
-    for _, id in ipairs({ rift.NPC.MELEE, rift.NPC.CASTER, rift.NPC.DISRUPT, rift.NPC.ELITE, rift.NPC.DEFENDER, rift.NPC.PYLON }) do
-        eq.depop_all(id)
-    end
+    -- Clear the remaining trash and any unclaimed pylons. Removing 100+ mobs in one go froze clients for
+    -- seconds, so they are queued here and the Guardian's "rift_clear" timer removes a few at a time.
+    rift.queue_clear()
 
     eq.spawn2(rift.NPC.GUARDIAN, 0, 0, x, y, z, h)
+end
+
+-- Leftover trash and pylons, removed a batch at a time once the Guardian is up (rift.clear_step)
+local clear_queue = {}
+local function clear_types()
+    return { [rift.NPC.MELEE] = true, [rift.NPC.CASTER] = true, [rift.NPC.DISRUPT] = true,
+             [rift.NPC.ELITE] = true, [rift.NPC.DEFENDER] = true, [rift.NPC.PYLON] = true }
+end
+
+function rift.queue_clear()
+    local types = clear_types()
+    clear_queue = {}
+    for npc in eq.get_entity_list():GetNPCList().entries do
+        if types[npc:GetNPCTypeID()] then table.insert(clear_queue, npc:GetID()) end
+    end
+end
+
+-- Removes up to n queued mobs; true when the queue is empty. Depop(false) also stops their spawn points.
+function rift.clear_step(n)
+    local types, list = clear_types(), eq.get_entity_list()
+    for _ = 1, n do
+        local id = table.remove(clear_queue)
+        if id == nil then return true end
+        local npc = list:GetNPCByID(id)
+        if npc.valid and types[npc:GetNPCTypeID()] then npc:Depop(false) end
+    end
+    return #clear_queue == 0
 end
 
 -- Lets the Guardian (and champions) summon archetype adds without them depopping themselves

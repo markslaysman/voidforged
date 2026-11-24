@@ -818,6 +818,30 @@ bool Client::Process() {
 		}
 	}
 
+	// NMS: a client that is mid-zone and leaves this zone because world dropped it from
+	// here (ServerOP_DropClient -> Kick, sent when it enters world on its way to the new
+	// zone) or because its connection closed is zoning, not quitting. Take it out the way
+	// the normal zoning exit below does (MemberZoned, no save, no link-dead). Before this,
+	// the kick path left it in the group's member list, so EntityList::MobProcess called
+	// DelMember on it - which disbands the whole group when it is the leader - and the
+	// closed-connection path marked it link-dead, which removed it from the group when
+	// the link-dead timer ran out.
+	if (bZoning && client_state != CLIENT_LINKDEAD &&
+		(client_state == CLIENT_KICKED || !eqs->CheckState(ESTABLISHED))) {
+		client_state = CLIENT_LINKDEAD;
+		if (Group *g = GetGroup()) {
+			g->MemberZoned(this);
+			if (GetMerc() && GetMerc()->HasGroup()) {
+				GetMerc()->RemoveMercFromGroup(GetMerc(), GetMerc()->GetGroup());
+			}
+		}
+		if (Raid *r = entity_list.GetRaidByClient(this)) {
+			r->MemberZoned(this);
+		}
+		OnDisconnect(false);
+		return false;
+	}
+
 	if (client_state == CLIENT_KICKED) {
 		Save();
 		OnDisconnect(true);

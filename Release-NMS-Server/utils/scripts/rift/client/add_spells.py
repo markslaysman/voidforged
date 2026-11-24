@@ -27,6 +27,10 @@ def set_effects(parts, effects):
         parts[43 + n] = str(rest[0]) if rest else '0'
         if len(rest) > 1:
             parts[73 + n] = str(rest[1])
+
+
+# spells_us.txt fields for plain columns a custom spell may set ("set" in tier_gear.json)
+CLIENT_FIELDS = {'buffdurationformula': 16, 'buffduration': 17}
 raw = open(target, 'rb').read()
 newline = '\r\n' if b'\r\n' in raw else '\n'
 lines = [l for l in raw.decode('latin-1').splitlines() if l]
@@ -38,6 +42,8 @@ for s in spells:
     parts[0], parts[1] = str(s['id']), s['name']
     if s['key'].startswith(('raid_', 'vault_', 'wfocus_')):  # raid augment ranks and vault spells show their own values; older entries keep the copied line
         set_effects(parts, s['effects'])
+        for col, v in s.get('set', {}).items():  # plain columns the client shows (buff duration)
+            parts[CLIENT_FIELDS[col]] = str(v)
     if s['id'] in by_id:
         replaced += 1
     else:

@@ -164,7 +164,13 @@ namespace {
 				it.options = mgr->GetReforgeOptions(*e.inst, it.offer_from, seed);
 			}
 			if (const auto pool = mgr->GetClassPool(e.def->class_id)) {
-				it.pool = ReforgePool(*e.def, *pool, e.inst->GetUnscaledItem()->Slots);
+				std::vector<DynamicAffixDef> current;
+				for (const auto &line : *pool) {
+					if (line.IsCurrent()) {
+						current.push_back(line);
+					}
+				}
+				it.pool = ReforgePool(*e.def, current, e.inst->GetUnscaledItem()->Slots);
 			}
 			for (const auto &l : it.lines) note(l.affix);
 			for (const auto &l : it.options) note(l.affix);

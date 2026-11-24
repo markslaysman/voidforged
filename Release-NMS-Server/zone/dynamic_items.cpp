@@ -112,6 +112,9 @@ namespace {
 		{ AFFIX_BRASS_MOD_PCT,          "bard_brass_pct",        "Brass Instruments %" },
 		{ AFFIX_PERCUSSION_MOD_PCT,     "bard_percussion_pct",   "Percussion Instruments %" },
 		{ AFFIX_SINGING_MOD_PCT,        "bard_singing_pct",      "Singing %" },
+		{ AFFIX_SPELL_HASTE_PCT,        "spell_haste_pct",       "Spell Haste %" },
+		{ AFFIX_MANA_EFFICIENCY_PCT,    "mana_efficiency_pct",   "Mana Efficiency %" },
+		{ AFFIX_TWINCAST_PCT,           "twincast_pct",          "Twincast %" },
 	};
 
 	struct SlotGroup {
@@ -208,9 +211,48 @@ uint64 DynamicItemsManager::GetSeed(const ItemInstance &inst)
 	return Strings::ToUnsignedBigInt(value);
 }
 
-void DynamicItemsManager::SetSeed(ItemInstance &inst, uint64 seed)
+void DynamicItemsManager::SetSeed(ItemInstance &inst, uint64 seed, int pool_version)
 {
+	const int v = pool_version > 0 ? pool_version : Instance()->CurrentPoolVersion();
+	// Version first: setting the seed rebuilds the item's stats, which reads the version
+	inst.SetCustomData(ItemInstance::DYNAMIC_POOL_KEY, std::to_string(std::clamp(v, 1, 255)));
 	inst.SetCustomData(ItemInstance::DYNAMIC_SEED_KEY, std::to_string(seed));
+}
+
+uint8 DynamicItemsManager::GetPoolVersion(const ItemInstance &inst)
+{
+	const auto value = inst.GetCustomData(ItemInstance::DYNAMIC_POOL_KEY);
+	if (value.empty() || !Strings::IsNumber(value)) {
+		return 1;
+	}
+
+	return static_cast<uint8>(std::clamp(Strings::ToInt(value), 1, 255));
+}
+
+// The lines of a class pool an item of pool version v rolls from
+static std::vector<DynamicAffixDef> PoolForVersion(const std::vector<DynamicAffixDef> &pool, uint8 v)
+{
+	std::vector<DynamicAffixDef> out;
+	out.reserve(pool.size());
+	for (const auto &line : pool) {
+		if (line.InVersion(v)) {
+			out.push_back(line);
+		}
+	}
+	return out;
+}
+
+// The lines a reforge may offer today (retired lines never)
+static std::vector<DynamicAffixDef> CurrentPool(const std::vector<DynamicAffixDef> &pool)
+{
+	std::vector<DynamicAffixDef> out;
+	out.reserve(pool.size());
+	for (const auto &line : pool) {
+		if (line.IsCurrent()) {
+			out.push_back(line);
+		}
+	}
+	return out;
 }
 
 std::vector<RolledAffix> DynamicItemsManager::Roll(const ItemInstance &inst) const
@@ -230,7 +272,8 @@ std::vector<RolledAffix> DynamicItemsManager::Roll(const ItemInstance &inst) con
 		return {};
 	}
 
-	auto rolled = RollDynamicItem(GetSeed(inst), *def, *pool, item->Slots);
+	// The item rolls from the pool as it was when it was bought; a reforged line may be any line, old or new
+	auto rolled = RollDynamicItem(GetSeed(inst), *def, PoolForVersion(*pool, GetPoolVersion(inst)), item->Slots);
 	ApplyDynamicEnchant(rolled, GetEnchant(inst), *def, *pool, item->Slots);
 	return rolled;
 }
@@ -300,7 +343,7 @@ std::vector<RolledAffix> DynamicItemsManager::GetReforgeOptions(const ItemInstan
 		}
 	}
 
-	return RollReforgeOptions(seed, taken, *def, *pool, item->Slots, REFORGE_OPTIONS);
+	return RollReforgeOptions(seed, taken, *def, CurrentPool(*pool), item->Slots, REFORGE_OPTIONS);
 }
 
 void DynamicItemsManager::ApplyToInstance(ItemInstance &inst)
@@ -415,10 +458,14 @@ void DynamicItemsManager::ApplyToInstance(ItemInstance &inst)
 		// A reforge changes the stats, so it gets a new display ID too
 		const uint64 seed       = GetSeed(inst);
 		const auto   enchant    = inst.GetCustomData(ItemInstance::DYNAMIC_ENCHANT_KEY);
-		const uint64 mixed      = enchant.empty() ? seed : seed ^ MixSeed(std::hash<std::string>{}(enchant));
+		const uint8  pool_ver   = GetPoolVersion(inst);
+		uint64       mixed      = enchant.empty() ? seed : seed ^ MixSeed(std::hash<std::string>{}(enchant));
+		if (pool_ver > 1) {
+			mixed ^= MixSeed(0xD1B54A32D192ED03ULL * pool_ver); // the same seed rolls differently per pool version
+		}
 		const uint32 display_id = DISPLAY_ID_BASE + static_cast<uint32>(MixSeed(mixed) % (0xFFFFFFF - DISPLAY_ID_BASE));
 		inst.SetDisplayID(display_id);
-		Instance()->m_display_ids[display_id] = { base->ID, seed, enchant };
+		Instance()->m_display_ids[display_id] = { base->ID, seed, enchant, pool_ver };
 	} else {
 		inst.SetDisplayID(0);
 	}
@@ -599,16 +646,17 @@ int DynamicItemsManager::AffixSkillId(eDynamicAffixID affix)
 	return AffixSkill(affix);
 }
 
-bool DynamicItemsManager::ResolveDisplayId(uint32 display_id, uint32 &item_id, uint64 &seed, std::string &enchant) const
+bool DynamicItemsManager::ResolveDisplayId(uint32 display_id, uint32 &item_id, uint64 &seed, std::string &enchant, uint8 &pool_version) const
 {
 	const auto it = m_display_ids.find(display_id);
 	if (it == m_display_ids.end()) {
 		return false;
 	}
 
-	item_id = it->second.item_id;
-	seed    = it->second.seed;
-	enchant = it->second.enchant;
+	item_id      = it->second.item_id;
+	seed         = it->second.seed;
+	enchant      = it->second.enchant;
+	pool_version = it->second.pool_version;
 	return true;
 }
 
@@ -787,6 +835,9 @@ void DynamicItemsManager::ApplyAffix(eDynamicAffixID affix, int32 value, Dynamic
 		case AFFIX_MELEE_CRIT_CHANCE_PCT:  d->MeleeCritChancePct += value; break;
 		case AFFIX_MELEE_CRIT_DMG_PCT:     d->MeleeCritDmgPct += value; break;
 		case AFFIX_ARCHERY_CRIT_CHANCE_PCT: d->ArcheryCritChancePct += value; break;
+		case AFFIX_SPELL_HASTE_PCT:        d->SpellHastePct += value; break;
+		case AFFIX_MANA_EFFICIENCY_PCT:    d->ManaEfficiencyPct += value; break;
+		case AFFIX_TWINCAST_PCT:           d->TwincastPct += value; break;
 		default: break; // flat stats live on the item itself
 	}
 }
@@ -917,6 +968,10 @@ void DynamicItemsManager::CapBonuses(DynamicItemBonuses &d)
 	}) {
 		cap(*v, crit_chance_cap);
 	}
+
+	cap(d.SpellHastePct, RuleI(Custom, DynSpellHasteCap));
+	cap(d.ManaEfficiencyPct, RuleI(Custom, DynManaEfficiencyCap));
+	cap(d.TwincastPct, RuleI(Custom, DynTwincastCap));
 }
 
 int32 DynamicItemsManager::GetSpellDamagePct(const DynamicItemBonuses &d, uint16 spell_id)
@@ -1094,6 +1149,7 @@ bool DynamicItemsManager::Load()
 
 	m_items.clear();
 	m_class_pools.clear();
+	m_pool_version = 1;
 
 	auto results = m_content_db->QueryDatabase(
 		"SELECT `item_id`, `class_id`, `tier`, `min_affixes`, `max_affixes`, `stat_multiplier` FROM `dynamic_items`"
@@ -1131,9 +1187,17 @@ bool DynamicItemsManager::Load()
 	}
 
 	results = m_content_db->QueryDatabase(
-		"SELECT `class_id`, `affix`, `guaranteed`, `weight`, `min_value`, `max_value`, `slot_mask` "
-		"FROM `dynamic_affix_pool` ORDER BY `class_id`, `affix`"
+		"SELECT `class_id`, `affix`, `guaranteed`, `weight`, `min_value`, `max_value`, `slot_mask`, "
+		"`added_version`, `retired_version` FROM `dynamic_affix_pool` ORDER BY `class_id`, `affix`"
 	);
+	if (!results.Success()) {
+		// A database without the version columns yet: every line is version 1 (nothing added or retired)
+		LogWarning("dynamic_affix_pool has no added_version/retired_version columns; loading every line as version 1");
+		results = m_content_db->QueryDatabase(
+			"SELECT `class_id`, `affix`, `guaranteed`, `weight`, `min_value`, `max_value`, `slot_mask`, 1, 0 "
+			"FROM `dynamic_affix_pool` ORDER BY `class_id`, `affix`"
+		);
+	}
 	if (!results.Success()) {
 		LogError("Failed to load dynamic_affix_pool");
 		return false;
@@ -1150,6 +1214,9 @@ bool DynamicItemsManager::Load()
 		e.min_value  = Strings::ToInt(row[4]);
 		e.max_value  = Strings::ToInt(row[5]);
 		e.slot_mask  = Strings::ToUnsignedInt(row[6]);
+		e.added_version   = static_cast<uint8>(std::clamp(Strings::ToInt(row[7]), 1, 255));
+		e.retired_version = static_cast<uint8>(std::clamp(Strings::ToInt(row[8]), 0, 255));
+		m_pool_version    = std::max({ m_pool_version, e.added_version, e.retired_version });
 
 		if (e.affix == AFFIX_NONE) {
 			LogError("dynamic_affix_pool class_id [{}] has unknown affix [{}], skipping", class_id, row[1]);

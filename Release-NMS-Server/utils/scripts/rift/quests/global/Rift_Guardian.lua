@@ -87,6 +87,8 @@ local function burn_scan(npc)
     end
 end
 
+local CLEAR_MS, CLEAR_BATCH = 250, 8 -- ~32 leftover mobs removed per second
+
 function event_spawn(e)
     local npc = e.self
 
@@ -113,6 +115,7 @@ function event_spawn(e)
     npc:SetEntityVariable("pulse_count", "0")
 
     eq.set_timer("boss_pulse", PULSE_MS)
+    eq.set_timer("rift_clear", CLEAR_MS) -- leftover trash goes a batch at a time (rift.clear_step)
     if mechanic == 4 then
         eq.set_timer("burn_scan", BURN.scan_ms)
     end
@@ -139,6 +142,11 @@ function event_timer(e)
 
     if string.sub(e.timer, 1, 6) == "affix_" then
         affixes.on_timer(e)
+        return
+    end
+
+    if e.timer == "rift_clear" then
+        if rift.clear_step(CLEAR_BATCH) then eq.stop_timer("rift_clear") end
         return
     end
 

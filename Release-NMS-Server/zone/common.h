@@ -282,7 +282,7 @@ struct Buffs_Struct {
 	uint32	ticsinitial;
 	uint16  suppressedid;
 	uint32  suppressedticsremaining;
-	uint8   promise_stacks = 0; // stacking promise buffs (Custom:StackingPromiseSpells): heals waiting to land. Not saved
+	uint8   promise_stacks = 0; // stacking promise/ward buffs (Custom:StackingPromiseSpells, StackingWardSpells): times its spell lands. Not saved
 
 	Timer expiration_timer;
 

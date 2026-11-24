@@ -384,6 +384,16 @@ void Mob::WakeTheDead(uint16 spell_id, Corpse *corpse_to_use, Mob *tar, uint32 d
 	made_npc->size = corpse_to_use->size;
 	made_npc->texture = corpse_to_use->texture;
 
+	// Shadow Curse: every raised corpse looks like a small Shade (giant corpses blocked the view)
+	if (RuleI(Custom, ShadowCurseSpellID) > 0 && spell_id == RuleI(Custom, ShadowCurseSpellID) &&
+		RuleI(Custom, ShadowCurseRace) > 0) {
+		made_npc->race       = RuleI(Custom, ShadowCurseRace);
+		made_npc->gender     = 2;
+		made_npc->size       = RuleR(Custom, ShadowCurseSize);
+		made_npc->texture    = 0;
+		made_npc->helmtexture = 0;
+	}
+
 	//cast stuff.. based off of PEQ's if you want to change
 	//it you'll have to mod this code, but most likely
 	//most people will be using PEQ style for the first
@@ -1649,6 +1659,11 @@ void Client::ActivateAlternateAdvancementAbility(int rank_id, int target_id) {
 	int timer_duration = rank->recast_time - GetAlternateAdvancementCooldownReduction(rank);
 	if (timer_duration < 0) {
 		timer_duration = 0;
+	}
+
+	// Cooldown cap (Custom:AbilityReuse*): long AA cooldowns are cut to the character's cap
+	if (const uint32 reuse_cap = GetAbilityReuseCap(ability->id); reuse_cap && static_cast<uint32>(timer_duration) > reuse_cap) {
+		timer_duration = static_cast<int>(reuse_cap);
 	}
 
 	LogDebug("Setting timer_duration to [{}]", timer_duration);

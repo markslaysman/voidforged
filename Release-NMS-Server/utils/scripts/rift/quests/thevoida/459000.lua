@@ -210,11 +210,18 @@ function OpenRiftInstance(client, tier, npc)
 
     npc:Say(string.format("The Fabric parts. Tier %d: %s. Go, and do not linger once it begins to close.", tier, zone.name))
 
-    -- 5. Move them in
-    local active = string.format("%d,%d,%s,%s,%s,%s", instance_id, zone.zone_id, zone.x, zone.y, zone.z, zone.h)
+    -- 5. Move them in, all at one start point: the entry point or one of the zone's extra entries, picked once
+    --    per rift (saved in the active key, so re-enter uses it too)
+    local points = { { zone.x, zone.y, zone.z, zone.h } }
+    for _, p in ipairs(zone.entries or {}) do
+        points[#points + 1] = p
+    end
+    local start = points[math.random(1, #points)]
+    local sx, sy, sz, sh = start[1], start[2], start[3], start[4]
+    local active = string.format("%d,%d,%s,%s,%s,%s", instance_id, zone.zone_id, sx, sy, sz, sh)
     local function send(member)
         eq.set_data(rift.key_active(member:CharacterID()), active, expires)
-        member:MovePCInstance(zone.zone_id, instance_id, zone.x, zone.y, zone.z, zone.h)
+        member:MovePCInstance(zone.zone_id, instance_id, sx, sy, sz, sh)
     end
 
     for _, member in ipairs(party) do

@@ -32,7 +32,8 @@ for t in tg['tiers']:
 sql += ['', '-- Raid augments and Xeru fragments: raid tier N is N steps above the source']
 for rt in range(1, ra['raid_tiers'] + 1):
     for n, src in enumerate(ra['sources']):
-        sql.append(floor_update([ra['item_base'] + rt * 100 + n], src, rt))
+        # copy_from (2026-11-23): the Xeru fragments' copies are made from their Legendary, so that is the floor's source
+        sql.append(floor_update([ra['item_base'] + rt * 100 + n], ra.get('copy_from', {}).get(str(src), src), rt))
 sql += ['', 'COMMIT;', '']
 
 out = os.path.join(HERE, 'sql', '2026_11_22_03_tier_stat_floor.sql')

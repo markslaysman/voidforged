@@ -118,6 +118,7 @@ for s in tg['custom_spells']:
         over[f'max{slot}'] = str(rest[0]) if rest else '0'
         if len(rest) > 1:
             over[f'formula{slot}'] = str(rest[1])
+    over.update({c: str(v) for c, v in s.get('set', {}).items()})  # plain columns (2026-11-23: Blade of Truth duration)
     sql.append(copy_row('spells_new', spell_cols, s['copy'], over))
 sql.append('')
 
@@ -273,22 +274,34 @@ sql.append('')
 
 sql.append('-- Raid augments, raid tiers 1-4 (copies of the Legendary Prismatic Scales and Splinters of Time)')
 raid_items = {}
-# Focus and worn effects step up per raid tier (effect_ladders: source spell -> one spell per raid tier)
+# Focus, worn and proc effects step up per raid tier (effect_ladders: source spell -> one spell per raid tier)
 raid_ladders = {int(k): v for k, v in ra.get('effect_ladders', {}).items()}
-raid_fx = {int(r[0]): (int(r[1]), int(r[2])) for r in query(
-    f"SELECT id, focuseffect, worneffect FROM items WHERE id IN ({', '.join(str(s) for s in ra['sources'])})")}
-raid_fx.update({int(k): (int(f), int(w)) for k, (f, w) in ra.get('source_effects', {}).items()})
+# copy_from: build a source's copies from another row (2026-11-23: Xeru fragments from their Legendary drop, stats and proc)
+raid_copy_from = {int(k): int(v) for k, v in ra.get('copy_from', {}).items()}
+raid_rows = sorted(set(ra['sources']) | set(raid_copy_from.values()))
+raid_db = {int(r[0]): (int(r[1]), int(r[2]), int(r[3])) for r in query(
+    f"SELECT id, focuseffect, worneffect, proceffect FROM items WHERE id IN ({', '.join(str(s) for s in raid_rows)})")}
+# [focus, worn, proc]: focus/worn from the source (or source_effects), proc from the row the copy is made from
+raid_fx = {s: list(raid_db[s][:2]) + [raid_db[raid_copy_from.get(s, s)][2]] for s in ra['sources']}
+for k, (f, w) in ra.get('source_effects', {}).items():
+    raid_fx[int(k)][:2] = [int(f), int(w)]
 for rt in range(1, ra['raid_tiers'] + 1):
     gear = tiers[rt]  # raid tier N sits at gear tier N + 1
     raid_items[rt] = []
     for n, src in enumerate(ra['sources']):
         iid = ra['item_base'] + rt * 100 + n
         extra = {}
-        for col, fx in zip(('focuseffect', 'worneffect'), raid_fx[src]):
+        for col, fx in zip(('focuseffect', 'worneffect', 'proceffect'), raid_fx[src]):
             if fx in raid_ladders:
                 sid = raid_ladders[fx][rt - 1]
                 extra[col] = str(spell_ids[sid] if isinstance(sid, str) else sid)
-        sql.append(scaled_copy(src, iid, gear['prefix'], gear['mult'], extra, rt))
+            elif src in raid_copy_from and col != 'proceffect':
+                extra[col] = str(fx)  # the source's own focus/worn, not the copied row's
+        if src in raid_copy_from:  # the copied row (a Legendary drop) has no focus/worn type of its own
+            f, w = raid_fx[src][:2]
+            extra.update({'focustype': '6'} if f > 0 else {})
+            extra.update({'worntype': '2'} if w > 0 else {})
+        sql.append(scaled_copy(raid_copy_from.get(src, src), iid, gear['prefix'], gear['mult'], extra, rt))
         raid_items[rt].append(iid)
 sql.append('')
 

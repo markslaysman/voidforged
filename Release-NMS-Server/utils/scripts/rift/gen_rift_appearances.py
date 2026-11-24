@@ -38,7 +38,6 @@ def boss(race, name, size, bodytype, gender=2, texture=0):
 FALLEN_KNIGHT = lambda: boss(719, 'Fallen Knight', 8, 3)
 SPECTRE       = lambda: boss(485, 'Spectre', 9, 3)
 GHOUL         = lambda: boss(571, 'Ghoul Lord', 8, 3)
-BANSHEE       = lambda: boss(487, 'Banshee', 8, 3)
 IKSAR_SKEL    = lambda: boss(606, 'Iksar Bonelord', 8, 3)
 IKSAR_GHOST   = lambda: boss(605, 'Iksar Revenant', 8, 3)
 VAMPIRE       = lambda: boss(497, 'Vampire Lord', 8, 3, gender=0)
@@ -52,7 +51,8 @@ CURATED_BOSSES = {
     'codecay':    [FALLEN_KNIGHT(), SPECTRE(), GHOUL()],
     'sebilis':    [IKSAR_SKEL(), IKSAR_GHOST(), boss(604, 'Dracolich', 10, 3)],
     'chardok':    [boss(610, 'Sarnak Warlord', 8, 1), boss(413, 'Dragorn', 9, 1), GARGOYLE()],
-    'befallen':   [FALLEN_KNIGHT(), BANSHEE(), GHOUL()],
+    # Banshee (487) dropped 2026-11-23: players saw her as a Doug in Befallen and Griegs End
+    'befallen':   [FALLEN_KNIGHT(), GHOUL()],
     'karnor':     [VAMPIRE(), FALLEN_KNIGHT(), IKSAR_SKEL()],
     'mistmoore':  [VAMPIRE(), boss(454, 'Werewolf', 9, 2), GARGOYLE()],
     'fearplane':  [CAZIC(), AMYGDALAN(), DARK_LORD()],
@@ -63,7 +63,7 @@ CURATED_BOSSES = {
     'velketor':   [boss(441, 'Spider Queen', 10, 22), GELIDRAN(), SPECTRE()],
     'hateplaneb': [DARK_LORD(), boss(351, 'Knight of Hate', 8, 1, gender=0), boss(352, 'Arcanist of Hate', 8, 1, gender=0)],
     'akheva':     [boss(722, 'Akheva Overlord', 8, 1, gender=0), AMYGDALAN(), boss(708, 'Alaran Ghost', 8, 3)],
-    'griegsend':  [boss(588, 'Grieg Phantom', 8, 3, gender=0), boss(659, 'Marionette', 8, 5), BANSHEE()],
+    'griegsend':  [boss(588, 'Grieg Phantom', 8, 3, gender=0), boss(659, 'Marionette', 8, 5)],
 }
 
 # Tallest anything may stand in tight zones: regulars get 3/4 of it, Executioners 9/10, the Guardian all of it.
@@ -71,6 +71,8 @@ CURATED_BOSSES = {
 SIZE_CAP = {
     'befallen': 7,
     'cazicthule': 7,
+    'karnor': 7,       # added 2026-11-23: same mob sizing as Befallen
+    'mistmoore': 7,    # added 2026-11-23 (#ideas, xereau): "shrink everything, too large"
     'permafrost': 7,   # added 2026-11-20: same tight-room issues as Befallen
     'soldungb': 7,
 }
@@ -83,7 +85,8 @@ ZONE_SKIP_RACES = {
 }
 
 PLAYER_RACES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 128, 130, 330, 522}
-SKIP_RACES = {0, 127, 240}           # none / invisible man / untargetable
+# 2250: siege/object race (catapults, fort walls, Frostcrypt's ice blocks); RoF2 has no creature model, draws a Doug
+SKIP_RACES = {0, 127, 240, 2250}     # none / invisible man / untargetable / object
 SKIP_BODYTYPES = {11, 66, 67}        # no target, invisible
 
 # Objects and water creatures look wrong walking around a dungeon

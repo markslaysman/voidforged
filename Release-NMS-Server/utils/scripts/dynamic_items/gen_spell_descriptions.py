@@ -3,8 +3,8 @@
     python gen_spell_descriptions.py <client dir> <spells.tsv> [<spells.tsv> ...]
 
 The tier weapon procs and sympathetics (44100-44579, gen_weapon_procs.py), the raid augment effects that have no
-stock text (Prismatic Dominance, Impending Chronostorm, Impending Rune and their raid tier copies 44600-44679), and
-Radiant Cure get a description. Each one gets its own description id, 1100000 + (spell id mod 100000), with the
+stock text (Prismatic Dominance, Impending Chronostorm, Impending Rune and their raid tier copies 44600-44679), the
+raid augment proc ranks (44761-44784, rift/gen_raid_aug_procs_sql.py), and Radiant Cure get a description. Each one gets its own description id, 1100000 + (spell id mod 100000), with the
 numbers of that rank written out.
 
 The TSVs are `SELECT id, name, buffduration, aoerange, targettype, descnum, effectid1, effect_base_value1,
@@ -64,6 +64,12 @@ def slow(sid):
     return 100 - fx(sid, 11)[0]
 
 
+# Group trickle heals of Voidlight Mend and Null Absolution (recourse spells 44785-44789 and 44260-44264,
+# rift/sunday/make_heal_trickles_step.py, 2026-11-29): 100 x the gear tier multiplier
+def trickle(sid):
+    return f'{round(100 * [1.0, 1.5, 2.0, 2.5, 3.0][(sid - 44100) % 5]):,}'
+
+
 # Tier weapon procs and sympathetics (each entry is a lambda so only family n's spells are read): id = 44100 + (n - 1) * 15 + role * 5 + (tier - 1); p, a, b = roles 0, 1, 2
 def weapon(n, p, a, b):
     return {
@@ -72,7 +78,7 @@ def weapon(n, p, a, b):
         2: lambda: {p: f'Adds {amt(p, 92)} hate on your target and wraps you in a rune that absorbs {amt(a, 55)} damage for {dur(a)}. When the rune breaks it bursts for {amt(b)} damage to enemies within 30 feet of you.',
             a: f'Absorbs {amt(a, 55)} damage for {dur(a)}. When the rune breaks it bursts for {amt(b)} damage to enemies within 30 feet.',
             b: f'Void energy bursts outward for {amt(b)} damage to enemies within 30 feet.'},
-        3: lambda: {p: f'Sears your target for {amt(p)} damage and promises your group a heal of {amt(b)} hit points 6 seconds later.',
+        3: lambda: {p: f'Sears your target for {amt(p)} damage, heals your group for {trickle(p)} hit points, and promises your group a heal of {amt(b)} hit points 6 seconds later. Promises stack up to 5.',
             a: f'In 6 seconds this promise heals you for {amt(b)} hit points.',
             b: f'Heals you for {amt(b)} hit points.'},
         4: lambda: {p: f'Your group gains {amt(p, 119)}% melee haste and {amt(p, 15)} mana every 6 seconds for {dur(p)}.'},
@@ -86,7 +92,7 @@ def weapon(n, p, a, b):
             a: f'Your next Backstab in the next {dur(a)} is a certain critical hit.'},
         9: lambda: {p: f'A void disease deals {amt(p)} damage every 6 seconds and slows your target\'s attacks by {slow(p)}% for {dur(p)}.'},
         10: lambda: {p: f'Voices from the Void lower your target\'s accuracy by {amt(p, 216)} and attack by {amt(p, 2)}, and drain {amt(p, 15)} mana every 6 seconds, for {dur(p)}.'},
-        11: lambda: {p: f'Wards whoever your target is fighting for {dur(p)}. If they fall below 35% health while it lasts, they are healed for {amt(a)} hit points.',
+        11: lambda: {p: f'Heals your group for {trickle(p)} hit points and wards whoever your target is fighting for {dur(p)}. Each new ward adds a stack, up to 3, and restarts the timer. If they fall below 35% health while it lasts, they are healed for {amt(a)} hit points per stack.',
              a: f'Heals you for {amt(a)} hit points.'},
         12: lambda: {p: f'Strikes your target for {amt(p)} damage and returns {amt(a, 15)} mana to you.',
              a: f'Restores {amt(a, 15)} mana.'},
@@ -164,6 +170,18 @@ for rt in range(4):
     o = 44600 + rt * 20
     if o + 9 in spells:
         desc.update(raid(o + 9, o + 10, o + 12, o + 13, o + 14, o + 15, o + 16))
+# Raid augment proc ranks (user 2026-11-23: tier copies keep the Legendary's proc, scaled): 44761 + family * 4 + (rt - 1)
+for rt in range(4):
+    h, g, r, b, u, s = (44761 + f * 4 + rt for f in range(6))
+    if h in spells:
+        desc.update({
+            h: f'Each strike has a chance to heal you for {amt(h)} hit points.',
+            g: f'Each strike has a chance to blast your target with frost for {amt(g)} damage.',
+            r: f'Each strike has a chance to restore {amt(r, 15)} mana and {amt(r, 189)} endurance to you.',
+            b: f'Each strike has a chance to give you {fx(b, 119)[0] - 100}% overhaste for {dur(b)}.',
+            u: f'Each strike has a chance to cover you in a rune that absorbs {rune_amount(u)} damage for {dur(u)}.',
+            s: f'Each strike has a chance to drain {amt(s)} hit points from your target and heal you for the same.',
+        })
 desc[3297] = 'Cures your group of up to 9 counters each of poison, disease and curse, and may remove a detrimental effect.'
 
 missing = sorted(set(desc) - set(spells))

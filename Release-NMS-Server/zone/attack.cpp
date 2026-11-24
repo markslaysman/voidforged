@@ -2621,6 +2621,21 @@ bool NPC::Death(Mob* killer_mob, int64 damage, uint16 spell, EQ::skills::SkillTy
 	// Dream of the Void jumps to the nearest enemy while the buffs are still on the corpse-to-be
 	NmsWeaponProcNpcDied(this);
 
+	// Roots this NPC cast on players or their pets fade with it (before the entity id can be reused)
+	if (RuleB(Custom, RootFadesOnCasterDeath)) {
+		for (const auto &e : entity_list.GetClientList()) {
+			Client *c = e.second;
+			if (!c) {
+				continue;
+			}
+
+			c->BuffFadeRootsByCaster(GetID());
+			if (Mob *pet = c->GetPet()) {
+				pet->BuffFadeRootsByCaster(GetID());
+			}
+		}
+	}
+
 	if (killer_mob && killer_mob->IsOfClientBot() && IsValidSpell(spell) && damage > 0) {
 		char val1[20] = { 0 };
 

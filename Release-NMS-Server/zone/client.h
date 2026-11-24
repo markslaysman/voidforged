@@ -283,6 +283,13 @@ public:
 	std::set<uint16>    m_set_bonus_procs;       // weapon procs added by set bonuses, so they can be removed
 	const std::vector<uint16> &GetSetBonusSympatheticSpells() const { return m_set_bonus_sympathetic; }
 	const std::vector<uint16> &GetSetBonusFocusSpells() const { return m_set_bonus_focus; }
+	// Discipline/AA cooldown cap (Custom:AbilityReuse*): seconds, 0 = no cap. aa_ability_id is checked against the
+	// exempt list; 0 for disciplines.
+	uint32 GetAbilityReuseCap(uint32 aa_ability_id = 0) const;
+	void SetParagonReuseCapPct(int pct) { m_reuse_paragon_pct = pct; }
+	int  GetReuseCapPct() const { return m_reuse_set_pct + m_reuse_paragon_pct; }
+	int  m_reuse_set_pct     = 0; // full tier set: gear tier x Custom:AbilityReuseSetPctPerTier, set by CheckArmorSetBonuses
+	int  m_reuse_paragon_pct = 0; // Paragon of Alacrity ranks, set by NmsParagonApplyBonuses
 	// Full set bonus nimbus (armor_set_nimbus table): wanted is set by CheckArmorSetBonuses, shown is what the zone sees
 	uint32 m_set_nimbus_wanted = 0;
 	uint32 m_set_nimbus_shown  = 0;

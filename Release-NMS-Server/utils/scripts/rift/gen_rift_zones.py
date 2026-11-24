@@ -30,16 +30,19 @@ ENTRY_CLEAR_BY_ZONE = {'sleeper': 150, 'dreadspire': 100, 'soldunga': 80, 'soldu
 DEFAULT_ZONES = ['codecay', 'sebilis', 'chardok',
                  'befallen', 'karnor', 'mistmoore', 'fearplane', 'cazicthule', 'charasis', 'permafrost',
                  'sleeper', 'hateplaneb', 'akheva', 'griegsend',
-                 'dreadspire', 'soldungb', 'kael', 'oldkaesoraa', 'anguish', 'frostcrypt',
+                 'dreadspire', 'soldungb', 'oldkaesoraa', 'anguish', 'frostcrypt',
                  'convorteum', 'somnium', 'riftseekers', 'chapterhouse', 'ashengate',
                  # test zones added 2026-11-18
-                 'harbingers', 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach',
+                 'stillmoona', 'stillmoonb', 'corathus', 'westkorlach', 'drachnidhive', 'eastkorlach',
                  'elddar', 'theater', 'bloodmoon', 'dragonscale', 'mechanotus', 'hillsofshade',
                  'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
-                 'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds']
+                 'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds',
+                 # back 2026-11-23 with a rebuilt navmesh (navwork variant E)
+                 'eviltree']
 # Left out of the pool: soldunga (Solusek's Eye has too many doors between its rooms for a timed run),
 # kaesora (dropped 2026-11-18: not fun), thalassius (dropped 2026-11-18),
 # rivervale and lopingplains (dropped 2026-11-19)
+# kael (dropped 2026-11-23: Kael Drakkel: The King's Madness, kaelshard, stays)
 # Chapterhouse's safe point is a cramped corner; the arrival point from Shard's Landing opens into the zone
 # Spawn locations (rounded x, y of the version-0 spot) left out of a zone's rift copy
 SKIP_SPAWNS = {
@@ -51,6 +54,39 @@ DEFAULT_ENTRY = {'sleeper': (1, -40, 3), 'chapterhouse': (13, -13, 0),
 # Heading on arrival (0 north, 128 east, 256 south, 384 west), facing into the zone and away from the zone
 # out. Picked from map walk tests out of the entry point, the zone lines nearby and the game's own arrival
 # headings from neighboring zones.
+# Extra start points (x, y, z, heading): each rift picks the entry point or one of these at random when it opens,
+# and the group keeps it for that rift (re-enter included). From xereau's #ideas list 2026-11-23, keeping only
+# points with no rift spawn within 60 units on the same floor (rift aggro radius 45). Not GM-tested yet.
+ENTRY_POINTS = {
+    'beastdomain': [(2816, -3065, 10, 429), (870, -5131, -4, 461), (-1365, -6145, -10, 152), (-453, 152, 3, 234), (2431, 274, 32, 188)],
+    'kaelshard': [(1116, 345, -130, 195), (1696, -1567, -115, 9), (1382, 2312, 54, 258)],
+    'riftseekers': [(-906, 210, -13, 213), (-1312, 406, 44, 135), (-309, 1579, 124, 193), (-350, 808, -233, 313), (765, -19, -236, 431), (751, 173, -425, 160), (1391, 1472, -549, 379), (122, 1289, -613, 88)],
+    'corathus': [(16, 337, -45, 0), (448, 245, -44, 291), (622, 446, -28, 248), (1192, 121, -45, 495), (1144, -214, -37, 268), (139, -611, -45, 17), (919, -795, -56, 507)],
+    'cazicthule': [(2, 75, 5, 511), (-330, -12, 4, 365), (614, 1348, 4, 268), (610, 761, -65, 380)],
+    'codecay': [(-203, -8, -86, 228)],
+    'fearplane': [(1118, -418, 1, 508), (-930, 451, 100, 67), (260, 902, 110, 336)],
+    'cityofbronze': [(649, 1, 40, 255), (-1054, -1040, 4, 325), (-1249, 137, 7, 194), (-616, 1066, 6, 165), (297, 9, 4, 377)],
+    'griegsend': [(2287, -198, -55, 125), (2044, 194, -55, 280), (916, -73, -81, 126)],
+    'crystalshard': [(335, 350, 126, 135)],
+    'frostcrypt': [(105, 29, -1, 510)],
+    'sarithcity': [(-699, 543, 26, 151), (-613, -471, 0, 197), (946, -829, -12, 435)],
+    'resplendent': [(-31, 1026, -21, 0), (-414, 2179, -326, 228), (134, 2631, 51, 381), (-963, 1887, 269, 78), (-28, 2818, 439, 2)],
+    'stillmoona': [(195, 859, 43, 473), (921, 653, 19, 219), (-620, 1262, 7, 130)],
+    'mistmoore': [(238, -304, -200, 137)],
+    'hateplaneb': [(-284, -45, 23, 2)],
+    'drachnidhive': [(44, -258, -117, 225), (550, 17, 295, 133), (1042, 553, 317, 253)],
+    'somnium': [(0, 114, -1, 257), (-211, 142, 38, 390)],
+    'underquarry': [(-1126, 666, -294, 363), (-1028, -92, -466, 281), (56, -697, -286, 497)],
+    'karnor': [(153, -197, 5, 474), (-344, 116, 45, 3)],
+    'elddar': [(-871, 1797, -61, 364), (-897, 249, -32, 411), (-1423, -827, -90, 56), (-247, -955, -23, 141), (-159, -114, 222, 255), (-203, 338, 139, 91)],
+    'fungalforest': [(1464, -76, 359, 493), (1610, 1054, 423, 278), (-184, 1282, 137, 84), (-1369, 143, 379, 88), (-1882, -395, 364, 259)],
+    'charasis': [(-2, -123, 22, 2), (135, 277, -157, 385)],
+    'chapterhouse': [(57, -84, 2, 509), (258, 442, -211, 267)],
+    'akheva': [(-15, -586, 29, 400), (582, 129, 13, 310), (-537, 1079, 20, 125)],
+    'sleeper': [(19, -1452, 104, 490), (1218, -1196, 104, 252), (1176, -734, -123, 382), (626, -2332, -411, 3)],
+    'eastkorlach': [(-924, -773, 168, 71), (288, -1545, 46, 3), (767, 1242, 136, 348), (882, 54, 91, 297), (-459, -1247, 182, 379)],
+    'shiningcity': [(51, -93, -42, 51), (783, 677, 475, 392), (974, 1347, 171, 183)],
+}
 ENTRY_HEADING = {'codecay': 128, 'sebilis': 256, 'chardok': 384, 'befallen': 384, 'karnor': 384,
                  'mistmoore': 0, 'fearplane': 0, 'cazicthule': 128, 'charasis': 128, 'permafrost': 256,
                  'sleeper': 128, 'velketor': 384, 'hateplaneb': 448, 'akheva': 0, 'griegsend': 256,
@@ -180,13 +216,16 @@ lua = ['-- =====================================================================
        '-- x/y/z/h are the instance entry point and facing (also the zone safe point of the rift version). Every',
        '-- zone here has a rift spawn set at instance version 1 (or `version` where given): one archetype at',
        '-- each normal spawn location, the controller, and copies of the doors, zone points and ground spawns.',
+       '-- entries = extra start points { x, y, z, h }; a new rift picks the entry point or one of them at random.',
        '-- ============================================================================',
        '',
        'return {']
 for sn in ZONES:
     z = info[sn]
     lua.append(f'    {{ zone_id = {z["id"]:<3}, short_name = {json.dumps(sn) + ",":<14} name = {json.dumps(z["long"]) + ",":<38} '
-               f'x = {z["x"]}, y = {z["y"]}, z = {z["z"]}, h = {z["h"]}' + (f', version = {z["v"]}' if z['v'] != VERSION else '') + ' },')
+               f'x = {z["x"]}, y = {z["y"]}, z = {z["z"]}, h = {z["h"]}' + (f', version = {z["v"]}' if z['v'] != VERSION else '')
+               + (', entries = { ' + ', '.join('{ %s }' % ', '.join(str(v) for v in pt) for pt in ENTRY_POINTS[sn]) + ' }'
+                  if sn in ENTRY_POINTS else '') + ' },')
 lua.append('}')
 open(lua_out, 'w', newline='\n').write('\n'.join(lua) + '\n')
 
