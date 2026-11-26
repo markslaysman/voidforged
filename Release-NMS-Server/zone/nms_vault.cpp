@@ -40,6 +40,7 @@ namespace {
 		uint32 secondary = 0;
 		uint32 secondary_aug[6] = {0, 0, 0, 0, 0, 0};
 		int16  secondary_charges = 1;
+		std::string secondary_custom; // its saved custom_data: the dynamic roll (dyn_seed, dyn_pv) lives here
 		bool   secondary_is_shield = false;
 		uint32 ranged = 0;
 		uint32 ranged_aug[6] = {0, 0, 0, 0, 0, 0};
@@ -1136,6 +1137,7 @@ void NmsVaultRefreshCache(Client *c)
 	if (const auto *row = NmsVaultFind(items, NMS_VAULT_PROC_SECONDARY, 0)) {
 		cache.secondary = row->item_id;
 		cache.secondary_charges = row->charges;
+		cache.secondary_custom  = row->custom_data;
 		for (int i = 0; i < 6; ++i) {
 			cache.secondary_aug[i] = row->aug[i];
 		}
@@ -2137,6 +2139,12 @@ EQ::ItemInstance *NmsVaultLockerBonusItem(Client *c)
 		return nullptr;
 	}
 
+	// The locker shield counts like the same shield worn: put its saved roll back, or a dynamic item
+	// only lends its fixed stats (mostly AC and HP) and drops every rolled or reforged line (2026-11-24).
+	if (!it->second.secondary_custom.empty()) {
+		inst->SetCustomDataString(it->second.secondary_custom);
+	}
+
 	// A locker item grants nothing to a character who could not wear it. The vault is
 	// storage, not a way around the class/race gate: this call previously passed
 	// is_tribute = true, whose ONLY effect in AddItemBonuses is to skip exactly this check
@@ -2386,4 +2394,145 @@ bool NmsVaultResonanceBlocks(Client *c, uint16 spell_id, int caster_level)
 		}
 	}
 	return false;
+}
+
+namespace {
+	// One folded spell's effects in plain words, at the level it counts at ("ATK +2, max HP +69")
+	std::string ResonanceEffectText(Client *c, uint16 spell_id)
+	{
+		const auto &sp = spells[spell_id];
+		const int level = c->GetCasterLevel(spell_id);
+		std::string out;
+		for (int i = 0; i < EFFECT_COUNT; ++i) {
+			if (IsBlankSpellEffect(spell_id, i)) {
+				continue;
+			}
+			int64 v = c->CalcSpellEffectValue_formula(sp.formula[i], sp.base_value[i], sp.max_value[i], level, spell_id);
+			const char *label = nullptr;
+			bool pct = false;
+			switch (sp.effect_id[i]) {
+				case SE_CurrentHP:          label = "HP regen"; break;
+				case SE_CurrentMana:        label = "mana regen"; break;
+				case SE_ManaRegen_v2:       label = "mana regen"; break;
+				case SE_CurrentEndurance:   label = "endurance regen"; break;
+				case SE_ArmorClass:         label = "AC"; break;
+				case SE_ATK:                label = "ATK"; break;
+				case SE_STR:                label = "STR"; break;
+				case SE_DEX:                label = "DEX"; break;
+				case SE_AGI:                label = "AGI"; break;
+				case SE_STA:                label = "STA"; break;
+				case SE_INT:                label = "INT"; break;
+				case SE_WIS:                label = "WIS"; break;
+				case SE_CHA:                label = "CHA"; break;
+				case SE_AllStats:           label = "all stats"; break;
+				case SE_AttackSpeed:        label = "haste"; v -= 100; pct = true; break;
+				case SE_AttackSpeed2:       label = "haste (v2)"; v -= 100; pct = true; break;
+				case SE_AttackSpeed3:       label = "overhaste"; v -= 100; pct = true; break;
+				case SE_ResistFire:         label = "fire resist"; break;
+				case SE_ResistCold:         label = "cold resist"; break;
+				case SE_ResistPoison:       label = "poison resist"; break;
+				case SE_ResistDisease:      label = "disease resist"; break;
+				case SE_ResistMagic:        label = "magic resist"; break;
+				case SE_ResistCorruption:   label = "corruption resist"; break;
+				case SE_ResistAll:          label = "all resists"; break;
+				case SE_DamageShield:       label = "damage shield"; v = std::abs(v); break;
+				case SE_TotalHP:            label = "max HP"; break;
+				case SE_MaxHPChange:        label = "max HP"; v /= 100; pct = true; break; // hundredths of a percent
+				case SE_ManaPool:           label = "max mana"; break;
+				case SE_EndurancePool:      label = "max endurance"; break;
+				case SE_CriticalHitChance:  label = "crit chance"; pct = true; break;
+				case SE_CriticalSpellChance: label = "spell crit chance"; pct = true; break;
+				case SE_Accuracy:           label = "accuracy"; break;
+				case SE_AvoidMeleeChance:   label = "avoidance"; pct = true; break;
+				case SE_MeleeMitigation:    label = "melee mitigation"; v = -v; pct = true; break;
+				case SE_StrikeThrough2:     label = "strikethrough"; pct = true; break;
+				case SE_DamageModifier:     label = "melee damage"; pct = true; break;
+				case SE_SkillDamageAmount:  label = "skill damage"; break;
+				default: break; // stacking commands and blanks: nothing to show
+			}
+			if (!label || v == 0) {
+				continue;
+			}
+			if (!out.empty()) {
+				out.append(", ");
+			}
+			out.append(fmt::format("{} {:+}{}", label, v, pct ? "%" : ""));
+		}
+		return out.empty() ? "no stats at your level" : out;
+	}
+}
+
+// #vaultres: what Vault Resonance carries for this character, and which folded spells count right now.
+// The client's stats window works out haste, AC, ATK and resists from the buffs it can see, and it can't
+// see inside Vault Resonance, so this is the player's view of it (#mystats shows the server's totals).
+void NmsVaultResonanceReport(Client *c)
+{
+	if (!c) {
+		return;
+	}
+	if (!ResonanceOn()) {
+		c->Message(Chat::White, "Vault Resonance is off: each vault clicky keeps its own buff.");
+		return;
+	}
+	auto cached = locker_cache.find(c->CharacterID());
+	if (cached == locker_cache.end()) {
+		c->Message(Chat::White, "Your vault hasn't loaded yet. Zone once and try again.");
+		return;
+	}
+	const auto &cache = cached->second;
+	if (cache.folded.empty()) {
+		c->Message(Chat::White, "Vault Resonance carries nothing: no stat-only clickies your class can use are in vault slots 61-80.");
+		return;
+	}
+
+	const int res_slot = FindResonanceSlot(c);
+	const auto active = ResonanceActive(c, cache.folded, res_slot);
+	auto *buffs = c->GetBuffs();
+	const int buff_count = c->GetMaxTotalSlots();
+
+	c->Message(Chat::Yellow, "%s", fmt::format("Vault Resonance carries {} vault clicky spell{}, {} counting right now:",
+		cache.folded.size(), cache.folded.size() == 1 ? "" : "s", active.size()).c_str());
+
+	for (const auto spell_id : cache.folded) {
+		std::string item_name = "vault";
+		for (const auto item_id : cache.clicky_items) {
+			const auto *item = database.GetItem(item_id);
+			if (item && item->Click.Effect == spell_id) {
+				item_name = item->Name;
+				break;
+			}
+		}
+
+		std::string status = "counting";
+		if (std::find(active.begin(), active.end(), spell_id) == active.end()) {
+			const int level = c->GetCasterLevel(spell_id);
+			status = "not counting: a stronger effect wins";
+			for (int slot = 0; slot < buff_count; ++slot) {
+				const uint16 buff_spell = buffs[slot].spellid;
+				if (slot == res_slot || buff_spell == ResonanceSpellId() || !IsValidSpell(buff_spell)) {
+					continue;
+				}
+				if (buff_spell == spell_id) {
+					status = "your clicked copy counts instead while it lasts";
+					break;
+				}
+				if (c->CheckStackConflict(buff_spell, buffs[slot].casterlevel, spell_id, level, nullptr, c, slot) == -1) {
+					status = fmt::format("not counting: beaten by your {} buff", spells[buff_spell].name);
+					break;
+				}
+			}
+			if (status.rfind("not counting: a stronger", 0) == 0) {
+				for (const auto other : active) {
+					if (c->CheckStackConflict(other, c->GetCasterLevel(other), spell_id, level, c, c, res_slot) == -1) {
+						status = fmt::format("not counting: beaten by {} (also in your vault)", spells[other].name);
+						break;
+					}
+				}
+			}
+		}
+
+		c->Message(Chat::White, "%s", fmt::format("  {} ({}): {} - {}", spells[spell_id].name, item_name,
+			ResonanceEffectText(c, spell_id), status).c_str());
+	}
+	c->Message(Chat::White, "Your stats window can't see these. #mystats shows your real totals.");
 }

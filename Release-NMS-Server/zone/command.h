@@ -208,6 +208,7 @@ void command_vault_bank(Client *c, const Seperator *sep);
 void command_vault_merchant(Client *c, const Seperator *sep);
 void command_vault_deposit_bagitem_specific(Client *c, const Seperator *sep);
 void command_vault_withdraw_bagitem(Client *c, const Seperator *sep);
+void command_vaultres(Client *c, const Seperator *sep);
 void command_nmsloot_decide(Client *c, const Seperator *sep);
 void command_wc(Client *c, const Seperator *sep);
 void command_worldshutdown(Client *c, const Seperator *sep);

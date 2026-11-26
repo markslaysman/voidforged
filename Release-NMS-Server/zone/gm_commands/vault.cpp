@@ -83,3 +83,9 @@ void command_nmsloot_decide(Client *c, const Seperator *sep)
 	NmsLootOfferHandleDecision(c, app);
 	safe_delete(app);
 }
+
+// What Vault Resonance carries (the stats window can't show it)
+void command_vaultres(Client *c, const Seperator *sep)
+{
+	NmsVaultResonanceReport(c);
+}

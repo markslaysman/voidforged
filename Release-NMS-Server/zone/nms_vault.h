@@ -86,6 +86,7 @@ int NmsVaultLockerFocusList(Client *c, const EQ::ItemData **out, int max);
 bool NmsVaultIsResonanceSpell(uint16 spell_id);
 void NmsVaultResonanceBonuses(Client *c, StatBonuses *b, int slot);
 bool NmsVaultResonanceBlocks(Client *c, uint16 spell_id, int caster_level);
+void NmsVaultResonanceReport(Client *c); // #vaultres
 int NmsVaultTryDepositInstance(Client *c, EQ::ItemInstance *inst);
 
 #endif
