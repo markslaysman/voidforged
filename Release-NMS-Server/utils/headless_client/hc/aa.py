@@ -263,26 +263,35 @@ class AAs:
             if not row or row["name"].lower() not in (named if named is not None else self._loadout_aas()):
                 return 0.0
             return 50.0  # an AA our loadout fires: worth having
-        s = self._effects_score(r, roles)
+        s = self._effects_score(r, roles, self._build())
         if r.level > 1:
             prev = self.ranks.get(r.prev)
             if prev is not None:
-                s -= self._effects_score(prev, roles)
+                s -= self._effects_score(prev, roles, self._build())
             else:
                 s /= r.level  # the rank before isn't known: assume each rank adds the same
         return max(s, 0.0)
 
+    def _build(self):
+        from . import build
+        return build.for_client(self.c)
+
     @staticmethod
-    def _effects_score(r, roles):
-        """What the rank's effects (running totals) are worth to us."""
+    def _effects_score(r, roles, build=None):
+        """What the rank's effects (running totals) are worth to us; a build
+        (data/build_<name>.json) weights its focus effects up."""
         s = 0.0
         for eff, base, _ in r.effects:
             w = WEIGHTS.get(eff)
             if not w:
                 continue
-            s += max(w.get(role, 0) for role in roles) * _scale(eff, base)
+            wt = max(w.get(role, 0) for role in roles)
+            if build and build.weight(eff) > 1:
+                wt = max(wt, max(w.values())) * build.weight(eff)  # the build wants it, whatever our roles
+            s += wt * _scale(eff, base)
         if any(e[0] in LIMITS for e in r.effects):
-            s *= LIMITED  # a focus limited to some spells (summoning, one school...): worth less
+            if not (build and build.limit_ok(r.effects)):
+                s *= LIMITED  # a focus limited to some spells (summoning, one school...): worth less
         return s
 
     def _buyable(self, r, level):
@@ -333,6 +342,11 @@ class AAs:
             log.info("aa: %s was not bought; skipping it", self._name(self.ranks.get(self.pending[0])))
             self.ranks.pop(self.pending[0], None)
             self.pending = None
+        if not getattr(self, "reported", False):
+            self.reported = True
+            self.report()
+        if not self._build().spend_aa:
+            return None  # the build file says hold the points (data/build_<name>.json)
         got = self.best()
         if got is None:
             return None
@@ -345,6 +359,22 @@ class AAs:
                          self.unspent, s)
             return None
         return r
+
+    def report(self, n=10):
+        """Log the best buyable ranks and what we already own of the build's effects."""
+        p = self.c.profile
+        if p is None or not self.ranks:
+            return
+        roles, named = self._roles(), self._loadout_aas()
+        top = sorted(((self.score(r, roles, named), r) for r in self.ranks.values()
+                      if self._buyable(r, p.level)), key=lambda x: -x[0])[:n]
+        log.info("aa: best buys now: %s", ", ".join(f"{self._name(r)} ({r.cost} pts, {s:.0f})"
+                                                     for s, r in top if s > 0) or "none")
+        b = self._build()
+        if b.boosted:
+            own = [self._name(self.ranks.get(rid)) for aa, rid in self.owned.items()
+                   if self.ranks.get(rid) and any(e[0] in b.boosted for e in self.ranks[rid].effects)]
+            log.info("aa: build AAs we own: %s", ", ".join(own) or "none")
 
     def buy(self, r):
         self.pending = (r.id, time.monotonic())

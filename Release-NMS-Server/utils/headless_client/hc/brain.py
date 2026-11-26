@@ -141,7 +141,7 @@ class Brain:
         "dot": {"when": "target HP <=", "pct": 98, "target": "E: Current Target", "min_xtar": 1},
         "slow": {"when": "target HP <=", "pct": 100, "target": "E: Current Target", "min_xtar": 1},
         "debuff": {"when": "target HP <=", "pct": 100, "target": "E: Current Target", "min_xtar": 1},
-        "heal": {"when": "HP <=", "pct": 60, "target": "F: Me, then Group"},
+        "heal": {"when": "HP <=", "pct": 75, "target": "F: Me, then Group"},
         "groupheal": {"when": "HP <=", "pct": 55, "target": "F: Myself"},
         "hot": {"when": "HP <=", "pct": 85, "target": "F: Me, then Group"},
         "mez": {"when": "never", "target": "E: Current Target"},  # needs add control: later
@@ -540,6 +540,13 @@ class Brain:
         # a fizzle or interrupt still costs the global recovery, not the recast;
         # a disc/AA the server ignored waits a while before we try again
         fail_wait = 1.0 if isinstance(gem, int) else 30.0
+        miss = getattr(c.combat, "missing_component", None)
+        if landed == "interrupted" and miss and now - miss[1] < 10:
+            # no reagent for it: an hour before we try again (we may have bought one by then)
+            c.combat.missing_component = None
+            self.blocked[sid] = now + 3600
+            log.info("brain: %s needs %s, which we don't carry; not casting it for an hour",
+                     c.spells.name(sid), miss[0])
         self.gem_ready[gem] = now + (recast if landed is True else fail_wait)
         if not isinstance(gem, int):
             self.global_ready = now + 0.5  # discs/AAs don't share the spell recovery

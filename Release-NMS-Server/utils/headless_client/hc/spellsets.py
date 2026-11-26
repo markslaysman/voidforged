@@ -44,6 +44,7 @@ ROLE_PLAN = {
     "healer": {"heal": 2, "hot": 1, "groupheal": 1, "slow": 1, "debuff": 1},
     "hybrid": {"heal": 1, "groupheal": 1, "slow": 1, "ae": 1},
     "melee": {"heal": 1, "slow": 1, "ae": 1},
+    "selfheal": {"heal": 2},  # a healer class among damage classes
 }
 # a buff worth keeping up: one of these effects, none of the bad ones (hc/spellbar.py)
 from .spellbar import BAD, USEFUL  # noqa: E402
@@ -51,6 +52,8 @@ BUFF_TARGETS = {3, 5, 6, 41}       # group, single, self, group v2
 
 BORROW = 1  # gems left free for buffs and pet work
 OBSOLETE_LEVELS = 20  # a buff this many levels under us is not worth a buff slot
+RUNES = {55, 78, 161, 162, 163, 450}  # absorb until used up, then fade: not worth keeping up
+RUNE_FILLER = {10}                     # SE_CHA 0: a blank slot some runes carry
 TRIGGERS = {340, 374}  # SE_SpellTrigger, SE_ApplyEffect: limit is the spell they cast
 
 
@@ -186,6 +189,8 @@ class SpellSets:
         effs = {e for e, _, _ in cl.effects(sid)}
         if not effs & USEFUL or effs & BAD:
             return False
+        if effs - RUNE_FILLER <= RUNES:
+            return False  # only a rune: gone once it soaks its amount (Protection of Calrena)
         # a spell it triggers counts too (Night's Dark Terror brings an illusion)
         for e, _, lim in cl.effects(sid):
             if e in TRIGGERS and lim and {t for t, _, _ in cl.effects(lim)} & BAD:
@@ -220,6 +225,8 @@ class SpellSets:
             return self.sets
         classes, level = self._classes(), p.level
         cl = Classifier(self.d, level)
+        from . import build as build_mod
+        bld, resists = build_mod.for_client(self.c), build_mod.resist_types()
         best = {}  # (job, line) -> (score, sid)
         for sid in set(p.spell_book):
             if not self._castable(sid, classes, level):
@@ -232,6 +239,8 @@ class SpellSets:
             line = cl.line(sid, self.c.spells.name(sid))
             lvl = self._level_for_us(sid, classes)
             sc = lvl * 1000 + cl.ticks(sid) if job in ("mez", "buff") else cl.score(sid, job)
+            if job in ("nuke", "ae", "dot"):
+                sc *= bld.school(resists.get(sid, 0))  # the build's schools (Sylvie: magic, cold)
             s = (sc, lvl, sid)
             k = (job, line)
             if k not in best or s > best[k]:
@@ -245,14 +254,44 @@ class SpellSets:
         gems = self.c.brain.bar._gem_count() if self.c.brain else 8
         room = gems - BORROW
         plan = {}
-        for role in self._roles():
+        roles = self._roles()
+        if "healer" in roles and len(roles) > 1:
+            # a healer class next to damage classes (Sylvie): damage is the job, two heals
+            # in reserve for ourselves (as her own loadout plays it), no HoT or group heal
+            roles = (roles - {"healer"}) | {"selfheal"}
+        for role in roles:
             for job, n in ROLE_PLAN.get(role, {}).items():
                 plan[job] = max(plan.get(job, 0), n)
         damage = []
         jobs = {}
+        # the player's own loadout comes first: its gem spells are picks, not suggestions
+        # (Sylvie's Triune loadout); buffs among them go to the buff set
+        picked_buffs = []
+        taken_lines = set()
+        rules = getattr(self.c.brain, "loadout_rules", None) or []
+        for r in sorted(rules, key=lambda r: r.get("gem") or 99):
+            if r.get("kind", "gem") != "gem" or r.get("enabled") is False:
+                continue
+            sid = self.c.spell_id(r.get("spell", ""))
+            if sid is None or sid not in p.spell_book or not self._castable(sid, classes, level):
+                continue
+            taken_lines.add(cl.line(sid, self.c.spells.name(sid)))
+            if (r.get("when") or "").strip() == "missing buff":
+                if sid not in picked_buffs:
+                    picked_buffs.append(sid)
+            elif len(damage) < room and sid not in damage:
+                damage.append(sid)
+                jobs[sid] = cl.job(sid) or "loadout"
+        if damage:
+            log.info("sets: %d gems from the loadout", len(damage))
+            # the loadout already holds the heals and control it wants: fill only with damage
+            plan = {}
+
+        def fresh(sid):
+            return cl.line(sid, self.c.spells.name(sid)) not in taken_lines
 
         def take(job, n):
-            for s in by_job.get(job, [])[:n]:
+            for s in [s for s in by_job.get(job, []) if fresh(s[2])][:n]:
                 if len(damage) < room and s[2] not in damage:
                     damage.append(s[2])
                     jobs[s[2]] = job
@@ -266,10 +305,13 @@ class SpellSets:
         for _, job, s in pool:
             if len(damage) >= room:
                 break
-            if s[2] not in damage:
+            if s[2] not in damage and fresh(s[2]):
                 damage.append(s[2])
                 jobs[s[2]] = job
-        buffs = self._stacked([s[2] for s in by_job.get("buff", [])], classes)
+        buffs = picked_buffs + [b for b in self._stacked([s[2] for s in by_job.get("buff", [])], classes)
+                                if b not in picked_buffs and fresh(b) and
+                                (self.stacking is None or
+                                 all(self.stacking.check(k, b) == 0 for k in picked_buffs))]
         for sid in buffs:
             jobs[sid] = "buff"
         self.sets = {"damage": damage, "buff": buffs, "jobs": jobs,

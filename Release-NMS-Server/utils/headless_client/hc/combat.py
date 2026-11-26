@@ -29,6 +29,8 @@ import logging
 import math
 import os
 import struct
+
+MISSING_SPELL_COMP_ITEM = 433  # zone/string_ids.h: "You are missing %1."
 import time
 
 log = logging.getLogger("hc.fight")
@@ -118,6 +120,7 @@ class Combat:
         ch.handlers["OP_Damage"] = self._on_damage
         ch.handlers["OP_BeginCast"] = self._on_begin_cast
         ch.handlers["OP_InterruptCast"] = self._on_interrupt
+        ch.handlers["OP_FormattedMessage"] = self._on_formatted
         ch.handlers["OP_ChannelMessage"] = self._on_chat
         ch.handlers["OP_BuffCreate"] = self._on_buffs
         ch.handlers["OP_Buff"] = self._on_buff
@@ -205,6 +208,14 @@ class Combat:
             spell, caster, ms = struct.unpack_from("<IHI", p)
             if caster == self.me_id:
                 self.casting = (spell, time.monotonic() + ms / 1000.0)
+
+    def _on_formatted(self, p):
+        """OP_FormattedMessage: u32, string id u32, type u32, then the %1.. strings.
+        Only "You are missing %1." (MISSING_SPELL_COMP_ITEM 433) matters: a spell
+        component we don't carry (Protection of Calrena needs a Peridot)."""
+        if len(p) >= 12 and struct.unpack_from("<I", p, 4)[0] == MISSING_SPELL_COMP_ITEM:
+            item = p[12:].split(b"\x00")[0].decode("latin-1", "replace")
+            self.missing_component = (item, time.monotonic())
 
     def _on_interrupt(self, p):
         if len(p) >= 4 and struct.unpack_from("<I", p)[0] == self.me_id:
