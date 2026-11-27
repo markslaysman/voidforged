@@ -1,9 +1,11 @@
 #!/bin/sh
-# Dumps the game and login databases to BACKUP_DIR, keeping KEEP_DAYS days. Run from cron; see README.md.
+# Dumps the game and login databases to BACKUP_DIR, keeping KEEP_DAYS days (the newest KEEP_MIN of each database are
+# always kept, however old). Run from cron; see README.md.
 set -eu
 cd "$(dirname "$0")"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/voidforged/backups}"
-KEEP_DAYS="${KEEP_DAYS:-14}"
+KEEP_DAYS="${KEEP_DAYS:-3}"
+KEEP_MIN="${KEEP_MIN:-5}"
 stamp=$(date +%Y-%m-%d_%H%M)
 umask 077
 mkdir -p "$BACKUP_DIR"
@@ -23,5 +25,10 @@ dump() {
 
 dump "${DB_NAME:-peq}"
 dump "${LOGIN_DB_NAME:-voidforged_login}"
-find "$BACKUP_DIR" -name '*.sql.gz' -mtime +"$KEEP_DAYS" -delete
+# Older than KEEP_DAYS x 24 hours, except each database's newest KEEP_MIN dumps
+for db in "${DB_NAME:-peq}" "${LOGIN_DB_NAME:-voidforged_login}"; do
+	ls -1t "$BACKUP_DIR"/"$db"_*.sql.gz 2>/dev/null | tail -n +$((KEEP_MIN + 1)) | while read -r f; do
+		if [ -n "$(find "$f" -mmin +$((KEEP_DAYS * 1440)))" ]; then rm -f "$f"; fi
+	done
+done
 echo "backup ok $stamp"

@@ -482,20 +482,23 @@ namespace {
 				continue;
 			}
 
+			// Do not remove an existing winner until every conflict accepts the candidate.
 			bool keep = true;
-			for (auto it = active.begin(); it != active.end();) {
-				const int ret = c->CheckStackConflict(*it, c->GetCasterLevel(*it), spell_id, level, c, c, res_slot);
+			std::vector<uint16> overwritten;
+			for (const auto existing : active) {
+				const int ret = c->CheckStackConflict(existing, c->GetCasterLevel(existing), spell_id, level, c, c, res_slot);
 				if (ret == -1) {
 					keep = false;
 					break;
 				}
 				if (ret == 1) {
-					it = active.erase(it); // the new one is stronger
-					continue;
+					overwritten.push_back(existing);
 				}
-				++it;
 			}
 			if (keep) {
+				active.erase(std::remove_if(active.begin(), active.end(), [&](uint16 existing) {
+					return std::find(overwritten.begin(), overwritten.end(), existing) != overwritten.end();
+				}), active.end());
 				active.push_back(spell_id);
 			}
 		}
@@ -2349,6 +2352,39 @@ int NmsVaultLockerFocusList(Client *c, const EQ::ItemData **out, int max)
 bool NmsVaultIsResonanceSpell(uint16 spell_id)
 {
 	return spell_id != 0 && spell_id == ResonanceSpellId() && IsValidSpell(spell_id);
+}
+
+// Request-only, versioned snapshot. No DB query, buff mutation or CalcBonuses call here.
+// The request id is an opaque client correlation token, not a server revision.
+void NmsVaultResonanceData(Client *c, uint32 request_id)
+{
+	if (!c || !c->AllowVaultResonanceData()) {
+		return;
+	}
+	const bool enabled = ResonanceOn();
+	const uint16 carrier = ResonanceSpellId();
+	const int slot = carrier && IsValidSpell(carrier) ? FindResonanceSlot(c) : -1;
+	const auto cached = locker_cache.find(c->CharacterID());
+	const bool cache_ready = !enabled || cached != locker_cache.end();
+	const std::vector<uint16> empty;
+	const auto &folded = enabled && cache_ready ? cached->second.folded : empty;
+	// Fail closed rather than send a partial snapshot on an unexpectedly large cache.
+	if (folded.size() > 1024) {
+		c->Message(Chat::White, "VAULTRES|error|1|%u|too_many_spells", static_cast<unsigned>(request_id));
+		return;
+	}
+	const auto active = enabled && cache_ready && slot >= 0 ? ResonanceActive(c, folded, slot) : empty;
+	const auto stat_count = c->VaultResonanceStatCount();
+	auto send = [c](const std::string &line) { c->Message(Chat::White, "%s", line.c_str()); };
+	send(fmt::format("VAULTRES|begin|1|{}|{}|{}|{}|{}|{}|{}|{}", request_id, c->CharacterID(), carrier,
+		enabled ? 1 : 0, cache_ready ? 1 : 0, slot >= 0 ? 1 : 0, folded.size(), stat_count));
+	for (const auto id : folded) {
+		const bool counting = std::find(active.begin(), active.end(), id) != active.end();
+		send(fmt::format("VAULTRES|spell|{}|{}|{}|{}", request_id, id,
+			static_cast<unsigned>(static_cast<uint8>(c->GetCasterLevel(id))), counting ? 1 : 0));
+	}
+	c->SendVaultResonanceStatData(request_id);
+	send(fmt::format("VAULTRES|end|{}", request_id));
 }
 
 // Mob::CalcSpellBonuses, for the Vault Resonance slot: every folded spell that counts right now, as if it

@@ -84,8 +84,30 @@ void command_nmsloot_decide(Client *c, const Seperator *sep)
 	safe_delete(app);
 }
 
-// What Vault Resonance carries (the stats window can't show it)
+// What Vault Resonance carries (the stats window can't show it). "#vaultres" lists it for the player;
+// "#vaultres data [request_id]" sends the same as VAULTRES| lines for an add-on (NmsVaultResonanceData).
 void command_vaultres(Client *c, const Seperator *sep)
 {
-	NmsVaultResonanceReport(c);
+	if (strcasecmp(sep->arg[1], "data") != 0) {
+		NmsVaultResonanceReport(c);
+		return;
+	}
+	if (sep->arg[3][0]) {
+		c->Message(Chat::White, "Usage: #vaultres data [request_id]");
+		return;
+	}
+	// Strict unsigned decimal, optional (0 for a manual request); no signed conversion or overflow.
+	uint64 request_id = 0;
+	for (const char *p = sep->arg[2]; *p; ++p) {
+		if (*p < '0' || *p > '9') {
+			c->Message(Chat::White, "Usage: #vaultres data [request_id]");
+			return;
+		}
+		request_id = request_id * 10 + static_cast<uint64>(*p - '0');
+		if (request_id > 0xffffffffULL) {
+			c->Message(Chat::White, "Usage: #vaultres data [request_id]");
+			return;
+		}
+	}
+	NmsVaultResonanceData(c, static_cast<uint32>(request_id));
 }

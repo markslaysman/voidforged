@@ -1,0 +1,4 @@
+START TRANSACTION;
+DELETE FROM db_str WHERE id = 1144690 AND type = 6;
+UPDATE spells_new SET descnum = 0 WHERE id = 44690;
+COMMIT;

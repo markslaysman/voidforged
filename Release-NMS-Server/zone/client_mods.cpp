@@ -820,6 +820,7 @@ int32 Client::CalcSTR()
 	if (STR < 1) {
 		STR = 1;
 	}
+	vault_resonance_uncapped[statSTR - statSTR] = STR;
 	int m = GetMaxSTR();
 	if (STR > m) {
 		STR = m;
@@ -835,6 +836,7 @@ int32 Client::CalcSTA()
 	if (STA < 1) {
 		STA = 1;
 	}
+	vault_resonance_uncapped[statSTA - statSTR] = STA;
 	int m = GetMaxSTA();
 	if (STA > m) {
 		STA = m;
@@ -860,6 +862,7 @@ int32 Client::CalcAGI()
 	if (AGI < 1) {
 		AGI = 1;
 	}
+	vault_resonance_uncapped[statAGI - statSTR] = AGI;
 	int m = GetMaxAGI();
 	if (AGI > m) {
 		AGI = m;
@@ -875,6 +878,7 @@ int32 Client::CalcDEX()
 	if (DEX < 1) {
 		DEX = 1;
 	}
+	vault_resonance_uncapped[statDEX - statSTR] = DEX;
 	int m = GetMaxDEX();
 	if (DEX > m) {
 		DEX = m;
@@ -899,6 +903,7 @@ int32 Client::CalcINT()
 	if (INT < 1) {
 		INT = 1;
 	}
+	vault_resonance_uncapped[statINT - statSTR] = INT;
 	int m = GetMaxINT();
 	if (INT > m) {
 		INT = m;
@@ -923,6 +928,7 @@ int32 Client::CalcWIS()
 	if (WIS < 1) {
 		WIS = 1;
 	}
+	vault_resonance_uncapped[statWIS - statSTR] = WIS;
 	int m = GetMaxWIS();
 	if (WIS > m) {
 		WIS = m;
@@ -938,6 +944,7 @@ int32 Client::CalcCHA()
 	if (CHA < 1) {
 		CHA = 1;
 	}
+	vault_resonance_uncapped[statCHA - statSTR] = CHA;
 	int m = GetMaxCHA();
 	if (CHA > m) {
 		CHA = m;
@@ -1092,6 +1099,7 @@ int32	Client::CalcMR()
 	if (MR < 1) {
 		MR = 1;
 	}
+	vault_resonance_uncapped[statMR - statSTR] = MR;
 	if (MR > GetMaxMR()) {
 		MR = GetMaxMR();
 	}
@@ -1178,6 +1186,7 @@ int32	Client::CalcFR()
 	if (FR < 1) {
 		FR = 1;
 	}
+	vault_resonance_uncapped[statFR - statSTR] = FR;
 	if (FR > GetMaxFR()) {
 		FR = GetMaxFR();
 	}
@@ -1270,6 +1279,7 @@ int32	Client::CalcDR()
 	if (DR < 1) {
 		DR = 1;
 	}
+	vault_resonance_uncapped[statDR - statSTR] = DR;
 	if (DR > GetMaxDR()) {
 		DR = GetMaxDR();
 	}
@@ -1362,6 +1372,7 @@ int32	Client::CalcPR()
 	if (PR < 1) {
 		PR = 1;
 	}
+	vault_resonance_uncapped[statPR - statSTR] = PR;
 	if (PR > GetMaxPR()) {
 		PR = GetMaxPR();
 	}
@@ -1441,6 +1452,7 @@ int32	Client::CalcCR()
 	if (CR < 1) {
 		CR = 1;
 	}
+	vault_resonance_uncapped[statCR - statSTR] = CR;
 	if (CR > GetMaxCR()) {
 		CR = GetMaxCR();
 	}
@@ -1450,10 +1462,48 @@ int32	Client::CalcCR()
 int32	Client::CalcCorrup()
 {
 	Corrup = GetBaseCorrup() + itembonuses.Corrup + spellbonuses.Corrup + aabonuses.Corrup;
+	vault_resonance_uncapped_corruption = Corrup;
 	if (Corrup > GetMaxCorrup()) {
 		Corrup = GetMaxCorrup();
 	}
 	return (Corrup);
+}
+
+// Requests are per live Client, including characters without a vault cache.
+// Unsigned elapsed time also handles the timer's normal wraparound.
+bool Client::AllowVaultResonanceData()
+{
+	const uint32 now = static_cast<uint32>(Timer::GetCurrentTime());
+	if (vault_resonance_data_requested && static_cast<uint32>(now - vault_resonance_last_request) < 5000u) {
+		return false;
+	}
+	vault_resonance_data_requested = true;
+	vault_resonance_last_request = now;
+	return true;
+}
+
+void Client::SendVaultResonanceStatData(uint32 request_id)
+{
+	if (!vault_resonance_stats_ready) {
+		return;
+	}
+	auto send = [this, request_id](const char *name, int32 uncapped, int32 effective, int32 cap, int32 heroic) {
+		Message(Chat::White, "VAULTRES|stat|%u|%s|%d|%d|%d|%d", static_cast<unsigned>(request_id), name,
+			static_cast<int>(uncapped), static_cast<int>(effective), static_cast<int>(cap), static_cast<int>(heroic));
+	};
+	send("str", vault_resonance_uncapped[statSTR - statSTR], GetSTR(), GetMaxSTR(), GetHeroicSTR());
+	send("sta", vault_resonance_uncapped[statSTA - statSTR], GetSTA(), GetMaxSTA(), GetHeroicSTA());
+	send("dex", vault_resonance_uncapped[statDEX - statSTR], GetDEX(), GetMaxDEX(), GetHeroicDEX());
+	send("agi", vault_resonance_uncapped[statAGI - statSTR], GetAGI(), GetMaxAGI(), GetHeroicAGI());
+	send("int", vault_resonance_uncapped[statINT - statSTR], GetINT(), GetMaxINT(), GetHeroicINT());
+	send("wis", vault_resonance_uncapped[statWIS - statSTR], GetWIS(), GetMaxWIS(), GetHeroicWIS());
+	send("cha", vault_resonance_uncapped[statCHA - statSTR], GetCHA(), GetMaxCHA(), GetHeroicCHA());
+	send("mr", vault_resonance_uncapped[statMR - statSTR], GetMR(), GetMaxMR(), GetHeroicMR());
+	send("fr", vault_resonance_uncapped[statFR - statSTR], GetFR(), GetMaxFR(), GetHeroicFR());
+	send("cr", vault_resonance_uncapped[statCR - statSTR], GetCR(), GetMaxCR(), GetHeroicCR());
+	send("dr", vault_resonance_uncapped[statDR - statSTR], GetDR(), GetMaxDR(), GetHeroicDR());
+	send("pr", vault_resonance_uncapped[statPR - statSTR], GetPR(), GetMaxPR(), GetHeroicPR());
+	send("corruption", vault_resonance_uncapped_corruption, GetCorrup(), GetMaxCorrup(), GetHeroicCorrup());
 }
 
 int32 Client::CalcATK()

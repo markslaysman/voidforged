@@ -20,7 +20,9 @@ A member who dies (or zones out) gets back in by saying "re-enter" to Zebuxoruk.
 The tier is the bot's own choice ("tier": "auto"): start at 1, go one deeper after a
 quick clear (under 10 minutes, the speed bonus) or one where nobody in the party fell
 under 70% HP (too easy to be worth the time), stay after a slow, hard one, and drop
-one after a fail.  Results go to data/rift_<name>.json.
+one after a fail.  A wipe is not a fail: whoever died says "re-enter" and the party finishes;
+only the timer running out fails a rift.  A clear with deaths keeps the same tier.
+Results go to data/rift_<name>.json.
 """
 
 import asyncio
@@ -95,6 +97,7 @@ class RiftState:
         self.pylons = set()      # pylon spawn ids we walked into
         self.reenter_next = 0.0  # follower: earliest time to say "re-enter" again
         self.min_hp = 100.0      # lowest HP % anyone in the party had this rift
+        self.deaths = 0          # party deaths this rift (we went back in each time)
         self.server_deepest = None  # our deepest clear as the server has it (Zebuxoruk tells us)
         self.cleaned = False     # said "close" once at the start of this run
         self.record = None
@@ -110,9 +113,11 @@ class Record:
         except (OSError, ValueError):
             self.data = {"deepest": 0, "runs": []}
 
-    def add(self, tier, cleared, seconds, min_hp=None):
+    def add(self, tier, cleared, seconds, min_hp=None, deaths=0):
+        if tier <= 0:
+            return  # a rift we never opened (logged in inside an old one): nothing to learn
         run = {"tier": tier, "cleared": cleared, "seconds": round(seconds),
-               "at": time.strftime("%Y-%m-%d %H:%M")}
+               "at": time.strftime("%Y-%m-%d %H:%M"), "deaths": deaths}
         if min_hp is not None:
             run["min_hp"] = round(min_hp)
         self.data["runs"].append(run)
@@ -132,6 +137,8 @@ class Record:
         last = runs[-1]
         if not last["cleared"]:
             return max(1, last["tier"] - 1)
+        if last.get("deaths"):
+            return last["tier"]  # we finished it, but it cost us
         if last["seconds"] < SPEED_SECONDS or last.get("min_hp", 0) >= EASY_HP:
             return min(last["tier"] + 1, self.data.get("deepest", 0) + 1)
         return last["tier"]
@@ -290,8 +297,11 @@ async def run(script, c, w, args, until):
         if st.active:
             await speak(c, w, KEEPER, "re-enter")
             await wait_moved(12)
-            log.info("rift: re-enter did nothing; the rift must be over")
+            log.info("rift: re-enter did nothing; the rift must be over (time ran out)")
+            if c.party is None or c.party.leader is c:
+                st.record.add(st.tier, False, time.monotonic() - st.entered, st.min_hp, st.deaths)
             st.active = False
+            st.done += 1
             continue
         if not st.cleaned:
             # a rift left over from an earlier run (stopped, or everyone died) would block a new one
@@ -341,12 +351,19 @@ async def clear(script, c, w, args, until):
         return
     if not st.active:
         st.active, st.entered, st.guardian_seen, st.min_hp = True, time.monotonic(), False, 100.0
+        st.deaths = 0
         log.info("rift: in %s, tier %d", c.zone_name, st.tier)
+
+    st_dead = set()
 
     async def watch_hp():
         while True:
             party = [c] + (c.party.others(c) if c.party else [])
             st.min_hp = min([st.min_hp] + [o.combat.hp_pct() for o in party if not o.combat.me_dead])
+            dead = {id(o) for o in party if o.combat.me_dead}
+            st.deaths += len(dead - st_dead)
+            st_dead.clear()
+            st_dead.update(dead)
             await asyncio.sleep(0.5)
     watcher = asyncio.ensure_future(watch_hp())
 
@@ -380,10 +397,10 @@ async def leave(script, c, w):
     if st.active:
         secs = time.monotonic() - st.entered
         cleared = st.guardian_seen and guardian(c) is None
-        log.info("rift: tier %d %s after %.0f s, lowest party HP %.0f%%", st.tier,
-                 "CLEARED" if cleared else "failed", secs, st.min_hp)
+        log.info("rift: tier %d %s after %.0f s, lowest party HP %.0f%%, %d death(s)", st.tier,
+                 "CLEARED" if cleared else "failed (time ran out)", secs, st.min_hp, st.deaths)
         if c.party is None or c.party.leader is c:
-            st.record.add(st.tier, cleared, secs, st.min_hp)
+            st.record.add(st.tier, cleared, secs, st.min_hp, st.deaths)
             if cleared and st.server_deepest is not None:
                 st.server_deepest = max(st.server_deepest, st.tier)
         st.active = False

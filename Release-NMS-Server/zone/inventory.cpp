@@ -2280,8 +2280,10 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 				EQ::ValueWithin(slot, EQ::invbag::BANK_BAGS_BEGIN, EQ::invbag::BANK_BAGS_END) ||
 				EQ::ValueWithin(slot, EQ::invbag::SHARED_BANK_BAGS_BEGIN, EQ::invbag::SHARED_BANK_BAGS_END);
 		};
-		const bool bag_into_bag = (src_inst && src_inst->IsClassBag() && is_bag_slot(dst_slot_id)) ||
-			(dst_inst && dst_inst->IsClassBag() && is_bag_slot(src_slot_id));
+		// 2026-11-24: an empty bag may go into a bag (spare bags, tradeskill containers); only a bag
+		// holding items is refused, since its contents have no slots once it is nested.
+		const bool bag_into_bag = (src_inst && src_inst->IsNoneEmptyContainer() && is_bag_slot(dst_slot_id)) ||
+			(dst_inst && dst_inst->IsNoneEmptyContainer() && is_bag_slot(src_slot_id));
 		if (bag_into_bag) {
 			Message(Chat::Red, "You cannot put a container inside another container.");
 			LogInventory("Refused a bag into a bag for [{}] (from [{}] to [{}])", GetName(), src_slot_id, dst_slot_id);

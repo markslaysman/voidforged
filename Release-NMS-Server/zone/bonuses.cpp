@@ -111,6 +111,7 @@ void Client::CalcBonuses()
 	CalcPR();
 	CalcCR();
 	CalcCorrup();
+	vault_resonance_stats_ready = true;
 
 	CalcMaxHP();
 	CalcMaxMana();

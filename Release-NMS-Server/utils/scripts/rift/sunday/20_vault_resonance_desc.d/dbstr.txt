@@ -1,0 +1,1 @@
+1144690^6^Carries the stats of the stat-only clickies in your vault (slots 61-80) in this one buff. Your stats window cannot show them: type #vaultres to see what it carries and #mystats for your real totals.^0

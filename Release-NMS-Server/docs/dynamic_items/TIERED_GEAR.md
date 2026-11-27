@@ -46,7 +46,7 @@ trades the 6/9 bonuses for extra 3-piece bonuses).
 | Paladin | +4% heal amount, +3% heal crit | Improved Parry/Block IV -> VIII* | Remote Healing Surge IX -> XIII |
 | Shadowknight | +4% disease and poison spells | Ferocity VII -> XI | Vampiric Strike IX -> XIII (540-900 lifetap) |
 | Bard | +4% all instruments | Accuracy I -> V | Prismatic Strike IX -> XIII |
-| Monk | +4% Flying Kick damage, +3% hand to hand | Improved Dodge V -> IX* | Force of Magic IX -> XIII |
+| Monk | +4% Flying Kick damage, +3% hand to hand | Improved Dodge V -> IX* | Flurry of Kicks I -> V (chain of up to 5 Flying Kicks: 95/125/145/155/165 a kick, 15/25/35/45/55% chance of the next; was Force of Magic IX -> XIII until 2026-11-24) |
 | Rogue | +4% Backstab damage, +3% piercing | Cleave VII -> XI* | Strike of Venom IX -> XIII |
 | Berserker | +4% Frenzy damage, +3% 2H | Ferocity VII -> XI | Burst of Ice IX -> XIII |
 | Ranger | +4% archery, +3% archery crit | Sharpshooting VII -> XI* | Burst of Ice IX -> XIII |

@@ -183,6 +183,11 @@ for rt in range(4):
             s: f'Each strike has a chance to drain {amt(s)} hit points from your target and heal you for the same.',
         })
 desc[3297] = 'Cures your group of up to 9 counters each of poison, disease and curse, and may remove a detrimental effect.'
+# Vault Resonance (user 2026-11-24): its effects are blank, so the client said "mana regen by zero"
+if 44690 in spells:
+    desc[44690] = ('Carries the stats of the stat-only clickies in your vault (slots 61-80) in this one buff. '
+                   'Your stats window cannot show them: type #vaultres to see what it carries and #mystats for '
+                   'your real totals.')
 
 missing = sorted(set(desc) - set(spells))
 if missing:

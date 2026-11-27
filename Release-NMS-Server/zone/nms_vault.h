@@ -87,6 +87,7 @@ bool NmsVaultIsResonanceSpell(uint16 spell_id);
 void NmsVaultResonanceBonuses(Client *c, StatBonuses *b, int slot);
 bool NmsVaultResonanceBlocks(Client *c, uint16 spell_id, int caster_level);
 void NmsVaultResonanceReport(Client *c); // #vaultres
+void NmsVaultResonanceData(Client *c, uint32 request_id); // #vaultres data [request_id]
 int NmsVaultTryDepositInstance(Client *c, EQ::ItemInstance *inst);
 
 #endif

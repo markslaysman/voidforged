@@ -93,7 +93,7 @@ portal.BOSSES = {
     },
     velketor = {
         name = "Velketor the Sorcerer", tier = 2, npc_id = 112025, zone = "velketor", zone_id = 112, spellscale = 200,
-        spawn = { 135, 178, -53.4, 259 }, entry = { 40, 317, -68.3, 206.9 },
+        spawn = { 135, 178, -53.4, 259 }, entry = { 99.52, 69.89, -40.47, 139.75 }, -- moved 2026-11-25 (user loc)
     },
     arbiter = {
         name = "The Final Arbiter", tier = 2, npc_id = 128045, zone = "sleeper", zone_id = 128, spellscale = 200,
@@ -150,11 +150,11 @@ portal.BOSSES = {
     },
     tormax = {
         name = "King Tormax", tier = 2, npc_id = 113215, zone = "kael", zone_id = 113, spellscale = 200,
-        spawn = { 1700, -1521, -180.4, 8 }, entry = { 1763, -1025, -204.3, 256 },
+        spawn = { 1700, -1521, -180.4, 8 }, entry = { 1699.19, -1206.43, -155.89, 254 }, -- moved 2026-11-25 (user loc)
     },
     bristlebane = {
         name = "Bristlebane", tier = 2, npc_id = 126160, zone = "mischiefplane", zone_id = 126, spellscale = 200,
-        spawn = { 164.5, 552.4, 146.2, 255.3 }, entry = { -26, 394, 168.1, 96 },
+        spawn = { 164.5, 552.4, 146.2, 255.3 }, entry = { 155.72, 390.03, 169.99, 3 }, -- moved 2026-11-25 (user loc)
     },
     emperor = {
         name = "Emperor Ssraeshza", tier = 3, npc_id = 162227, zone = "ssratemple", zone_id = 162, spellscale = 200,

@@ -1386,6 +1386,10 @@ public:
 	void SendManaStats();
 	void SendEnduranceStats();
 	int64_t GetStatEntryValue(StatEntry eLabel);
+	// Read-only Vault Resonance snapshot support; no change to OP_ServerAuthStats.
+	bool AllowVaultResonanceData();
+	unsigned VaultResonanceStatCount() const { return vault_resonance_stats_ready ? 13u : 0u; }
+	void SendVaultResonanceStatData(uint32 request_id);
 
 	eqFilterMode GetFilter(eqFilterType filter_id) const { return ClientFilters[filter_id]; }
 	void SetFilter(eqFilterType filter_id, eqFilterMode filter_mode) { ClientFilters[filter_id] = filter_mode; }
@@ -2216,6 +2220,13 @@ protected:
 	char *adv_data;
 
 private:
+
+	// Captured after existing lower bounds/penalties, before the final upper cap.
+	int32 vault_resonance_uncapped[statPR - statSTR + 1] = {};
+	int32 vault_resonance_uncapped_corruption = 0;
+	bool vault_resonance_stats_ready = false;
+	bool vault_resonance_data_requested = false;
+	uint32 vault_resonance_last_request = 0;
 
 	eqFilterMode ClientFilters[_FilterCount];
 	int32 HandlePacket(const EQApplicationPacket *app);
