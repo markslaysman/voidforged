@@ -24,8 +24,11 @@ local function zone_pool()
     for _, entry in ipairs(APPEARANCES.zones[zone] or {}) do
         if not skip[entry.race] then table.insert(pool, entry) end
     end
-    for _, entry in ipairs(APPEARANCES.global) do
-        if not skip[entry.race] then table.insert(pool, entry) end
+    -- Themed zones (theme_only) use only their own looks, never the global pool
+    if not (APPEARANCES.theme_only or {})[zone] then
+        for _, entry in ipairs(APPEARANCES.global) do
+            if not skip[entry.race] then table.insert(pool, entry) end
+        end
     end
 
     -- Tight (size-capped) zones also leave out models too tall at any size

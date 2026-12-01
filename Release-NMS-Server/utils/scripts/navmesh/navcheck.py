@@ -138,8 +138,9 @@ def main():
         for n in grid.get((int(px // 50), int(pz // 50)), []):
             pv = node_verts[n]
             if inside(px, pz, pv):
-                h = sum(v[1] for v in pv) / len(pv)
-                d = abs(h - py)
+                # a big polygon can span a slope (0 to 80 high): compare against its height range, not its average
+                lo = min(v[1] for v in pv); hi = max(v[1] for v in pv)
+                d = 0.0 if lo - 1 <= py <= hi + 1 else min(abs(lo - py), abs(hi - py))
                 if best is None or d < best[0]:
                     best = (d, n)
         return best

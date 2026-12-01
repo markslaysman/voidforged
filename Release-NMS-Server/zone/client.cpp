@@ -15569,14 +15569,49 @@ void Client::CheckArmorSetBonuses(StatBonuses* itembonuses) {
 	m_reuse_set_pct = static_cast<int>(nimbus_gear_tier) * RuleI(Custom, AbilityReuseSetPctPerTier);
 
 	// Full set bonus nimbus, by the set's class and gear tier (armor_set_nimbus)
+	m_set_nimbus_class     = nimbus_class;
+	m_set_nimbus_worn_tier = nimbus_gear_tier;
+	PickSetNimbus();
+}
+
+// The nimbus for the worn full set: its own tier, or the tier picked with #setnimbus <tier> when that is not
+// higher than the worn set's tier (same class only; no full set, no nimbus)
+void Client::PickSetNimbus()
+{
 	m_set_nimbus_wanted = 0;
-	if (nimbus_gear_tier) {
-		const auto it = g_armor_set_nimbus.find({nimbus_class, nimbus_gear_tier});
+	if (m_set_nimbus_worn_tier) {
+		uint32 tier = m_set_nimbus_worn_tier;
+		const int picked = GetSetNimbusTier();
+		if (picked > 0 && static_cast<uint32>(picked) < tier) {
+			tier = picked;
+		}
+		const auto it = g_armor_set_nimbus.find({m_set_nimbus_class, tier});
 		if (it != g_armor_set_nimbus.end()) {
 			m_set_nimbus_wanted = it->second;
 		}
 	}
 	RefreshSetNimbus();
+}
+
+int Client::GetSetNimbusTier()
+{
+	if (m_set_nimbus_tier < 0) {
+		m_set_nimbus_tier = static_cast<int8>(Strings::ToInt(GetBucket("setnimbus_tier"), 0));
+	}
+
+	return m_set_nimbus_tier;
+}
+
+void Client::SetSetNimbusTier(int tier)
+{
+	if (tier > 0) {
+		SetBucket("setnimbus_tier", std::to_string(tier));
+	} else {
+		DeleteBucket("setnimbus_tier");
+	}
+
+	m_set_nimbus_tier = static_cast<int8>(tier);
+	PickSetNimbus();
 }
 
 uint32 Client::GetAbilityReuseCap(uint32 aa_ability_id) const

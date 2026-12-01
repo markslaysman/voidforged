@@ -36,7 +36,7 @@ return {
     { zone_id = 406, short_name = "ashengate",   name = "Ashengate, Reliquary of the Scale",   x = 0, y = -375, z = 8, h = 0 },
     { zone_id = 338, short_name = "stillmoona",  name = "Stillmoon Temple",                    x = -9, y = -78, z = -30, h = 0, version = 10, entries = { { 195, 859, 43, 473 }, { 921, 653, 19, 219 }, { -620, 1262, 7, 130 } } },
     { zone_id = 339, short_name = "stillmoonb",  name = "The Ascent",                          x = 169, y = 1027, z = 44, h = 0, version = 8 },
-    { zone_id = 365, short_name = "corathus",    name = "Corathus Creep",                      x = 16, y = -337, z = -46, h = 0, version = 2, entries = { { 16, 337, -45, 0 }, { 448, 245, -44, 291 }, { 622, 446, -28, 248 }, { 1192, 121, -45, 495 }, { 1144, -214, -37, 268 }, { 139, -611, -45, 17 }, { 919, -795, -56, 507 } } },
+    { zone_id = 365, short_name = "corathus",    name = "Corathus Creep",                      x = 16, y = -337, z = -46, h = 0, version = 2, entries = { { 448, 245, -44, 291 }, { 622, 446, -28, 248 }, { 1192, 121, -45, 495 }, { 1144, -214, -37, 268 }, { 139, -611, -45, 17 }, { 919, -795, -56, 507 } } },
     { zone_id = 358, short_name = "westkorlach", name = "Stoneroot Falls",                     x = -2229, y = 395, z = 895, h = 0, version = 4 },
     { zone_id = 354, short_name = "drachnidhive", name = "The Hive",                            x = 0, y = -5, z = -12, h = 0, version = 6, entries = { { 44, -258, -117, 225 }, { 550, 17, 295, 133 }, { 1042, 553, 317, 253 } } },
     { zone_id = 362, short_name = "eastkorlach", name = "The Undershore",                      x = -950, y = -1130, z = 184, h = 0, version = 2, entries = { { -924, -773, 168, 71 }, { 288, -1545, 46, 3 }, { 767, 1242, 136, 348 }, { 882, 54, 91, 297 }, { -459, -1247, 182, 379 } } },
@@ -54,7 +54,7 @@ return {
     { zone_id = 707, short_name = "morellcastle", name = "Morell's Castle",                     x = -30, y = -219, z = -36, h = 0 },
     { zone_id = 728, short_name = "beastdomain", name = "Beasts' Domain",                      x = 4761, y = -4859, z = 200, h = 0, entries = { { 2816, -3065, 10, 429 }, { 870, -5131, -4, 461 }, { -1365, -6145, -10, 152 }, { -453, 152, 3, 234 }, { 2431, 274, 32, 188 } } },
     { zone_id = 726, short_name = "sarithcity",  name = "Sarith, City of Tides",               x = -490, y = 916, z = -2, h = 0, entries = { { -699, 543, 26, 151 }, { -613, -471, 0, 197 }, { 946, -829, -12, 435 } } },
-    { zone_id = 729, short_name = "resplendent", name = "The Resplendent Temple",              x = -33, y = 81, z = 9, h = 0, entries = { { -31, 1026, -21, 0 }, { -414, 2179, -326, 228 }, { 134, 2631, 51, 381 }, { -963, 1887, 269, 78 }, { -28, 2818, 439, 2 } } },
+    { zone_id = 729, short_name = "resplendent", name = "The Resplendent Temple",              x = -33, y = 81, z = 9, h = 0, entries = { { -31, 1026, -21, 0 }, { -414, 2179, -326, 228 }, { 134, 2631, 51, 381 }, { -28, 2818, 439, 2 } } },
     { zone_id = 732, short_name = "cityofbronze", name = "Erillion, City of Bronze",            x = 1415, y = -1, z = 3, h = 0, entries = { { 649, 1, 40, 255 }, { -1054, -1040, 4, 325 }, { -1249, 137, 7, 194 }, { -616, 1066, 6, 165 }, { 297, 9, 4, 377 } } },
     { zone_id = 753, short_name = "xorbb",       name = "Valley of King Xorbb",                x = -803, y = -1740, z = 132, h = 0 },
     { zone_id = 756, short_name = "crystalshard", name = "The Crystal Caverns: Fragment of Fear", x = 303, y = 487, z = -74, h = 0, entries = { { 335, 350, 126, 135 } } },
@@ -62,4 +62,5 @@ return {
     { zone_id = 759, short_name = "grelleth",    name = "Grelleth's Palace, the Chateau of Filth", x = 0, y = 24, z = 3, h = 0 },
     { zone_id = 757, short_name = "breedinggrounds", name = "The Breeding Grounds",                x = 69, y = 188, z = -23, h = 0 },
     { zone_id = 758, short_name = "eviltree",    name = "Evantil, the Vile Oak",               x = 1441, y = -205, z = 86, h = 0 },
+    { zone_id = 906, short_name = "vfyule",      name = "Clugg's Winterhold",                  x = 873, y = -895, z = 2, h = 0, entries = { { -1211, -309, 1, 0 }, { 338, 1203, 2, 0 } }, hailstone_only = true },
 }

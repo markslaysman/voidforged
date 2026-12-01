@@ -175,8 +175,32 @@ end
 
 -- Runs inside event_say, so the quest initiator is `client`
 function OpenRiftInstance(client, tier, npc)
-    -- 1. Pick a random map from the master zone table
-    local zone = RIFT_ZONE_POOL[math.random(1, #RIFT_ZONE_POOL)]
+    -- 0. Who goes: the hailer and every group member standing here in The Void. Members anywhere
+    --    else (including characters without Void access) take no part and aren't assigned.
+    local party = { client }
+    local group = client:GetGroup()
+    if client:IsGrouped() and group.valid then
+        for i = 0, 5 do
+            local member = group:GetMember(i)
+            if member.valid and member:IsClient() and member:GetID() ~= client:GetID() then
+                table.insert(party, member:CastToClient())
+            end
+        end
+    end
+
+    -- 1. Pick a random map from the master zone table: event zones only in their season (rift_config
+    --    zone_events), and Hailstone-only custom zones only when everyone going is on Hailstone. The server
+    --    sets the "nms_hailstone" bucket when Hailstone's add-on says hello after a zone-in (nms_loot_offers.cpp)
+    --    and clears it on every zone-in, so a RoF2 client never has it.
+    local all_hailstone = true
+    for _, member in ipairs(party) do
+        if member:GetBucket("nms_hailstone") ~= "1" then all_hailstone = false end
+    end
+    local pool = {}
+    for _, z in ipairs(RIFT_ZONE_POOL) do
+        if rift.in_season(z.short_name) and (all_hailstone or not z.hailstone_only) then table.insert(pool, z) end
+    end
+    local zone = pool[math.random(1, #pool)]
 
     -- 2. Create the instance; it outlives the rift timer so players can walk out after a fail
     local duration = rift.TIME_LIMIT + rift.INSTANCE_GRACE
@@ -191,19 +215,7 @@ function OpenRiftInstance(client, tier, npc)
     eq.set_data(rift.key_tier(instance_id), tostring(tier), expires)
     eq.set_data(rift.key_start(instance_id), tostring(os.time()), expires)
 
-    -- 4. Who goes: the hailer and every group member standing here in The Void. Members anywhere
-    --    else (including characters without Void access) take no part and aren't assigned.
-    local party = { client }
-    local group = client:GetGroup()
-    if client:IsGrouped() and group.valid then
-        for i = 0, 5 do
-            local member = group:GetMember(i)
-            if member.valid and member:IsClient() and member:GetID() ~= client:GetID() then
-                table.insert(party, member:CastToClient())
-            end
-        end
-    end
-
+    -- 4. Assign them
     for _, member in ipairs(party) do
         eq.assign_to_instance_by_char_id(instance_id, member:CharacterID())
     end

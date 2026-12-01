@@ -101,7 +101,8 @@ function event_spawn(e)
             helmtexture = model.helmtexture,
             size        = APPEARANCES.size_cap[eq.get_zone_short_name()] or math.max(model.size, 12),
         })
-        npc:TempName((string.gsub("Anachronism of " .. model.name, " ", "_")))
+        local name = model.exact_name and model.name or ("Anachronism of " .. model.name)
+        npc:TempName((string.gsub(name, " ", "_")))
         if model.bodytype then
             npc:SetBodyType(model.bodytype, true)
         end

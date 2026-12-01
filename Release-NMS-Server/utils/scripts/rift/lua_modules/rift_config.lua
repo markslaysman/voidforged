@@ -69,8 +69,8 @@ return {
     --   heroic_strikethrough: each point cancels 25 of the player's heroic DEX (riposte/parry/block) and
     --                         heroic AGI (dodge) from gear, i.e. 1% off each of those avoid rolls
     --   counter_avoid:        % cut to the player's whole riposte/parry/block/dodge chance (special ability 44)
-    heroic_strikethrough = { base = 0, per_tier = 0.05, max = 25 },  -- 0 until tier 20, then +1 every 20 tiers
-    counter_avoid        = { base = 0, per_tier = 0.1,  max = 20 },  -- +1% every 10 tiers, up to 20% at tier 200
+    heroic_strikethrough = { base = 0, per_tier = 0.1,  max = 50 },  -- +1 every 10 tiers, 50 at tier 500 (2026-11-30, was 0.05/25)
+    counter_avoid        = { base = 0, per_tier = 0.1,  max = 50 },  -- +1% every 10 tiers, up to 50% at tier 500 (2026-11-30, was 20)
 
     -- The mobs' own resists: a flat amount added per tier (AC still grows 3% per tier). Multiplying them
     -- made players' spells unlandable past ~tier 50; this adds +25 by tier 100, +100 at most (tier 400)
@@ -153,6 +153,7 @@ return {
         },
         storm    = {
             every_pulses = 3,     -- chain lightning every 3rd pulse (~12s)
+            warn_ms      = 2500,  -- time between the warning emote and the strike
             damage_mult  = 2,     -- the first hit is this times its own max melee hit
             jumps        = 4,     -- extra players or pets it jumps to
             jump_range   = 40,
@@ -198,5 +199,11 @@ return {
         shield_duration   = 12000,
         shield_mitigation = 50,     -- % less melee damage the shielded ally takes
         shielder_mitigation = 50,   -- % of that redirected damage the Defender shrugs off
+    },
+
+    -- Event zones (by short name): season = the only dates (month-day, Central server clock, can wrap the
+    -- new year) it can be picked for a new rift; reward_mult = shards and platinum multiplier for clears there
+    zone_events = {
+        vfyule = { season = { from = "12-01", to = "01-05" }, reward_mult = 2 },
     },
 }

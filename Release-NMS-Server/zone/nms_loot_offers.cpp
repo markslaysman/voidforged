@@ -962,6 +962,7 @@ void NmsLootOfferHandlePersonalLootAction(Client *c, const EQApplicationPacket *
 	case kPersonalLootHello:
 		// Once per zone, a few seconds in: from now on this client gets OP_PersonalLootList, not OP_NmsLootOffer
 		c->SetNmsPersonalLootWindow(true);
+		c->SetBucket("nms_hailstone", "1"); // this zone session is Hailstone (cleared in CompleteConnect)
 		SendPersonalLootSettings(c);
 		SendPersonalLootHistory(c);
 		if (enabled) {

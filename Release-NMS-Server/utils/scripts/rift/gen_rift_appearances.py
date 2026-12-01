@@ -1,15 +1,47 @@
 # Builds lua_modules/rift_appearances.lua: per rift zone, one known-good look per creature race that
 # normally spawns in that zone. The client only draws models loaded for the zone it's in (anything
 # else shows as the default placeholder model), so a zone's own creatures always render there.
-# GLOBAL_RACES (models the client loads in every zone, from its Resources/GlobalLoad.txt) are added
-# to every zone's pool.
-import json, os, re, subprocess, sys
+# The global pool (every zone) is every creature in the database whose model the client loads in every zone.
+# 2026-11-30: every look is checked against the client's real model files (client_models.py): a look whose
+# model the zone doesn't load is dropped instead of showing as a Doug.
+#
+#   python gen_rift_appearances.py <out.lua> --client <RoF2 client dir> --races <hailstone race_models.inc>
+#          [--extra-global ael_chr ...]   (model files a pending client patch adds to GlobalLoad.txt)
+# The database is read on the box over SSH (RIFT_SSH, default the voidforged box).
+import argparse, json, os, re, subprocess, sys
 from collections import Counter, defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from client_models import ClientModels
 
-cfg = json.load(open(sys.argv[1]))['server']['database']
-out_path = sys.argv[2]
-env = dict(os.environ, MYSQL_PWD=cfg['password'])
-mysql = os.environ.get('RIFT_MYSQL', r'C:\Program Files\MariaDB 12.3\bin\mysql.exe')
+ap = argparse.ArgumentParser()
+ap.add_argument('out')
+ap.add_argument('--client', required=True)
+ap.add_argument('--races', required=True)
+ap.add_argument('--extra-global', nargs='*', default=[])
+args = ap.parse_args()
+out_path = args.out
+# Themed custom zones (Hailstone-only zones built with Zone Kit): fixed look lists, and theme_only so the
+# global pool is never mixed in. exact_name = the Guardian keeps that name instead of "Anachronism of ...".
+THEMED_ZONES = {
+    "vfyule": {
+        "looks": [
+            dict(race=666, gender=2, texture=0, helmtexture=0, size=6, bodytype=5, name="Gingerbread Man"),
+            dict(race=433, gender=2, texture=0, helmtexture=0, size=4, bodytype=1, name="Frostfell Goblin"),
+            dict(race=43, gender=2, texture=0, helmtexture=0, size=9, bodytype=21, name="Polar Bear"),
+            dict(race=42, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Snow Wolf"),
+            dict(race=176, gender=2, texture=0, helmtexture=0, size=4, bodytype=21, name="Snow Bunny"),
+            dict(race=439, gender=2, texture=0, helmtexture=0, size=10, bodytype=21, name="Snow Leopard"),
+            dict(race=188, gender=2, texture=0, helmtexture=0, size=14, bodytype=4, name="Frost Giant"),
+            dict(race=138, gender=2, texture=0, helmtexture=0, size=12, bodytype=21, name="Yeti"),
+            dict(race=440, gender=2, texture=0, helmtexture=0, size=7, bodytype=7, name="Snow Spider"),
+            dict(race=75, gender=2, texture=2, helmtexture=0, size=7, bodytype=24, name="Ice Elemental"),
+        ],
+        "bosses": [dict(race=10, gender=0, texture=3, helmtexture=0, size=12, bodytype=1, name="Clugg", exact_name=True)],
+    },
+}
+
+models = ClientModels(args.client, args.races, args.extra_global)
+SSH = os.environ.get('RIFT_SSH', 'ssh -i ~/.ssh/voidforged_box foadumf@192.168.1.15').split()
 
 ZONES = ['codecay', 'sebilis', 'chardok',
          'befallen', 'karnor', 'mistmoore', 'fearplane', 'cazicthule', 'charasis', 'permafrost',
@@ -99,9 +131,9 @@ SKIP_WORDS = re.compile(r'\b(trap|vessel|chest|crate|barrel|box|totem|statue|pil
 
 
 def query(sql):
+    remote = 'c=$(docker ps -qf name=db); docker exec -i $c sh -c "mariadb -uroot -p\\"\\$MARIADB_ROOT_PASSWORD\\" peq -N -B"'
     return [line.split('\t') for line in subprocess.run(
-        [mysql, '-h', cfg['host'], '-P', str(cfg['port']), '-u', cfg['username'], cfg['db'], '-N', '-B', '-e', sql],
-        env=env, capture_output=True, text=True, check=True).stdout.splitlines()]
+        SSH + [remote], input=sql, capture_output=True, text=True, check=True).stdout.splitlines()]
 
 
 def clean_name(name):
@@ -136,8 +168,12 @@ for race, bodytype, cnt in query(f"SELECT race, bodytype, COUNT(*) FROM npc_type
     body_votes[int(race)][int(bodytype)] += int(cnt)
 bodytype_of = {race: votes.most_common(1)[0][0] for race, votes in body_votes.items()}
 
+dropped = defaultdict(set)   # zone -> races whose model the zone doesn't load
 for zone, race, gender, texture, helm, size, name, _bodytype in rows:
     zone, race = zone.lower(), int(race)
+    if not models.drawn_in(zone, race, int(gender)):
+        dropped[zone].add(race)
+        continue
     looks[zone][race][(int(gender), int(texture), int(helm), round(float(size)))] += 1
     n = clean_name(name)
     if n:
@@ -183,6 +219,8 @@ BOSS_SKIP = re.compile(r'^echo of the past$|\b(fluid|stones?|remains)\b', re.I)
 bosses = defaultdict(list)
 for zone, race, gender, texture, helm, size, name, level in boss_rows:
     zone, race = zone.lower(), int(race)
+    if not models.drawn_in(zone, race, int(gender)):
+        continue
     n = re.sub(r'\d+$', '', name.lstrip('#')).replace('_', ' ').strip()
     if not re.fullmatch(r"[A-Za-z' -]{3,30}", n) or SKIP_WORDS.search(n) or BOSS_SKIP.search(n):
         continue
@@ -194,7 +232,10 @@ for zone, race, gender, texture, helm, size, name, level in boss_rows:
 
 # Curated bosses replace the zone's own named NPCs
 for zone, entries in CURATED_BOSSES.items():
-    bosses[zone] = entries
+    bosses[zone] = [b for b in entries if models.drawn_in(zone, b['race'], b['gender'])]
+    for b in entries:
+        if b not in bosses[zone]:
+            print(f'curated boss not drawn in {zone}: {b["name"]} (race {b["race"]})')
 
 # The global pool shows up in every zone, so it leaves out every zone's Guardian looks; a zone's own pool
 # leaves out its own plus the curated (.eqg) Guardian models, which stay unique to Guardians everywhere
@@ -203,27 +244,29 @@ BOSS_RACES = {b['race'] for zone in ZONES for b in bosses[zone]}
 CURATED_RACES = {b['race'] for entries in CURATED_BOSSES.values() for b in entries}
 
 
-# Global models: the creatures of the globally loaded zones, with the looks they have there
-global_entries = []
-if GLOBAL_ZONES:
-    g_rows = query(f"""
-SELECT n.race, n.gender, n.texture, n.helmtexture, n.size, n.name FROM npc_types n
+# Global models: every creature spawning anywhere whose model the client loads in every zone (GlobalLoad.txt),
+# with its most common look
+g_rows = query(f"""
+SELECT n.race, n.gender, n.texture, n.helmtexture, ROUND(n.size), n.name, COUNT(*) FROM npc_types n
 JOIN spawnentry se ON se.npcID = n.id JOIN spawn2 s ON s.spawngroupID = se.spawngroupID
-WHERE s.version = 0 AND s.zone IN ({', '.join(repr(z) for z in GLOBAL_ZONES)})
-  AND n.untargetable = 0 AND n.class < 20 AND n.race NOT IN ({skip}) AND n.bodytype NOT IN ({skip_bt})""")
-    g_looks, g_names = defaultdict(Counter), defaultdict(Counter)
-    for race, gender, texture, helm, size, name in g_rows:
-        g_looks[int(race)][(int(gender), int(texture), int(helm), round(float(size)))] += 1
-        n = clean_name(name)
-        if n:
-            g_names[int(race)][n] += 1
-    global_entries = [e for e in (pick(g_looks, g_names, r, BOSS_RACES) for r in sorted(g_looks)) if e]
+WHERE s.version = 0 AND n.untargetable = 0 AND n.class < 20 AND n.race NOT IN ({skip}) AND n.bodytype NOT IN ({skip_bt})
+GROUP BY n.race, n.gender, n.texture, n.helmtexture, ROUND(n.size), n.name""")
+g_looks, g_names = defaultdict(Counter), defaultdict(Counter)
+for race, gender, texture, helm, size, name, cnt in g_rows:
+    race, gender = int(race), int(gender)
+    if not models.drawn_everywhere(race, gender):
+        continue
+    g_looks[race][(gender, int(texture), int(helm), round(float(size)))] += int(cnt)
+    n = clean_name(name)
+    if n:
+        g_names[race][n] += int(cnt)
+global_entries = [e for e in (pick(g_looks, g_names, r, BOSS_RACES) for r in sorted(g_looks)) if e]
 
 
 def lua_entry(e):
     return (f'{{ race = {e["race"]}, gender = {e["gender"]}, texture = {e["texture"]}, '
             f'helmtexture = {e["helmtexture"]}, size = {e["size"]}, bodytype = {e["bodytype"]}, '
-            f'name = {json.dumps(e["name"])} }}')
+            f'name = {json.dumps(e["name"])}' + (', exact_name = true' if e.get('exact_name') else '') + ' }')
 
 
 out = ['-- ============================================================================',
@@ -234,7 +277,7 @@ out = ['-- =====================================================================
        '-- global: models the client loads in every zone (from Resources/GlobalLoad.txt), used everywhere.',
        '-- ============================================================================',
        '',
-       'local M = { zones = {}, bosses = {}, global = {}, size_cap = {}, cap_skip_races = {}, zone_skip_races = {} }',
+       'local M = { zones = {}, bosses = {}, global = {}, size_cap = {}, cap_skip_races = {}, zone_skip_races = {}, theme_only = {} }',
        '']
 counts = {}
 for zone in ZONES:
@@ -251,6 +294,14 @@ for zone in ZONES:
     out.append(f'M.bosses["{zone}"] = {{')
     out += [f'    {lua_entry(e)},' for e in bosses[zone]]
     out.append('}')
+for zone, t in THEMED_ZONES.items():
+    out.append(f'M.zones["{zone}"] = {{')
+    out += [f'    {lua_entry(e)},' for e in t["looks"]]
+    out.append('}')
+    out.append(f'M.bosses["{zone}"] = {{')
+    out += [f'    {lua_entry(e)},' for e in t["bosses"]]
+    out.append('}')
+    out.append(f'M.theme_only["{zone}"] = true')
 out.append('')
 out.append('M.global = {')
 out += [f'    {lua_entry(e)},' for e in global_entries]
@@ -270,5 +321,8 @@ out.append('return M')
 open(out_path, 'w', newline='\n').write('\n'.join(out) + '\n')
 
 print('global:', len(global_entries))
+for zone in ZONES:
+    if dropped[zone]:
+        print(f'{zone:12} dropped (model not loaded): ' + ', '.join(map(str, sorted(dropped[zone]))))
 for zone in ZONES:
     print(f'{zone:12} {counts[zone]:3} models, bosses: ' + ', '.join(b['name'] for b in bosses[zone]))

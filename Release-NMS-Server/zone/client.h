@@ -296,6 +296,12 @@ public:
 	int8   m_set_nimbus_hidden = -1; // -1 = not read from the setnimbus_off bucket yet
 	void RefreshSetNimbus(bool zoning_in = false);
 	void SetSetNimbusHidden(bool hidden);
+	int8   m_set_nimbus_tier = -1;       // -1 = not read from the setnimbus_tier bucket yet; 0 = match the worn set
+	uint32 m_set_nimbus_class = 0;       // class and gear tier of the full set worn now (0 = none)
+	uint32 m_set_nimbus_worn_tier = 0;
+	int    GetSetNimbusTier();
+	void   SetSetNimbusTier(int tier);
+	void   PickSetNimbus();
 	bool IsSetNimbusHidden();
 	EQ::DynamicItemBonuses dynamic_item_bonuses;
 	void ReconnectUCS();

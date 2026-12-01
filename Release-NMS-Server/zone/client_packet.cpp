@@ -644,6 +644,9 @@ void Client::ReapplyBuff(uint32 index, bool from_suppress)
 // Finish client connecting state
 void Client::CompleteConnect()
 {
+	// Set again by Hailstone's add-on hello a few seconds in (nms_loot_offers.cpp); a RoF2 client never sets it.
+	// The Rift Keeper reads it to keep Hailstone-only custom zones away from RoF2 players.
+	DeleteBucket("nms_hailstone");
 
 	if (RuleB(Custom, MulticlassingEnabled)) {
 		m_pp.classes = Strings::ToInt(GetBucket("GestaltClasses"), GetPlayerClassBit(m_pp.class_));

@@ -38,7 +38,9 @@ DEFAULT_ZONES = ['codecay', 'sebilis', 'chardok',
                  'bertoxtemple', 'fungalforest', 'shiningcity', 'lichencreep', 'underquarry', 'morellcastle', 'beastdomain', 'sarithcity',
                  'resplendent', 'cityofbronze', 'xorbb', 'crystalshard', 'kaelshard', 'grelleth', 'breedinggrounds',
                  # back 2026-11-23 with a rebuilt navmesh (navwork variant E)
-                 'eviltree']
+                 'eviltree',
+                 # Hailstone-only custom zones (Zone Kit), 2026-12-01
+                 'vfyule']
 # Left out of the pool: soldunga (Solusek's Eye has too many doors between its rooms for a timed run),
 # kaesora (dropped 2026-11-18: not fun), thalassius (dropped 2026-11-18),
 # rivervale and lopingplains (dropped 2026-11-19)
@@ -57,11 +59,15 @@ DEFAULT_ENTRY = {'sleeper': (1, -40, 3), 'chapterhouse': (13, -13, 0),
 # Extra start points (x, y, z, heading): each rift picks the entry point or one of these at random when it opens,
 # and the group keeps it for that rift (re-enter included). From xereau's #ideas list 2026-11-23, keeping only
 # points with no rift spawn within 60 units on the same floor (rift aggro radius 45). Not GM-tested yet.
+# Custom zones only Hailstone can load: the Rift Keeper never picks them for a group with a RoF2 player
+HAILSTONE_ONLY = {'vfyule'}
+
 ENTRY_POINTS = {
+    'vfyule': [(-1211, -309, 1, 0), (338, 1203, 2, 0)],
     'beastdomain': [(2816, -3065, 10, 429), (870, -5131, -4, 461), (-1365, -6145, -10, 152), (-453, 152, 3, 234), (2431, 274, 32, 188)],
     'kaelshard': [(1116, 345, -130, 195), (1696, -1567, -115, 9), (1382, 2312, 54, 258)],
     'riftseekers': [(-906, 210, -13, 213), (-1312, 406, 44, 135), (-309, 1579, 124, 193), (-350, 808, -233, 313), (765, -19, -236, 431), (751, 173, -425, 160), (1391, 1472, -549, 379), (122, 1289, -613, 88)],
-    'corathus': [(16, 337, -45, 0), (448, 245, -44, 291), (622, 446, -28, 248), (1192, 121, -45, 495), (1144, -214, -37, 268), (139, -611, -45, 17), (919, -795, -56, 507)],
+    'corathus': [(448, 245, -44, 291), (622, 446, -28, 248), (1192, 121, -45, 495), (1144, -214, -37, 268), (139, -611, -45, 17), (919, -795, -56, 507)],
     'cazicthule': [(2, 75, 5, 511), (-330, -12, 4, 365), (614, 1348, 4, 268), (610, 761, -65, 380)],
     'codecay': [(-203, -8, -86, 228)],
     'fearplane': [(1118, -418, 1, 508), (-930, 451, 100, 67), (260, 902, 110, 336)],
@@ -70,7 +76,7 @@ ENTRY_POINTS = {
     'crystalshard': [(335, 350, 126, 135)],
     'frostcrypt': [(105, 29, -1, 510)],
     'sarithcity': [(-699, 543, 26, 151), (-613, -471, 0, 197), (946, -829, -12, 435)],
-    'resplendent': [(-31, 1026, -21, 0), (-414, 2179, -326, 228), (134, 2631, 51, 381), (-963, 1887, 269, 78), (-28, 2818, 439, 2)],
+    'resplendent': [(-31, 1026, -21, 0), (-414, 2179, -326, 228), (134, 2631, 51, 381), (-28, 2818, 439, 2)],
     'stillmoona': [(195, 859, 43, 473), (921, 653, 19, 219), (-620, 1262, 7, 130)],
     'mistmoore': [(238, -304, -200, 137)],
     'hateplaneb': [(-284, -45, 23, 2)],
@@ -225,7 +231,7 @@ for sn in ZONES:
     lua.append(f'    {{ zone_id = {z["id"]:<3}, short_name = {json.dumps(sn) + ",":<14} name = {json.dumps(z["long"]) + ",":<38} '
                f'x = {z["x"]}, y = {z["y"]}, z = {z["z"]}, h = {z["h"]}' + (f', version = {z["v"]}' if z['v'] != VERSION else '')
                + (', entries = { ' + ', '.join('{ %s }' % ', '.join(str(v) for v in pt) for pt in ENTRY_POINTS[sn]) + ' }'
-                  if sn in ENTRY_POINTS else '') + ' },')
+                  if sn in ENTRY_POINTS else '') + (', hailstone_only = true' if sn in HAILSTONE_ONLY else '') + ' },')
 lua.append('}')
 open(lua_out, 'w', newline='\n').write('\n'.join(lua) + '\n')
 

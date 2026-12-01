@@ -478,7 +478,12 @@ function rift.complete(x, y, z, h)
     for _, char_id in ipairs(eq.get_characters_in_instance(instance_id) or {}) do
         if not paid[char_id] then
             eq.delete_data(rift.key_active(char_id))
+        end
+        -- Only members who entered this rift at least once (global_player.pl EVENT_ENTERZONE marks them)
+        if not paid[char_id] and eq.get_data("inst_entered_" .. instance_id .. "_" .. char_id) ~= "" then
             rift.add_pending(char_id, state.tier, clear_time, instance_id)
+            -- online elsewhere: global_player.pl EVENT_SIGNAL 4242 claims it now (offline: next login)
+            eq.cross_zone_signal_client_by_char_id(char_id, 4242)
         end
     end
 
@@ -506,13 +511,33 @@ end
 
 -- Called once per player in the instance on a clear. Pays alternate currency
 -- so players can bank it and buy several rolled items at once from the vendor.
+-- Event zone settings (rift_config zone_events) for a zone, default the current one
+function rift.zone_event(zone)
+    return (cfg.zone_events or {})[zone or eq.get_zone_short_name()]
+end
+
+-- false only for an event zone outside its season (month-day range, may wrap the new year)
+function rift.in_season(zone)
+    local ev = rift.zone_event(zone)
+    if not ev or not ev.season then return true end
+    local today, a, b = os.date("%m-%d"), ev.season.from, ev.season.to
+    if a <= b then return today >= a and today <= b end
+    return today >= a or today <= b
+end
+
+-- Reward multiplier for clears in the current zone (event zones), 1 elsewhere
+function rift.reward_mult()
+    local ev = rift.zone_event()
+    return (ev and ev.reward_mult) or 1
+end
+
 function rift.reward_amount(tier, clear_time)
     local r = rift.REWARD
     local amount = r.BASE + r.PER_TIER * tier
     if clear_time < r.SPEED_SECONDS then
         amount = amount + math.floor(amount * r.SPEED_BONUS / 100)
     end
-    return amount
+    return amount * rift.reward_mult()
 end
 
 -- Chronal Fortune's tribute tier if it's active for this player in this rift, else 0.
@@ -545,7 +570,10 @@ function rift.grant_rewards(client, tier, clear_time)
         amount, r.CURRENCY_NAME, client:GetAlternateCurrencyValue(r.CURRENCY_ID)))
 
     -- Platinum: running rifts leaves no time for farming coin
-    local platinum = r.PLATINUM_PER_TIER * tier
+    local platinum = r.PLATINUM_PER_TIER * tier * rift.reward_mult()
+    if rift.reward_mult() > 1 then
+        client:Message(15, string.format("Event rift: rewards x%d!", rift.reward_mult()))
+    end
     if platinum > 0 then
         client:AddMoneyToPP(0, 0, 0, platinum, true)
         client:Message(15, string.format("You receive %d platinum.", platinum))
@@ -558,7 +586,7 @@ end
 function rift.add_pending(char_id, tier, clear_time, instance_id)
     local r = rift.REWARD
     local entry = table.concat({
-        tier, rift.reward_amount(tier, clear_time), r.PLATINUM_PER_TIER * tier, instance_id,
+        tier, rift.reward_amount(tier, clear_time), r.PLATINUM_PER_TIER * tier * rift.reward_mult(), instance_id,
         r.FORTUNE_TRIBUTE_ID, r.FORTUNE_PCT_PER_TIER, rift.MAX_TIER, cfg.announce_every or 0,
         r.CURRENCY_ID, cfg.gear_unlock_bucket,
     }, ",")
