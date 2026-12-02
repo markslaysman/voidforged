@@ -643,7 +643,10 @@ class HeadlessClient:
         success = struct.unpack_from("<i", payload, 92)[0]
         log.info("zone: zone change reply: zone %d:%d success %d", zone_id, instance_id, success)
         if self.zone_change.done():
-            return
+            if self.zone_change.result() is True:
+                return
+            # an earlier move was refused (that answer was read): this reply is a new move
+            self.zone_change = asyncio.get_running_loop().create_future()
         self.zone_change.set_result(True if success == 1 else success)
 
     def _on_delete_spawn(self, payload):
@@ -759,21 +762,28 @@ class HeadlessClient:
             await asyncio.sleep(max(0.0, until - time.monotonic()))
 
         task = asyncio.ensure_future(body())
-        zoned = asyncio.shield(self.zone_change)
         stopper = asyncio.ensure_future(STOP.wait())
         try:
-            await asyncio.wait({task, closed, zoned, stopper}, return_when=asyncio.FIRST_COMPLETED)
-            if STOP.is_set():
-                log.info("zone: asked to stop; camping")
-                return "done"
-            if self.zone_change.done() and self.zone_change.result() is True:
-                # moved by the server mid-step (portal, summon): the step is cut short
-                if not task.done():
-                    log.info("zone: moved out of %s by the server", self.zone_name)
-                return "zoned"
-            if not task.done() and not closed.done():
-                # a refused zone change: the step that asked sees it and raises
-                await asyncio.wait({task, closed}, return_when=asyncio.FIRST_COMPLETED)
+            while True:
+                zoned = asyncio.shield(self.zone_change)
+                await asyncio.wait({task, closed, zoned, stopper}, return_when=asyncio.FIRST_COMPLETED)
+                if STOP.is_set():
+                    log.info("zone: asked to stop; camping")
+                    return "done"
+                if self.zone_change.done() and self.zone_change.result() is True:
+                    # moved by the server mid-step (portal, summon): the step is cut short
+                    if not task.done():
+                        log.info("zone: moved out of %s by the server", self.zone_name)
+                    return "zoned"
+                if task.done() or closed.done():
+                    break
+                # a refused zone change: the step that asked (if one did) sees it and raises; keep
+                # watching for the next move (a refused one must not hide a later success)
+                await asyncio.sleep(0.2)
+                if self.zone_change.done() and self.zone_change.result() is not True:
+                    log.info("zone: zone change refused (%s); staying in %s", self.zone_change.result(),
+                             self.zone_name)
+                    self.zone_change = asyncio.get_running_loop().create_future()
             if task.done():
                 exc = task.exception()
                 if isinstance(exc, Zoned):
