@@ -93,7 +93,28 @@ class NavMesh:
                         p.links.append((n, edge, side, bmin, bmax))
                     li = nxt
                     guard += 1
+        # The server's Detour rebuilds the links between tiles both ways when it loads a
+        # tile (connectExtLinks); the saved lists can hold one side only (a rebuilt mesh
+        # had 28% one-way, Evantil variant E).  Add the missing way back.
+        for p in self.polys:
+            for n, edge, side, bmin, bmax in list(p.links):
+                if n.ptype == POLYTYPE_OFFMESH or p.ptype == POLYTYPE_OFFMESH:
+                    continue  # off-mesh connections are one-way on purpose
+                if not any(b is p for b, *_ in n.links):
+                    left, right = self._portal(p, edge, side, bmin, bmax)
+                    mid = tuple((left[k] + right[k]) / 2 for k in range(3))
+                    n.links.append((p, self._edge_toward(n, mid), 0xFF, 0, 255))
         self._build_grid()
+
+    @staticmethod
+    def _edge_toward(n, pt):
+        """The edge of polygon n whose middle is nearest pt (the opening of the forward link)."""
+        k = len(n.verts)
+
+        def d(e):
+            a, b = n.verts[e], n.verts[(e + 1) % k]
+            return sum(((a[i] + b[i]) / 2 - pt[i]) ** 2 for i in range(3))
+        return min(range(k), key=d)
 
     def tag_regions(self, watermap):
         """Mark polygons that lie in water, lava or zone lines (server water map).
