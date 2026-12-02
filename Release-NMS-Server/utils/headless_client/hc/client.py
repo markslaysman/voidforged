@@ -533,11 +533,17 @@ class HeadlessClient:
 
     def _on_auth_stats(self, payload):
         """OP_ServerAuthStats: uint32 count, then {uint32 key, uint64 value}.  Key 1 is the
-        class bitmask; the patched client answers it with OP_CAuth (Handle_OP_CAuth)."""
-        if self.cauth_sent or len(payload) < 4:
+        class bitmask; the patched client answers it with OP_CAuth (Handle_OP_CAuth).
+        Keys 2/5 are our real current/max HP (OP_HPUpdate leaves item HP out of both)."""
+        if len(payload) < 4:
             return
         count = struct.unpack_from("<I", payload)[0]
         if count >= 1000 or len(payload) < 4 + count * 12:
+            return
+        stats = dict(struct.unpack_from("<Iq", payload, 4 + i * 12) for i in range(count))
+        if 2 in stats or 5 in stats:
+            self.combat.set_real_hp(stats.get(2), stats.get(5))
+        if self.cauth_sent:
             return
         for i in range(count):
             key, val = struct.unpack_from("<IQ", payload, 4 + i * 12)

@@ -88,6 +88,7 @@ class Combat:
     def __init__(self, client):
         self.c = client
         self.hp = self.max_hp = 0
+        self.real_hp = False  # we get our real HP from OP_ServerAuthStats
         self.mana = self.max_mana = 0
         self.endurance = 0
         self.disciplines = []     # disc spell ids we know (OP_DisciplineUpdate)
@@ -139,11 +140,21 @@ class Combat:
         return 100.0 * self.mana / self.max_mana if self.max_mana else 100.0
 
     # ------------------------------------------------------------ server -> us
+    def set_real_hp(self, cur, mx):
+        """Our HP with item HP in (OP_ServerAuthStats keys 2 and 5)."""
+        self.real_hp = True
+        if cur is not None:
+            self.hp = int(cur)
+        if mx is not None and mx > 0:
+            self.max_hp = int(mx)
+
     def _on_hp(self, p):
         if len(p) < 10:
             return
         sid, cur, mx = struct.unpack_from("<hIi", p)
         if sid == self.me_id or sid == 0:
+            if self.real_hp:
+                return  # OP_ServerAuthStats has our real HP; this one leaves item HP out
             self.hp, self.max_hp = cur, mx
         elif mx > 0:
             self.mob_hp[sid] = 100.0 * cur / mx
