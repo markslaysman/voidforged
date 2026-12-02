@@ -507,7 +507,8 @@ class Script:
                             or time.monotonic() - cb.attackers.get(sid, 0) < 12)
                 await self._fight(c, w, mob, None, end, wanted)
                 continue
-            if cb.hp_pct() < rest_below or (cb.max_mana and cb.mana_pct() < 30):
+            if not c.cfg.get("companion") and (cb.hp_pct() < rest_below or (cb.max_mana and cb.mana_pct() < 30)):
+                # (a companion never sits: it stays on its owner and heals itself while standing)
                 await self._rest(c, end)
                 continue
             if await self._downtime(c):
