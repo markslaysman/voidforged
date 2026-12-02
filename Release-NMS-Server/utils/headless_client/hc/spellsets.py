@@ -276,8 +276,10 @@ class SpellSets:
             self.login_bar = {g: sid for g, name in enumerate(bld.bar, start=1)
                               if (sid := self.c.spell_id(name)) is not None}
         if bld.keep_bar:
-            # the player set this bar by hand: gems 1..n-1 exactly as they are (buffs too)
-            for g in range(1, gems):
+            # the player set this bar by hand: gems 1..n-1 exactly as they are (buffs too); a bar
+            # list naming all n gems gives the borrowed last gem a home spell (Sylvie's Remedy):
+            # it holds that in fights and goes back to it after a borrowed buff
+            for g in range(1, gems + (1 if len(bld.bar) >= gems else 0)):
                 sid = self.login_bar.get(g)
                 if sid is None or sid not in p.spell_book or sid in damage:
                     continue

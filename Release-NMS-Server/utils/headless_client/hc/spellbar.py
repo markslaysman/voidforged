@@ -246,8 +246,8 @@ class SpellBar:
     def _set_change(self, gems, n, book):
         """Spell sets: gem g holds the damage set's g-th spell; the last gem is borrowed."""
         for g, sid in enumerate(self.b.sets["damage"], start=1):
-            if g >= n:
-                break
+            if g > n:
+                break  # (gem n is in the set only when the bar list gives it a home spell)
             if gems.get(g) != sid and sid in book:
                 old = gems.get(g)
                 return g, sid, "damage set" + (f", was {self.c.spells.name(old)}" if old else "")
