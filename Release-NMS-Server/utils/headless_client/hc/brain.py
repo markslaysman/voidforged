@@ -445,7 +445,12 @@ class Brain:
         """Spawn id of whoever in range is lowest on HP, if at or under pct."""
         best = None
         cands = [(cl.combat.hp_pct(), sp) for cl, sp in self._friends(sid)] + self._guests(sid)
+        # a heal over time is still running on whoever we gave it to in the last 30 s: don't recast
+        hot = self.c.spells.num(sid, "buffduration", 0) > 0
+        now = time.monotonic()
         for hp, sp in cands:
+            if hot and sp.spawn_id != self.c.me.spawn_id and now < self.friend_cooldown.get((sid, sp.spawn_id), 0):
+                continue
             if hp <= pct and (best is None or hp < best[0]):
                 best = (hp, sp.spawn_id)
         return best[1] if best else None
