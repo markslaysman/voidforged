@@ -472,6 +472,7 @@ class Script:
             log.warning("assist: not in a party")
             return
         alone_since = None
+        gone_since = None  # (a companion) when the owner was last seen leaving this zone
         while time.monotonic() < end and not cb.me_dead:
             lead = c.party.leader
             if c.cfg.get("companion"):
@@ -488,8 +489,18 @@ class Script:
                 await riftlib.regroup(self, c, w, lead, args, until)
                 continue
             if lead is None or lead.me is None or lead.zone_name != c.zone_name:
+                if c.cfg.get("companion") and riftlib.find(c, "rift_portal") is not None:
+                    # the owner left the rift (won or lost: the portal is up): follow them out the
+                    # way a player does, by hailing the portal (the server plugin's move is the backup)
+                    gone_since = gone_since or time.monotonic()
+                    if time.monotonic() - gone_since >= 3:
+                        log.info("assist: %s left the rift; hailing the portal", lead.cfg["character"])
+                        if await riftlib.speak(c, w, "rift_portal", "hail"):
+                            await riftlib.wait_moved(15)
+                        gone_since = None
                 await asyncio.sleep(2)
                 continue
+            gone_since = None
             mob = current_attacker(c)
             t = c.party.target
             if mob is None and t is not None and t.spawn_id in c.spawns and t.spawn_id not in cb.dead:
