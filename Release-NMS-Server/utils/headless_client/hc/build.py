@@ -43,6 +43,8 @@ class Build:
         self.keep_bar = bool(raw.get("keep_bar", False))
         # bar: the spell names for gems 1.. (optional); without it, the bar at login
         self.bar = [str(x) for x in raw.get("bar", []) if x]
+        # no_pets: classes whose pet we never summon ("shadow knight": Sylvie's doesn't work)
+        self.no_pets = {str(x).lower() for x in raw.get("no_pets", [])}
         self.boosted = set()
         for f in raw.get("focus", []):
             self.boosted |= FOCUS.get(f.lower(), set())

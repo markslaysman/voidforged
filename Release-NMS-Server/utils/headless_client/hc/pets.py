@@ -153,7 +153,27 @@ class Pets:
 
     def _classes(self):
         g = self.c.gear()
-        return getattr(g, "classes", None) or []
+        return [cl for cl in (getattr(g, "classes", None) or []) if cl not in self._skipped()]
+
+    def _skipped(self):
+        """Classes whose pets the build says not to use (data/build_<name>.json no_pets)."""
+        from . import build
+        names = build.for_client(self.c).no_pets
+        return {cl for cl, n in CLASS_NAMES.items() if n in names}
+
+    def _unwanted(self):
+        """A pet out from a class we skip (summoned before the build said so): send it away."""
+        skip = self._skipped()
+        if not skip:
+            return None
+        for pet in self.pets():
+            cls = self.origin.get(pet.spawn_id)
+            sid = self.spell_of.get(pet.spawn_id)
+            if (cls in skip) or (sid and self._casters(sid) and self._casters(sid) <= skip):
+                if pet.spawn_id not in self.sent_away:
+                    self.sent_away.add(pet.spawn_id)
+                    return pet
+        return None
 
     def _casters(self, sid):
         """Every class that can cast the spell at any level (the server's pet check)."""
@@ -289,6 +309,11 @@ class Pets:
             return None
         now = time.monotonic()
         self._note_summoned(now)
+        if not hasattr(self, "sent_away"):
+            self.sent_away = set()
+        gone = self._unwanted()
+        if gone is not None:
+            return ("dismiss", gone)
         for pet in self.pets():
             if pet.spawn_id not in self.assisted:
                 return ("assist", pet)
@@ -324,7 +349,12 @@ class Pets:
                 self.summoning = None
                 return
         if now - t0 > 10:
-            self.summoning = None  # nothing came: the cast failed or was refused
+            # nothing that stays came: a temporary pet (Unswerving Hammer of Faith), or the
+            # server refused it.  Not a pet to keep up: leave the spell alone for 30 minutes.
+            self.summoning = None
+            self.wait[sid] = now + 1800
+            log.info("pet: %s gave no lasting pet; not summoning it for 30 minutes",
+                     self.c.spells.name(sid))
 
     def _upgrade(self, now):
         """A pet of ours that a better spell of its class could replace now (we have the
