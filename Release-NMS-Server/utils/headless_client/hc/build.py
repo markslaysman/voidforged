@@ -47,6 +47,9 @@ class Build:
         self.bar = [str(x) for x in raw.get("bar", []) if x]
         # no_pets: classes whose pet we never summon ("shadow knight": Sylvie's doesn't work)
         self.no_pets = {str(x).lower() for x in raw.get("no_pets", [])}
+        # aas / discs: extra ability rules in the Triune format, {"Mana Blaze": {"boss_only": true, ...}}
+        self.aas = raw.get("aas") if isinstance(raw.get("aas"), dict) else {}
+        self.discs = raw.get("discs") if isinstance(raw.get("discs"), dict) else {}
         self.boosted = set()
         for f in raw.get("focus", []):
             self.boosted |= FOCUS.get(f.lower(), set())

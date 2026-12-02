@@ -78,10 +78,18 @@ def load_loadout(path, character):
     return None
 
 
+# rift trash is capitalised but not named: "Gnarled_Treant_Executioner000" (the Guardian,
+# "Anachronism_of_...", is the rift's boss and stays named)
+RIFT_ROLES = ("_vanguard", "_evoker", "_dominator", "_executioner", "_defender")
+
+
 def is_named(spawn):
-    """Triune-style "boss": a named mob (not "a_..."/"an_..."/lowercase)."""
+    """Triune-style "boss": a named mob (not "a_..."/"an_..."/lowercase, not rift trash)."""
     n = spawn.name
-    return bool(n) and n[0].isupper() and not n.startswith(("A_", "An_"))
+    if not n or not n[0].isupper() or n.startswith(("A_", "An_")):
+        return False
+    low = n.lower().rstrip("0123456789")
+    return not low.endswith(RIFT_ROLES)
 
 
 class Brain:
@@ -99,6 +107,14 @@ class Brain:
         for kind, sec in (("disc", "discs"), ("aa", "aas")):
             for name, r in (self.lo.get(sec) or {}).items():
                 if isinstance(r, dict) and r.get("enabled", True):
+                    self.ability_rules.append(dict(r, spell=name, kind=kind))
+        # the player's own AA/disc rules from data/build_<name>.json ("aas"/"discs"), e.g. Mana Blaze
+        from . import build
+        b = build.for_client(client)
+        for kind, extra in (("aa", b.aas), ("disc", b.discs)):
+            for name, r in extra.items():
+                if isinstance(r, dict) and r.get("enabled", True):
+                    self.ability_rules = [g for g in self.ability_rules if g["spell"].lower() != name.lower()]
                     self.ability_rules.append(dict(r, spell=name, kind=kind))
         for r in self.lo.get("clickies") or []:
             if isinstance(r, dict) and r.get("enabled", True) and r.get("name"):
