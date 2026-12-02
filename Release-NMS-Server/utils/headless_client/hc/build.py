@@ -39,6 +39,10 @@ class Build:
             pass
         self.resists = {RESISTS[r.lower()] for r in raw.get("resists", []) if r.lower() in RESISTS}
         self.spend_aa = bool(raw.get("spend_aa", True))
+        # keep_bar: the bar we log in with is the player's pick (gems 1..n-1 stay as set)
+        self.keep_bar = bool(raw.get("keep_bar", False))
+        # bar: the spell names for gems 1.. (optional); without it, the bar at login
+        self.bar = [str(x) for x in raw.get("bar", []) if x]
         self.boosted = set()
         for f in raw.get("focus", []):
             self.boosted |= FOCUS.get(f.lower(), set())

@@ -163,8 +163,9 @@ class SpellBar:
         nothing useful, else the last one (its spell goes back on later)."""
         gems = self.c.gems
         n = self._gem_count()
-        if self.b.sets is not None:
-            return n  # spell sets keep the last gem for borrowing
+        from . import build
+        if self.b.sets is not None or build.for_client(self.c).keep_bar:
+            return n  # spell sets (and a kept bar) keep the last gem for borrowing
         free = [g for g in range(1, n + 1) if g not in gems]
         if free:
             return free[0]

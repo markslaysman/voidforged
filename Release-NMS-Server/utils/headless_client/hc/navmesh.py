@@ -390,6 +390,11 @@ class NavMesh:
         s = (start_eq[0], start_eq[2], start_eq[1])
         e = (end_eq[0], end_eq[2], end_eq[1])
         sp, spt = self.nearest_poly(s)  # where we stand, whatever it is
+        for wide in (15.0, 30.0):
+            if sp is not None:
+                break
+            # standing just off the mesh (a rift start point beside it): step onto the nearest edge
+            sp, spt = self.nearest_poly(s, ext=(wide, 100.0, wide))
         ep, ept = self.nearest_poly(e, exclude=exclude)
         if sp is None or ep is None:
             return [], False

@@ -163,6 +163,7 @@ class SpellSets:
         self.path = os.path.join(here, "data", f"spellsets_{client.cfg['character']}.json")
         self.sets = None
         self.key = None
+        self.login_bar = None  # {gem: spell id} as we logged in (build keep_bar)
 
     # ------------------------------------------------------------ what we can cast
     def _classes(self):
@@ -268,7 +269,25 @@ class SpellSets:
         # (Sylvie's Triune loadout); buffs among them go to the buff set
         picked_buffs = []
         taken_lines = set()
-        rules = getattr(self.c.brain, "loadout_rules", None) or []
+        if self.login_bar is None:
+            # the bar from the login profile, before we memorised anything
+            self.login_bar = p.gems() if hasattr(p, "gems") else dict(self.c.gems)
+        if bld.keep_bar and bld.bar:
+            self.login_bar = {g: sid for g, name in enumerate(bld.bar, start=1)
+                              if (sid := self.c.spell_id(name)) is not None}
+        if bld.keep_bar:
+            # the player set this bar by hand: gems 1..n-1 exactly as they are (buffs too)
+            for g in range(1, gems):
+                sid = self.login_bar.get(g)
+                if sid is None or sid not in p.spell_book or sid in damage:
+                    continue
+                damage.append(sid)
+                jobs[sid] = cl.job(sid) or "loadout"
+                taken_lines.add(cl.line(sid, self.c.spells.name(sid)))
+            log.info("sets: keeping the bar we logged in with (%d gems)", len(damage))
+            room = len(damage)  # nothing for the builder to fill on the bar
+            plan = {}
+        rules = [] if bld.keep_bar else (getattr(self.c.brain, "loadout_rules", None) or [])
         for r in sorted(rules, key=lambda r: r.get("gem") or 99):
             if r.get("kind", "gem") != "gem" or r.get("enabled") is False:
                 continue
@@ -282,7 +301,7 @@ class SpellSets:
             elif len(damage) < room and sid not in damage:
                 damage.append(sid)
                 jobs[sid] = cl.job(sid) or "loadout"
-        if damage:
+        if damage and not bld.keep_bar:
             log.info("sets: %d gems from the loadout", len(damage))
             # the loadout already holds the heals and control it wants: fill only with damage
             plan = {}
@@ -314,7 +333,19 @@ class SpellSets:
                                  all(self.stacking.check(k, b) == 0 for k in picked_buffs))]
         for sid in buffs:
             jobs[sid] = "buff"
-        self.sets = {"damage": damage, "buff": buffs, "jobs": jobs,
+        # damage per second of casting: the order damage spells are tried in a fight
+        # (Gelidin Comet before Black Ice, whatever their gems); an AE counts for the
+        # three mobs it waits for
+        prio = {}
+        for sid in damage:
+            job = jobs.get(sid)
+            if job in ("nuke", "ae", "dot"):
+                v = cl.score(sid, "nuke" if job == "ae" else job)
+                if job == "dot":
+                    cycle = max(cl.num(sid, "cast_time"), 500) + max(cl.num(sid, "recovery_time"), 1500)
+                    v = v * 1000.0 / max(cycle, cl.num(sid, "recast_time"))
+                prio[sid] = v * (3 if job == "ae" else 1)
+        self.sets = {"damage": damage, "buff": buffs, "jobs": jobs, "prio": prio,
                      "built": time.strftime("%Y-%m-%d %H:%M"), "level": level}
         self.key = key
         self._save()
@@ -326,7 +357,8 @@ class SpellSets:
     def _save(self):
         try:
             with open(self.path, "w", encoding="utf-8") as f:
-                json.dump({k: v for k, v in self.sets.items() if k != "jobs"} |
-                          {"jobs": {str(k): v for k, v in self.sets["jobs"].items()}}, f, indent=1)
+                json.dump({k: v for k, v in self.sets.items() if k not in ("jobs", "prio")} |
+                          {"jobs": {str(k): v for k, v in self.sets["jobs"].items()},
+                           "prio": {str(k): round(v) for k, v in self.sets["prio"].items()}}, f, indent=1)
         except OSError as e:
             log.warning("sets: could not save %s: %s", self.path, e)

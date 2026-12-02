@@ -145,6 +145,7 @@ class Brain:
         "groupheal": {"when": "HP <=", "pct": 55, "target": "F: Myself"},
         "hot": {"when": "HP <=", "pct": 85, "target": "F: Me, then Group"},
         "mez": {"when": "never", "target": "E: Current Target"},  # needs add control: later
+        "buff": {"when": "missing buff", "pct": 100, "target": "F: Myself"},  # a buff kept on the bar
     }
     ON_TARGET_JOBS = ("dot", "slow", "debuff")
 
@@ -166,7 +167,7 @@ class Brain:
             name, job = sp.name(sid), sets["jobs"][sid]
             base = by_name.get(name.lower())
             rule = dict(base) if base else dict(self.RULE_FOR_JOB.get(job, {"when": "never"}))
-            rule.update(spell=name, gem=gem, _job=job, enabled=True)
+            rule.update(spell=name, gem=gem, _job=job, enabled=True, _prio=sets.get("prio", {}).get(sid, 0))
             rules.append(rule)
         d = self.stacking.d
         for sid in sets["buff"]:
@@ -504,7 +505,8 @@ class Brain:
                 "missing buff": 3}
         self._auto_clickies()
         merged = sorted(self.rules + self.ability_rules,
-                        key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("kind", "gem") != "gem"))
+                        key=lambda g: (rank.get((g.get("when") or "").strip(), 4), g.get("kind", "gem") != "gem",
+                                       -g.get("_prio", 0)))
         for rule in merged:
             gem, sid = self._resolve(rule)
             if gem is None:
