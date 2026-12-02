@@ -675,6 +675,11 @@ class Script:
             if cb.last_hit > t0:
                 log.info("rest: something is hitting us")
                 break
-            await asyncio.sleep(2)
+            if c.cfg.get("companion") and cb.hp_pct() >= 30 and c.party is not None:
+                t = c.party.target  # the owner is fighting: a companion joins in, not sits it out
+                if t is not None and t.spawn_id not in cb.dead:
+                    log.info("rest: %s is fighting %s; getting up", c.party.leader.cfg["character"], t.name)
+                    break
+            await asyncio.sleep(0.5)
         cb.sit(False)
         log.info("rest: up after %.0f s, hp %.0f%%, mana %.0f%%", time.monotonic() - t0, cb.hp_pct(), cb.mana_pct())
