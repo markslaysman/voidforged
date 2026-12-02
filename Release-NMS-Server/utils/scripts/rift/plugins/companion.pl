@@ -108,6 +108,38 @@ sub CompanionCommand {
 	return 1;
 }
 
+# The owner's last zone-in spot if this companion is out and somewhere else, else "".
+sub CompanionTarget {
+	my $client = shift;
+	my $lcme = lc $client->GetCleanName();
+	my $owner = quest::get_data("companion_want_$lcme");
+	return "" unless $owner;
+	my $loc = quest::get_data("companion_loc_" . lc($owner));
+	return "" unless $loc;
+	my ($zsn, $inst) = split /\|/, $loc;
+	my $here = quest::GetZoneShortName($client->GetZoneID());
+	return "" if lc($zsn) eq lc($here) && $inst == $client->GetInstanceID();
+	return $loc;
+}
+
+# EVENT_TIMER companion_return: send the companion to its owner (at most 3 tries in 2 minutes,
+# so a zone that keeps bouncing us out can't loop).
+sub CompanionReturn {
+	my $client = shift;
+	quest::stoptimer("companion_return");
+	my $loc = CompanionTarget($client);
+	return unless $loc;
+	my $me = $client->GetCleanName();
+	my $key = "companion_tries_" . lc($me);
+	my $tries = (quest::get_data($key) || 0) + 1;
+	if ($tries > 3) {
+		$client->Message(13, "Companion: can't reach my owner's zone; staying here.");
+		return;
+	}
+	quest::set_data($key, $tries, "120");
+	CompanionSend($me, $loc);
+}
+
 # EVENT_ENTERZONE (also runs on login): owners pull their companions along, companions go to their owner.
 sub CompanionEnterZone {
 	my $client = shift;
@@ -116,17 +148,10 @@ sub CompanionEnterZone {
 	my %ok = CompanionAllowed();
 	return unless %ok;
 
-	# a companion: join the owner if we are somewhere else
+	# a companion: join the owner if we are somewhere else. A move sent while we are still zoning in
+	# gets dropped, so wait a few seconds (EVENT_TIMER companion_return -> CompanionReturn).
 	if ($ok{$lcme}) {
-		my $owner = quest::get_data("companion_want_$lcme");
-		return unless $owner;
-		my $loc = quest::get_data("companion_loc_" . lc($owner));
-		return unless $loc;
-		my ($zsn, $inst) = split /\|/, $loc;
-		my $here = quest::GetZoneShortName($client->GetZoneID());
-		return if lc($zsn) eq lc($here) && $inst == $client->GetInstanceID();
-		return if (quest::get_data("companion_moved_$lcme") || "") eq $loc;   # just tried: don't loop
-		CompanionSend($me, $loc);
+		quest::settimer("companion_return", 5) if CompanionTarget($client);
 		return;
 	}
 
