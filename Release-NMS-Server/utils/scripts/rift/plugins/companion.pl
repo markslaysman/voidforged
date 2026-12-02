@@ -128,7 +128,8 @@ sub CompanionTarget {
 }
 
 # EVENT_TIMER companion_return (repeats every 10 s while the companion is out): go to the owner's zone
-# if we are somewhere else (at most 3 tries in 2 minutes, so a zone that keeps bouncing us can't loop).
+# if we are somewhere else (at most 3 failed tries in 2 minutes, so a zone that keeps refusing us can't loop;
+# reaching the owner clears the count, so dying over and over doesn't use it up).
 sub CompanionReturn {
 	my $client = shift;
 	my $me = $client->GetCleanName();
@@ -137,9 +138,13 @@ sub CompanionReturn {
 		return;
 	}
 	quest::settimer("companion_return", 10);
-	my $loc = CompanionTarget($client);
-	return unless $loc;
 	my $key = "companion_tries_" . lc($me);
+	my $loc = CompanionTarget($client);
+	if (!$loc) {
+		# with the owner: the last move worked, so it doesn't count against the try limit
+		quest::delete_data($key) if quest::get_data($key);
+		return;
+	}
 	my $tries = (quest::get_data($key) || 0) + 1;
 	return if $tries > 4;
 	quest::set_data($key, $tries, "120");
