@@ -380,6 +380,7 @@ class HeadlessClient:
         ch.handlers["OP_SpawnDoor"] = self._on_doors
         ch.handlers["OP_ZoneChange"] = self._on_zone_change
         ch.handlers["OP_RequestClientZoneChange"] = self._on_request_zone_change
+        ch.handlers["OP_ZonePlayerToBind"] = self._on_zone_to_bind
         ch.handlers["OP_ZoneEntry"] = self._on_spawn
         ch.handlers["OP_NewSpawn"] = self._on_spawn
         ch.handlers["OP_DeleteSpawn"] = self._on_delete_spawn
@@ -620,6 +621,20 @@ class HeadlessClient:
         log.info("zone: server asks us to zone to %d:%d (%.1f, %.1f, %.1f)", zone_id, instance_id, x, y, z)
         self.zone_requested = True
         self.zone.send("OP_ZoneChange", self._zone_change_packet(zone_id, instance_id, x, y, z, rtype))
+
+    def _on_zone_to_bind(self, payload):
+        """After a death the server sends us to our bind point.  The real client answers with
+        OP_ZoneChange; that marks us as zoning (bZoning), so the hang-up that follows keeps our
+        group.  Without it the server takes the hang-up for a lost link and drops us from it."""
+        if len(payload) < 24:
+            return
+        zone_id, instance_id = struct.unpack_from("<HH", payload, 0)
+        x, y, z, heading = struct.unpack_from("<4f", payload, 4)
+        if zone_id == 0 and self.profile is not None:
+            zone_id = getattr(self.profile, "bind_zone_id", 0) or 0
+        log.info("zone: sent to our bind point (zone %d); asking to zone like the client", zone_id)
+        self.zone_requested = True
+        self.zone.send("OP_ZoneChange", self._zone_change_packet(zone_id, instance_id, x, y, z))
 
     def _on_zone_change(self, payload):
         if len(payload) < 96:
