@@ -389,7 +389,7 @@ class Script:
         if pick:
             await self._brain_cast(c, None, pick)
             return True
-        rank = c.aas.next_buy()
+        rank = None if c.cfg.get("companion") else c.aas.next_buy()  # the owner picks AAs
         if rank is not None:
             c.aas.buy(rank)
             await asyncio.sleep(1.0)
@@ -471,8 +471,19 @@ class Script:
         if c.party is None:
             log.warning("assist: not in a party")
             return
+        alone_since = None
         while time.monotonic() < end and not cb.me_dead:
             lead = c.party.leader
+            if c.cfg.get("companion"):
+                # the owner gone (logged out, or ungrouped us) for a while: camp out
+                with_us = lead.me is not None or c.group.has(lead.cfg["character"])
+                alone_since = None if with_us else (alone_since or time.monotonic())
+                if alone_since and time.monotonic() - alone_since > float(args.get("alone_s", 300)):
+                    log.info("assist: %s is gone; camping out", lead.cfg["character"])
+                    c.cfg["owner_gone"] = True  # run.py exits 3: the launcher sends us home
+                    from .client import STOP
+                    STOP.set()
+                    return
             if lead is not None and lead.me is not None and lead.zone_name != c.zone_name and args.get("hub"):
                 await riftlib.regroup(self, c, w, lead, args, until)
                 continue
@@ -511,6 +522,8 @@ class Script:
 
     async def _loot_and_gear(self, c):
         """Answer loot offers, then wear one upgrade from the bags.  True if we did something."""
+        if c.cfg.get("companion"):
+            return False  # a companion's owner makes every loot and gear call
         did = await c.loot.decide_pending() > 0
         # bags getting full: sell what we looted that the rules call junk
         low_on_room = c.loot.free_space() <= int(c.cfg.get("sell_when_free", 6))

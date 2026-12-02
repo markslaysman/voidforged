@@ -190,6 +190,9 @@ class HeadlessClient:
         self.aas = AAs(self)
         self.pets = Pets(self)
         self.party = None
+        if cfg.get("companion"):
+            from .group import CompanionParty
+            CompanionParty(self, cfg["companion"])  # follow a real player (#companion)
         self.zone_ready = False
         self._gear = None
         self.gems = {}  # gem number -> spell id

@@ -112,12 +112,21 @@ async def run_party(cfg):
 
 
 STOP_FILE = os.path.join(HERE, "STOP")
+STOP_ONE = None  # STOP_<character>: ends just this character's run (the companion launcher)
 
 
 async def watch_stop_file():
     """Create utils/headless_client/STOP to end a run early: every client camps out
     (a killed process leaves its characters link-dead on the server for minutes)."""
     while True:
+        if STOP_ONE and os.path.exists(STOP_ONE):
+            logging.getLogger("hc").info("%s found: camping out", os.path.basename(STOP_ONE))
+            STOP.set()
+            try:
+                os.remove(STOP_ONE)
+            except OSError:
+                pass
+            return
         if os.path.exists(STOP_FILE):
             logging.getLogger("hc").info("STOP file found: camping everyone out")
             STOP.set()
@@ -151,6 +160,8 @@ def main():
                     help="with --party: the leader runs COUNT rifts, the others follow it in")
     ap.add_argument("--invite", metavar="NAME,...",
                     help="with --party: real players the leader invites and waits for before a rift")
+    ap.add_argument("--companion", metavar="OWNER",
+                    help="follow and assist this real player; the owner makes gear, AA and loot calls")
     ap.add_argument("--tier", default="auto", help='with --rift: a tier, "max" (the deepest the leader may open) or "auto" (the bot picks)')
     args = ap.parse_args()
 
@@ -183,6 +194,12 @@ def main():
         cfg["behaviour"] = args.behaviour
     if args.steps:
         cfg["steps"] = json.loads(args.steps)
+    if args.companion:
+        cfg["companion"] = args.companion
+        cfg["steps"] = [{"assist": {}}]
+        cfg.setdefault("stay_minutes", 0)
+        if args.minutes is None:
+            cfg["stay_minutes"] = 0
 
     log_dir = cfg.get("log_dir") or os.path.join(HERE, "logs")
     os.makedirs(log_dir, exist_ok=True)
@@ -208,6 +225,11 @@ def main():
     logging.getLogger("asyncio").setLevel(logging.WARNING)
 
     logging.getLogger("hc").info("packet log: %s", log_path)
+    global STOP_ONE
+    if args.party is None:
+        STOP_ONE = os.path.join(HERE, f"STOP_{cfg['character']}")
+        if os.path.exists(STOP_ONE):
+            os.remove(STOP_ONE)
     try:
         if os.path.exists(STOP_FILE):
             os.remove(STOP_FILE)  # a leftover from an earlier stop
@@ -217,7 +239,7 @@ def main():
     except Exception as e:
         logging.getLogger("hc").exception("stopped: %s", e)
         return 1
-    return 0
+    return 3 if cfg.get("owner_gone") else 0  # 3: a companion whose owner left
 
 
 if __name__ == "__main__":

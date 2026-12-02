@@ -32,11 +32,13 @@ class Build:
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.path = os.path.join(here, "data", f"build_{name}.json")
         raw = {}
+        self._keys = set()
         try:
             with open(self.path, encoding="utf-8") as f:
                 raw = json.load(f)
         except (OSError, ValueError):
             pass
+        self._keys = set(raw)
         self.resists = {RESISTS[r.lower()] for r in raw.get("resists", []) if r.lower() in RESISTS}
         self.spend_aa = bool(raw.get("spend_aa", True))
         # keep_bar: the bar we log in with is the player's pick (gems 1..n-1 stay as set)
@@ -48,6 +50,9 @@ class Build:
         self.boosted = set()
         for f in raw.get("focus", []):
             self.boosted |= FOCUS.get(f.lower(), set())
+
+    def raw_has(self, key):
+        return key in self._keys
 
     def __bool__(self):
         return bool(self.resists or self.boosted)
@@ -70,7 +75,10 @@ _cache = {}
 def for_client(c):
     name = c.cfg["character"]
     if name not in _cache:
-        _cache[name] = Build(name)
+        b = Build(name)
+        if c.cfg.get("companion") and not b.raw_has("keep_bar"):
+            b.keep_bar = True  # a companion's owner sets its bar
+        _cache[name] = b
     return _cache[name]
 
 

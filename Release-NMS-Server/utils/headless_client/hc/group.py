@@ -14,6 +14,7 @@ that member's client instead of waiting on the server.
 import asyncio
 import logging
 import struct
+import time
 
 log = logging.getLogger("hc.group")
 
@@ -165,6 +166,87 @@ class Party:
                 g.members.clear()
                 g.leader = ""
                 return True
+        return False
+
+
+class RemoteLeader:
+    """A real player we follow (companion mode): what the assist step needs of a leader,
+    read from our own view of the zone."""
+
+    def __init__(self, client, name):
+        self.c = client
+        self.cfg = {"character": name}
+
+    @property
+    def spawn(self):
+        sp = self.c.spawn_by_name(self.cfg["character"])
+        return sp if sp is not None and not sp.npc else None
+
+    @property
+    def me(self):
+        return self.spawn
+
+    @property
+    def pos(self):
+        sp = self.spawn
+        return (sp.x, sp.y, sp.z) if sp else self.c.pos
+
+    @property
+    def zone_name(self):
+        return self.c.zone_name if self.spawn is not None else None
+
+
+class CompanionParty(Party):
+    """Companion mode: we follow a real player (the GM's #companion command).  The owner
+    leads; we fight what the owner (or anything hitting the group) fights."""
+
+    def __init__(self, client, owner):
+        super().__init__(owner)
+        self.owner = owner
+        self.clients = [client]
+        client.party = self
+        client.group.accept_from = {owner}
+        self.guests = {owner}
+        self._leader = RemoteLeader(client, owner)
+        self.c = client
+
+    @property
+    def leader(self):
+        return self._leader
+
+    @property
+    def target(self):
+        """The mob the owner hit last (15 s), else one hitting a group member."""
+        c = self.c
+        cb = c.combat
+        now = time.monotonic()
+        lead = self._leader.spawn
+        ids = {lead.spawn_id} if lead else set()
+        group_ids = set()
+        for name in c.group.members:
+            sp = c.spawn_by_name(name)
+            if sp is not None and not sp.npc:
+                group_ids.add(sp.spawn_id)
+        best = None
+        for src, (tgt, t) in cb.hits_by.items():
+            if now - t > 15:
+                continue
+            if src in ids:
+                mob = c.spawns.get(tgt)  # the owner's swing or spell
+            elif tgt in group_ids or tgt in ids:
+                mob = c.spawns.get(src)  # a mob hitting one of us
+            else:
+                continue
+            if mob is not None and mob.npc and mob.spawn_id not in cb.dead and not mob.pet_owner:
+                if best is None or t > best[0]:
+                    best = (t, mob)
+        return best[1] if best else None
+
+    @target.setter
+    def target(self, value):
+        pass  # only an in-process leader sets it
+
+    def drop_stale(self, leader):
         return False
 
 

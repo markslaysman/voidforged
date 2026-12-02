@@ -104,6 +104,7 @@ class Combat:
         self.kills = 0
         self.damage_done = 0
         self.hurt = {}            # spawn id -> last time anyone's hit landed on it (any OP_Damage we see)
+        self.hits_by = {}         # source spawn id -> (target spawn id, time) of its last hit
         self.last_hit = 0.0
         self.attackers = {}       # spawn id -> last time it hit us
         self.buffs = {}           # buff slot -> spell id (ours)
@@ -198,6 +199,7 @@ class Combat:
             self.damage_done += dmg
         if dmg > 0:
             self.hurt[target] = time.monotonic()
+            self.hits_by[source] = (target, time.monotonic())  # who hit whom (companion assist)
         if target == self.me_id and dmg > 0:
             self.last_hit = time.monotonic()
             self.attackers[source] = self.last_hit
