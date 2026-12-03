@@ -473,6 +473,16 @@ class Script:
             return
         alone_since = None
         gone_since = None  # (a companion) when the owner was last seen leaving this zone
+
+        def fight_here(lead):
+            """Something we would assist on right now (the same test as below)."""
+            if current_attacker(c) is not None:
+                return True
+            t = c.party.target
+            if t is None or t.spawn_id not in c.spawns or t.spawn_id in cb.dead:
+                return False
+            m = c.spawns[t.spawn_id]
+            return math.dist(lead.pos[:2], (m.x, m.y)) < engage
         while time.monotonic() < end and not cb.me_dead:
             lead = c.party.leader
             if c.cfg.get("companion"):
@@ -528,7 +538,9 @@ class Script:
             if d > float(args.get("follow", 20)):
                 # far off, keep to one route for a while: replanning every few seconds
                 # can flip between two routes of about the same length and get nowhere
-                await w.walk_to(tuple(lead.pos), stop_within=10, max_s=3.0 if d < 150 else 20.0)
+                # (stop the moment a fight starts: the owner hit something, or something hit us)
+                await w.walk_to(tuple(lead.pos), stop_within=10, max_s=3.0 if d < 150 else 20.0,
+                                interrupt=lambda: fight_here(lead))
                 continue
             await asyncio.sleep(0.5)
 

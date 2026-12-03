@@ -175,9 +175,10 @@ class Walker:
     def path_to(self, goal):
         return self.nav.find_path(tuple(self.c.pos), goal)
 
-    async def walk_to(self, goal, stop_within=1.0, max_s=None):
+    async def walk_to(self, goal, stop_within=1.0, max_s=None, interrupt=None):
         """Follow a navmesh path to goal.  Returns True if we got there.
-        max_s stops early (for chasing something that moves)."""
+        max_s stops early (for chasing something that moves); so does interrupt() turning true
+        (checked every step: a follower stops the moment there is a fight)."""
         import time
         t_end = time.monotonic() + max_s if max_s else None
         path, complete = self.path_to(goal)
@@ -190,10 +191,10 @@ class Walker:
                  goal[0], goal[1], goal[2], len(path), length,
                  "complete" if complete else "partial (goal not reachable)")
         for wp in path[1:]:
-            await self._leg(wp, t_end)
+            await self._leg(wp, t_end, interrupt)
             if self.c.zone.session.closed.done():
                 return False
-            if t_end and time.monotonic() >= t_end:
+            if (t_end and time.monotonic() >= t_end) or (interrupt and interrupt()):
                 self.c.send_position(moving=False)
                 return False
             if math.dist(self.c.pos[:2], goal[:2]) <= stop_within:
@@ -201,11 +202,13 @@ class Walker:
         self.c.send_position(moving=False)
         return complete and math.dist(self.c.pos[:2], goal[:2]) <= max(stop_within, 2.0)
 
-    async def _leg(self, wp, t_end=None):
+    async def _leg(self, wp, t_end=None, interrupt=None):
         import time
         c = self.c
         while True:
             if t_end and time.monotonic() >= t_end:
+                return
+            if interrupt and interrupt():
                 return
             x, y, z = c.pos
             dx, dy = wp[0] - x, wp[1] - y
