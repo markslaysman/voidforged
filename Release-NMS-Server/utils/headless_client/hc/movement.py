@@ -3,8 +3,11 @@
 Speed and heading follow the server:
   * zone/mob.cpp: base_runspeed = runspeed * 40 (the spawn's float runspeed).
   * zone/mob_movement_manager.cpp: NPCs move frame_time * speed * 0.4 * 1.45
-    units per second, so a runspeed of 0.7 is about 16 units/s.  We move at
-    the same rate; the warp check (cheat_manager.cpp) is far more lenient.
+    units per second, so a runspeed of 0.7 is about 16 units/s.  A player's
+    client moves about 1 unit/s per point of the server's run speed (measured
+    2026-12-03: a bard with songs at run speed ~67 moved 61-75 units/s), so we
+    use that ("speed_factor" in the config, default 1.0; 0.58 was the NPC rate).
+    The warp check (cheat_manager.cpp) allows about 10x that.
   * zone/position.cpp: heading 0 = +y (north), 90 deg = +x; EQ float heading
     is degrees * 511.5 / 360, and the packet carries it * 4 (FloatToEQ12).
 """
@@ -146,7 +149,8 @@ class Walker:
         self.c = client
         self.nav = navmesh
         me = client.me
-        self.base_speed = max(me.runspeed, 0.3) * 40 * 0.4 * 1.45  # units per second, unbuffed
+        factor = float(client.cfg.get("speed_factor", 1.0))         # units/s per server run speed point
+        self.base_speed = max(me.runspeed, 0.3) * 40 * factor        # units per second, unbuffed
         self.base_mod = max(me.runspeed, 0.3) * 40                  # the server's base_runspeed
         self.anim = int(self.base_mod)
         ground = navmesh.ground_z(*client.pos)
