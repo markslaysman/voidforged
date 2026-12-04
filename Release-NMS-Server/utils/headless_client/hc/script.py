@@ -539,8 +539,11 @@ class Script:
                 # far off, keep to one route for a while: replanning every few seconds
                 # can flip between two routes of about the same length and get nowhere
                 # (stop the moment a fight starts: the owner hit something, or something hit us)
+                here = tuple(c.pos)
                 await w.walk_to(tuple(lead.pos), stop_within=10, max_s=3.0 if d < 150 else 20.0,
                                 interrupt=lambda: fight_here(lead))
+                if math.dist(here[:2], c.pos[:2]) < 1:
+                    await asyncio.sleep(0.5)  # got nowhere: never retry at once (it starves the connection)
                 continue
             await asyncio.sleep(0.5)
 

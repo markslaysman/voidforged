@@ -186,6 +186,8 @@ class Walker:
         import time
         t_end = time.monotonic() + max_s if max_s else None
         path, complete = self.path_to(goal)
+        if len(path or ()) < 2 and math.dist(self.c.pos[:2], goal[:2]) > max(stop_within, 2.0):
+            path = None  # a one-point path goes nowhere: same as none
         if not path:
             now = time.monotonic()
             if now >= getattr(self, "_nopath_said", 0):
