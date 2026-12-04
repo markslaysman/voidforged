@@ -187,8 +187,19 @@ class Walker:
         t_end = time.monotonic() + max_s if max_s else None
         path, complete = self.path_to(goal)
         if not path:
-            log.warning("walker: no path from (%.1f, %.1f) to (%.1f, %.1f)",
-                        self.c.pos[0], self.c.pos[1], goal[0], goal[1])
+            now = time.monotonic()
+            if now >= getattr(self, "_nopath_said", 0):
+                self._nopath_said = now + 10  # (a follow loop retries this: one line per 10 s)
+                log.warning("walker: no path from (%.1f, %.1f) to (%.1f, %.1f)",
+                            self.c.pos[0], self.c.pos[1], goal[0], goal[1])
+            if math.dist(self.c.pos[:2], goal[:2]) <= 60 and abs(self.c.pos[2] - goal[2]) <= 20:
+                # close by but off the navmesh (a gap in it): walk straight there
+                await self._leg(tuple(goal), now + (max_s or 5.0), interrupt)
+                self.c.send_position(moving=False)
+                return math.dist(self.c.pos[:2], goal[:2]) <= max(stop_within, 2.0)
+            # never return without waiting: a caller retrying at once would starve the
+            # connection (Merric 2026-12-04: 10,000 retries in 85 s, then dropped)
+            await asyncio.sleep(1.0)
             return False
         length = sum(math.dist(a[:2], b[:2]) for a, b in zip(path, path[1:]))
         (log.debug if max_s else log.info)("walker: to (%.1f, %.1f, %.1f), %d waypoints, %.0f units, %s",
