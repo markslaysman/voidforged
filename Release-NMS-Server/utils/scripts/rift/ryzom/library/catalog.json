@@ -1,0 +1,1575 @@
+[
+ {
+  "name": "fo_s1_arbragrelot",
+  "zones": [
+   "rzsilan",
+   "rzwither"
+  ],
+  "textures": [
+   "rzsilan_o027.dds",
+   "rzsilan_o044.dds",
+   "rzsilan_o045.dds",
+   "rzsilan_o046.dds"
+  ],
+  "source": "fo_s1_arbragrelot.shape",
+  "triangles": 576,
+  "size_m": [
+   57.1,
+   61.3,
+   47.4
+  ],
+  "preview": "previews/fo_s1_arbragrelot.png"
+ },
+ {
+  "name": "fo_s1_giant_tree",
+  "zones": [
+   "rzsilan",
+   "rzverdant"
+  ],
+  "textures": [
+   "rzsilan_o028.dds",
+   "rzsilan_o029.dds",
+   "rzsilan_o030.dds",
+   "rzsilan_o031.dds",
+   "rzsilan_o032.dds"
+  ],
+  "source": "fo_s1_giant_tree.shape",
+  "triangles": 480,
+  "size_m": [
+   35.9,
+   30.8,
+   66.4
+  ],
+  "preview": "previews/fo_s1_giant_tree.png"
+ },
+ {
+  "name": "fo_s1_giant_trunk",
+  "zones": [
+   "rzwither"
+  ],
+  "textures": [
+   "rzwither_o007.dds",
+   "rzwither_o008.dds",
+   "rzwither_o009.dds",
+   "rzwither_o010.dds"
+  ],
+  "source": "fo_s1_giant_trunk.shape",
+  "triangles": 284,
+  "size_m": [
+   19.1,
+   20.7,
+   59.0
+  ],
+  "preview": "previews/fo_s1_giant_trunk.png"
+ },
+ {
+  "name": "fo_s2_arbragrelot",
+  "zones": [
+   "rzsilan",
+   "rzverdant"
+  ],
+  "textures": [
+   "rzsilan_o027.dds",
+   "rzsilan_o044.dds",
+   "rzsilan_o045.dds",
+   "rzsilan_o046.dds",
+   "rzsilan_o055.dds"
+  ],
+  "source": "fo_s2_arbragrelot.shape",
+  "triangles": 576,
+  "size_m": [
+   25.2,
+   27.0,
+   28.2
+  ],
+  "preview": "previews/fo_s2_arbragrelot.png"
+ },
+ {
+  "name": "fo_s2_big_tree",
+  "zones": [
+   "rzverdant"
+  ],
+  "textures": [
+   "rzverdant_o000.dds",
+   "rzverdant_o001.dds",
+   "rzverdant_o002.dds",
+   "rzverdant_o003.dds",
+   "rzverdant_o004.dds"
+  ],
+  "source": "fo_s2_big_tree.shape",
+  "triangles": 480,
+  "size_m": [
+   36.7,
+   35.3,
+   37.9
+  ],
+  "preview": "previews/fo_s2_big_tree.png"
+ },
+ {
+  "name": "fo_s2_bigroot_a",
+  "zones": [
+   "rzsilan",
+   "rzverdant",
+   "rzwither"
+  ],
+  "textures": [
+   "rzsilan_o047.dds",
+   "rzsilan_o048.dds",
+   "rzsilan_o049.dds",
+   "rzsilan_o050.dds",
+   "rzsilan_o051.dds",
+   "rzsilan_o052.dds"
+  ],
+  "source": "fo_s2_bigroot_a.shape",
+  "triangles": 588,
+  "size_m": [
+   15.3,
+   9.0,
+   8.6
+  ],
+  "preview": "previews/fo_s2_bigroot_a.png"
+ },
+ {
+  "name": "fo_s2_bigroot_b",
+  "zones": [
+   "rzsilan",
+   "rzverdant",
+   "rzwither"
+  ],
+  "textures": [
+   "rzsilan_o047.dds",
+   "rzsilan_o048.dds",
+   "rzsilan_o049.dds",
+   "rzsilan_o050.dds",
+   "rzsilan_o051.dds",
+   "rzsilan_o052.dds"
+  ],
+  "source": "fo_s2_bigroot_b.shape",
+  "triangles": 481,
+  "size_m": [
+   12.1,
+   3.5,
+   4.1
+  ],
+  "preview": "previews/fo_s2_bigroot_b.png"
+ },
+ {
+  "name": "fo_s2_bigroot_c",
+  "zones": [
+   "rzsilan",
+   "rzverdant",
+   "rzwither"
+  ],
+  "textures": [
+   "rzsilan_o048.dds",
+   "rzsilan_o049.dds",
+   "rzsilan_o050.dds",
+   "rzsilan_o052.dds",
+   "rzsilan_o053.dds",
+   "rzsilan_o054.dds"
+  ],
+  "source": "fo_s2_bigroot_c.shape",
+  "triangles": 437,
+  "size_m": [
+   12.1,
+   6.7,
+   5.6
+  ],
+  "preview": "previews/fo_s2_bigroot_c.png"
+ },
+ {
+  "name": "fo_s2_birch",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o022.dds",
+   "rzsilan_o023.dds",
+   "rzsilan_o024.dds",
+   "rzsilan_o025.dds",
+   "rzsilan_o026.dds",
+   "rzsilan_o027.dds"
+  ],
+  "source": "fo_s2_birch.shape",
+  "triangles": 560,
+  "size_m": [
+   5.9,
+   5.5,
+   15.1
+  ],
+  "preview": "previews/fo_s2_birch.png"
+ },
+ {
+  "name": "fo_s2_spiketree",
+  "zones": [
+   "rzsilan",
+   "rzverdant",
+   "rzwither"
+  ],
+  "textures": [
+   "rzsilan_o056.dds",
+   "rzsilan_o057.dds",
+   "rzsilan_o058.dds",
+   "rzsilan_o059.dds",
+   "rzsilan_o060.dds"
+  ],
+  "source": "fo_s2_spiketree.shape",
+  "triangles": 495,
+  "size_m": [
+   6.9,
+   6.5,
+   13.3
+  ],
+  "preview": "previews/fo_s2_spiketree.png"
+ },
+ {
+  "name": "fo_s3_buissonaepine",
+  "zones": [
+   "rzverdant"
+  ],
+  "textures": [
+   "rzverdant_o021.dds",
+   "rzverdant_o022.dds",
+   "rzverdant_o023.dds",
+   "rzverdant_o024.dds"
+  ],
+  "source": "fo_s3_buissonaepine.shape",
+  "triangles": 368,
+  "size_m": [
+   3.8,
+   3.2,
+   2.9
+  ],
+  "preview": "previews/fo_s3_buissonaepine.png"
+ },
+ {
+  "name": "fo_s3_champignou_a",
+  "zones": [
+   "rzsilan",
+   "rzverdant"
+  ],
+  "textures": [
+   "rzsilan_o040.dds",
+   "rzsilan_o042.dds",
+   "rzsilan_o043.dds"
+  ],
+  "source": "fo_s3_champignou_a.shape",
+  "triangles": 515,
+  "size_m": [
+   1.9,
+   1.8,
+   3.3
+  ],
+  "preview": "previews/fo_s3_champignou_a.png"
+ },
+ {
+  "name": "fo_s3_champignou_b",
+  "zones": [
+   "rzsilan",
+   "rzverdant"
+  ],
+  "textures": [
+   "rzsilan_o039.dds",
+   "rzsilan_o040.dds",
+   "rzsilan_o041.dds"
+  ],
+  "source": "fo_s3_champignou_b.shape",
+  "triangles": 515,
+  "size_m": [
+   1.9,
+   1.8,
+   3.3
+  ],
+  "preview": "previews/fo_s3_champignou_b.png"
+ },
+ {
+  "name": "fo_s3_fougere",
+  "zones": [
+   "rzverdant",
+   "rzwither"
+  ],
+  "textures": [
+   "rzverdant_o027.dds",
+   "rzverdant_o028.dds"
+  ],
+  "source": "fo_s3_fougere.shape",
+  "triangles": 180,
+  "size_m": [
+   5.3,
+   4.7,
+   3.5
+  ],
+  "preview": "previews/fo_s3_fougere.png"
+ },
+ {
+  "name": "fy_s1_baobab_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o011.dds",
+   "rzdesert_o012.dds",
+   "rzdesert_o013.dds",
+   "rzdesert_o014.dds"
+  ],
+  "source": "fy_s1_baobab_a.shape",
+  "triangles": 614,
+  "size_m": [
+   14.2,
+   14.4,
+   20.8
+  ],
+  "preview": "previews/fy_s1_baobab_a.png"
+ },
+ {
+  "name": "fy_s1_baobab_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o011.dds",
+   "rzdesert_o012.dds",
+   "rzdesert_o013.dds",
+   "rzdesert_o014.dds",
+   "rzdesert_o015.dds"
+  ],
+  "source": "fy_s1_baobab_b.shape",
+  "triangles": 722,
+  "size_m": [
+   14.5,
+   15.6,
+   19.6
+  ],
+  "preview": "previews/fy_s1_baobab_b.png"
+ },
+ {
+  "name": "fy_s1_baobab_c",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o011.dds",
+   "rzdesert_o012.dds",
+   "rzdesert_o013.dds",
+   "rzdesert_o014.dds",
+   "rzdesert_o015.dds"
+  ],
+  "source": "fy_s1_baobab_c.shape",
+  "triangles": 658,
+  "size_m": [
+   24.6,
+   24.9,
+   26.2
+  ],
+  "preview": "previews/fy_s1_baobab_c.png"
+ },
+ {
+  "name": "fy_s1_burnedtree_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o020.dds"
+  ],
+  "source": "fy_s1_burnedtree_a.shape",
+  "triangles": 126,
+  "size_m": [
+   9.3,
+   10.4,
+   15.1
+  ],
+  "preview": "previews/fy_s1_burnedtree_a.png"
+ },
+ {
+  "name": "fy_s1_burnedtree_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o020.dds"
+  ],
+  "source": "fy_s1_burnedtree_b.shape",
+  "triangles": 126,
+  "size_m": [
+   9.3,
+   9.5,
+   15.9
+  ],
+  "preview": "previews/fy_s1_burnedtree_b.png"
+ },
+ {
+  "name": "fy_s1_burnedtree_c",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o020.dds",
+   "rzdesert_o021.dds",
+   "rzdesert_o022.dds"
+  ],
+  "source": "fy_s1_burnedtree_c.shape",
+  "triangles": 545,
+  "size_m": [
+   11.0,
+   10.8,
+   15.9
+  ],
+  "preview": "previews/fy_s1_burnedtree_c.png"
+ },
+ {
+  "name": "fy_s1_burnedtree_d",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o020.dds",
+   "rzdesert_o021.dds"
+  ],
+  "source": "fy_s1_burnedtree_d.shape",
+  "triangles": 829,
+  "size_m": [
+   10.4,
+   11.0,
+   17.2
+  ],
+  "preview": "previews/fy_s1_burnedtree_d.png"
+ },
+ {
+  "name": "fy_s1_burnedtree_growth_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o020.dds",
+   "rzdesert_o021.dds"
+  ],
+  "source": "fy_s1_burnedtree_growth_a.shape",
+  "triangles": 149,
+  "size_m": [
+   6.3,
+   5.1,
+   9.0
+  ],
+  "preview": "previews/fy_s1_burnedtree_growth_a.png"
+ },
+ {
+  "name": "fy_s1_burnedtree_growth_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o020.dds",
+   "rzdesert_o021.dds"
+  ],
+  "source": "fy_s1_burnedtree_growth_b.shape",
+  "triangles": 298,
+  "size_m": [
+   7.1,
+   7.3,
+   8.4
+  ],
+  "preview": "previews/fy_s1_burnedtree_growth_b.png"
+ },
+ {
+  "name": "fy_s2_coconuts_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o003.dds",
+   "rzdesert_o004.dds",
+   "rzdesert_o005.dds",
+   "rzdesert_o006.dds"
+  ],
+  "source": "fy_s2_coconuts_a.shape",
+  "triangles": 275,
+  "size_m": [
+   11.8,
+   10.7,
+   13.5
+  ],
+  "preview": "previews/fy_s2_coconuts_a.png"
+ },
+ {
+  "name": "fy_s2_coconuts_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o003.dds",
+   "rzdesert_o004.dds",
+   "rzdesert_o005.dds",
+   "rzdesert_o006.dds"
+  ],
+  "source": "fy_s2_coconuts_b.shape",
+  "triangles": 265,
+  "size_m": [
+   12.2,
+   9.5,
+   13.5
+  ],
+  "preview": "previews/fy_s2_coconuts_b.png"
+ },
+ {
+  "name": "fy_s2_lovejail_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o016.dds",
+   "rzdesert_o017.dds"
+  ],
+  "source": "fy_s2_lovejail_a.shape",
+  "triangles": 194,
+  "size_m": [
+   2.5,
+   2.4,
+   5.9
+  ],
+  "preview": "previews/fy_s2_lovejail_a.png"
+ },
+ {
+  "name": "fy_s2_lovejail_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o016.dds",
+   "rzdesert_o017.dds"
+  ],
+  "source": "fy_s2_lovejail_b.shape",
+  "triangles": 194,
+  "size_m": [
+   2.3,
+   2.4,
+   3.9
+  ],
+  "preview": "previews/fy_s2_lovejail_b.png"
+ },
+ {
+  "name": "fy_s2_lovejail_c",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o016.dds",
+   "rzdesert_o017.dds"
+  ],
+  "source": "fy_s2_lovejail_c.shape",
+  "triangles": 388,
+  "size_m": [
+   3.2,
+   2.3,
+   5.1
+  ],
+  "preview": "previews/fy_s2_lovejail_c.png"
+ },
+ {
+  "name": "fy_s2_palmtree_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o000.dds",
+   "rzdesert_o001.dds",
+   "rzdesert_o002.dds"
+  ],
+  "source": "fy_s2_palmtree_a.shape",
+  "triangles": 174,
+  "size_m": [
+   14.9,
+   13.4,
+   27.1
+  ],
+  "preview": "previews/fy_s2_palmtree_a.png"
+ },
+ {
+  "name": "fy_s2_palmtree_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o000.dds",
+   "rzdesert_o001.dds",
+   "rzdesert_o002.dds"
+  ],
+  "source": "fy_s2_palmtree_b.shape",
+  "triangles": 168,
+  "size_m": [
+   12.8,
+   14.3,
+   23.6
+  ],
+  "preview": "previews/fy_s2_palmtree_b.png"
+ },
+ {
+  "name": "fy_s2_palmtree_c",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o000.dds",
+   "rzdesert_o001.dds",
+   "rzdesert_o002.dds"
+  ],
+  "source": "fy_s2_palmtree_c.shape",
+  "triangles": 163,
+  "size_m": [
+   16.3,
+   11.7,
+   18.8
+  ],
+  "preview": "previews/fy_s2_palmtree_c.png"
+ },
+ {
+  "name": "fy_s2_palmtree_d",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o000.dds",
+   "rzdesert_o001.dds",
+   "rzdesert_o002.dds"
+  ],
+  "source": "fy_s2_palmtree_d.shape",
+  "triangles": 164,
+  "size_m": [
+   13.8,
+   12.9,
+   24.0
+  ],
+  "preview": "previews/fy_s2_palmtree_d.png"
+ },
+ {
+  "name": "fy_s2_palmtree_e",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o000.dds",
+   "rzdesert_o001.dds",
+   "rzdesert_o002.dds"
+  ],
+  "source": "fy_s2_palmtree_e.shape",
+  "triangles": 320,
+  "size_m": [
+   14.1,
+   13.3,
+   26.2
+  ],
+  "preview": "previews/fy_s2_palmtree_e.png"
+ },
+ {
+  "name": "fy_s2_papaleaf_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o019.dds"
+  ],
+  "source": "fy_s2_papaleaf_a.shape",
+  "triangles": 102,
+  "size_m": [
+   0.8,
+   8.5,
+   11.8
+  ],
+  "preview": "previews/fy_s2_papaleaf_a.png"
+ },
+ {
+  "name": "fy_s2_papaleaf_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o018.dds"
+  ],
+  "source": "fy_s2_papaleaf_b.shape",
+  "triangles": 104,
+  "size_m": [
+   1.1,
+   8.5,
+   11.4
+  ],
+  "preview": "previews/fy_s2_papaleaf_b.png"
+ },
+ {
+  "name": "fy_s2_savantree_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o008.dds",
+   "rzdesert_o009.dds",
+   "rzdesert_o010.dds"
+  ],
+  "source": "fy_s2_savantree_a.shape",
+  "triangles": 588,
+  "size_m": [
+   13.3,
+   14.3,
+   11.1
+  ],
+  "preview": "previews/fy_s2_savantree_a.png"
+ },
+ {
+  "name": "fy_s2_savantree_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o008.dds",
+   "rzdesert_o009.dds",
+   "rzdesert_o010.dds"
+  ],
+  "source": "fy_s2_savantree_b.shape",
+  "triangles": 588,
+  "size_m": [
+   13.3,
+   14.3,
+   10.3
+  ],
+  "preview": "previews/fy_s2_savantree_b.png"
+ },
+ {
+  "name": "fy_s2_savantree_c",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o008.dds",
+   "rzdesert_o009.dds",
+   "rzdesert_o010.dds"
+  ],
+  "source": "fy_s2_savantree_c.shape",
+  "triangles": 588,
+  "size_m": [
+   13.3,
+   14.3,
+   10.6
+  ],
+  "preview": "previews/fy_s2_savantree_c.png"
+ },
+ {
+  "name": "fy_s3_termitiere_a",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o007.dds"
+  ],
+  "source": "fy_s3_termitiere_a.shape",
+  "triangles": 228,
+  "size_m": [
+   1.2,
+   1.2,
+   1.6
+  ],
+  "preview": "previews/fy_s3_termitiere_a.png"
+ },
+ {
+  "name": "fy_s3_termitiere_b",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o007.dds"
+  ],
+  "source": "fy_s3_termitiere_b.shape",
+  "triangles": 228,
+  "size_m": [
+   1.2,
+   1.2,
+   1.4
+  ],
+  "preview": "previews/fy_s3_termitiere_b.png"
+ },
+ {
+  "name": "fy_s3_termitiere_c",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o007.dds"
+  ],
+  "source": "fy_s3_termitiere_c.shape",
+  "triangles": 228,
+  "size_m": [
+   1.6,
+   1.6,
+   1.7
+  ],
+  "preview": "previews/fy_s3_termitiere_c.png"
+ },
+ {
+  "name": "fy_s3_termitiere_d",
+  "zones": [
+   "rzdesert"
+  ],
+  "textures": [
+   "rzdesert_o007.dds"
+  ],
+  "source": "fy_s3_termitiere_d.shape",
+  "triangles": 228,
+  "size_m": [
+   1.6,
+   1.7,
+   1.8
+  ],
+  "preview": "previews/fy_s3_termitiere_d.png"
+ },
+ {
+  "name": "ju_s1_bamboo",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o000.dds",
+   "rzsilan_o001.dds",
+   "rzsilan_o002.dds",
+   "rzsilan_o003.dds",
+   "rzsilan_o004.dds"
+  ],
+  "source": "ju_s1_bamboo.shape",
+  "triangles": 520,
+  "size_m": [
+   40.1,
+   43.8,
+   52.2
+  ],
+  "preview": "previews/ju_s1_bamboo.png"
+ },
+ {
+  "name": "ju_s1_canopy_tree",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o007.dds",
+   "rzsilan_o008.dds",
+   "rzsilan_o009.dds",
+   "rzsilan_o010.dds",
+   "rzsilan_o011.dds",
+   "rzsilan_o012.dds"
+  ],
+  "source": "ju_s1_canopy_tree.shape",
+  "triangles": 567,
+  "size_m": [
+   64.3,
+   66.1,
+   82.3
+  ],
+  "preview": "previews/ju_s1_canopy_tree.png"
+ },
+ {
+  "name": "ju_s2_big_tree",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o009.dds",
+   "rzsilan_o011.dds",
+   "rzsilan_o012.dds",
+   "rzsilan_o013.dds",
+   "rzsilan_o014.dds",
+   "rzsilan_o015.dds"
+  ],
+  "source": "ju_s2_big_tree.shape",
+  "triangles": 531,
+  "size_m": [
+   22.9,
+   19.4,
+   25.0
+  ],
+  "preview": "previews/ju_s2_big_tree.png"
+ },
+ {
+  "name": "ju_s3_bamboo",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o005.dds",
+   "rzsilan_o006.dds"
+  ],
+  "source": "ju_s3_bamboo.shape",
+  "triangles": 456,
+  "size_m": [
+   4.4,
+   4.6,
+   6.6
+  ],
+  "preview": "previews/ju_s3_bamboo.png"
+ },
+ {
+  "name": "ju_s3_bush_tree",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o016.dds",
+   "rzsilan_o017.dds",
+   "rzsilan_o018.dds",
+   "rzsilan_o019.dds"
+  ],
+  "source": "ju_s3_bush_tree.shape",
+  "triangles": 279,
+  "size_m": [
+   5.0,
+   5.0,
+   4.6
+  ],
+  "preview": "previews/ju_s3_bush_tree.png"
+ },
+ {
+  "name": "ju_s3_plante",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o019.dds",
+   "rzsilan_o021.dds"
+  ],
+  "source": "ju_s3_plante.shape",
+  "triangles": 180,
+  "size_m": [
+   6.0,
+   5.8,
+   3.2
+  ],
+  "preview": "previews/ju_s3_plante.png"
+ },
+ {
+  "name": "ju_s3_plantegrasse",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o019.dds",
+   "rzsilan_o020.dds"
+  ],
+  "source": "ju_s3_plantegrasse.shape",
+  "triangles": 180,
+  "size_m": [
+   4.8,
+   4.3,
+   4.0
+  ],
+  "preview": "previews/ju_s3_plantegrasse.png"
+ },
+ {
+  "name": "pr_s1_lumiseed_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o016.dds",
+   "rzabyss_o017.dds",
+   "rzabyss_o018.dds"
+  ],
+  "source": "pr_s1_lumiseed_a.shape",
+  "triangles": 134,
+  "size_m": [
+   35.1,
+   37.9,
+   77.7
+  ],
+  "preview": "previews/pr_s1_lumiseed_a.png"
+ },
+ {
+  "name": "pr_s1_lumiseed_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o016.dds",
+   "rzabyss_o017.dds",
+   "rzabyss_o018.dds"
+  ],
+  "source": "pr_s1_lumiseed_b.shape",
+  "triangles": 132,
+  "size_m": [
+   33.8,
+   37.1,
+   76.4
+  ],
+  "preview": "previews/pr_s1_lumiseed_b.png"
+ },
+ {
+  "name": "pr_s1_lumiseed_c",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o016.dds",
+   "rzabyss_o017.dds",
+   "rzabyss_o018.dds"
+  ],
+  "source": "pr_s1_lumiseed_c.shape",
+  "triangles": 264,
+  "size_m": [
+   55.8,
+   37.9,
+   74.8
+  ],
+  "preview": "previews/pr_s1_lumiseed_c.png"
+ },
+ {
+  "name": "pr_s1_lumiseed_d",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o016.dds",
+   "rzabyss_o017.dds",
+   "rzabyss_o018.dds"
+  ],
+  "source": "pr_s1_lumiseed_d.shape",
+  "triangles": 266,
+  "size_m": [
+   36.8,
+   37.9,
+   77.6
+  ],
+  "preview": "previews/pr_s1_lumiseed_d.png"
+ },
+ {
+  "name": "pr_s1_rotaflore_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o019.dds",
+   "rzabyss_o020.dds",
+   "rzabyss_o021.dds"
+  ],
+  "source": "pr_s1_rotaflore_a.shape",
+  "triangles": 783,
+  "size_m": [
+   5.1,
+   5.6,
+   12.7
+  ],
+  "preview": "previews/pr_s1_rotaflore_a.png"
+ },
+ {
+  "name": "pr_s1_rotaflore_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o019.dds",
+   "rzabyss_o020.dds",
+   "rzabyss_o021.dds"
+  ],
+  "source": "pr_s1_rotaflore_b.shape",
+  "triangles": 456,
+  "size_m": [
+   4.1,
+   3.9,
+   9.7
+  ],
+  "preview": "previews/pr_s1_rotaflore_b.png"
+ },
+ {
+  "name": "pr_s1_rotaflore_c",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o019.dds",
+   "rzabyss_o020.dds",
+   "rzabyss_o021.dds"
+  ],
+  "source": "pr_s1_rotaflore_c.shape",
+  "triangles": 363,
+  "size_m": [
+   4.9,
+   4.7,
+   9.7
+  ],
+  "preview": "previews/pr_s1_rotaflore_c.png"
+ },
+ {
+  "name": "pr_s2_mycotree_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o011.dds",
+   "rzabyss_o012.dds"
+  ],
+  "source": "pr_s2_mycotree_a.shape",
+  "triangles": 499,
+  "size_m": [
+   12.8,
+   12.8,
+   8.8
+  ],
+  "preview": "previews/pr_s2_mycotree_a.png"
+ },
+ {
+  "name": "pr_s2_mycotree_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o009.dds",
+   "rzabyss_o010.dds"
+  ],
+  "source": "pr_s2_mycotree_b.shape",
+  "triangles": 499,
+  "size_m": [
+   12.8,
+   12.8,
+   9.6
+  ],
+  "preview": "previews/pr_s2_mycotree_b.png"
+ },
+ {
+  "name": "pr_s2_planipushes_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o013.dds",
+   "rzabyss_o014.dds",
+   "rzabyss_o015.dds"
+  ],
+  "source": "pr_s2_planipushes_a.shape",
+  "triangles": 532,
+  "size_m": [
+   4.2,
+   4.2,
+   8.8
+  ],
+  "preview": "previews/pr_s2_planipushes_a.png"
+ },
+ {
+  "name": "pr_s2_planipushes_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o013.dds",
+   "rzabyss_o014.dds",
+   "rzabyss_o015.dds"
+  ],
+  "source": "pr_s2_planipushes_b.shape",
+  "triangles": 532,
+  "size_m": [
+   4.2,
+   4.2,
+   7.4
+  ],
+  "preview": "previews/pr_s2_planipushes_b.png"
+ },
+ {
+  "name": "pr_s2_planipushes_c",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o013.dds",
+   "rzabyss_o014.dds",
+   "rzabyss_o015.dds"
+  ],
+  "source": "pr_s2_planipushes_c.shape",
+  "triangles": 532,
+  "size_m": [
+   2.7,
+   2.7,
+   4.8
+  ],
+  "preview": "previews/pr_s2_planipushes_c.png"
+ },
+ {
+  "name": "pr_s2_planipushes_d",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o013.dds",
+   "rzabyss_o014.dds",
+   "rzabyss_o015.dds"
+  ],
+  "source": "pr_s2_planipushes_d.shape",
+  "triangles": 532,
+  "size_m": [
+   4.5,
+   4.5,
+   9.3
+  ],
+  "preview": "previews/pr_s2_planipushes_d.png"
+ },
+ {
+  "name": "pr_s2_toopetz_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o004.dds",
+   "rzabyss_o005.dds"
+  ],
+  "source": "pr_s2_toopetz_a.shape",
+  "triangles": 321,
+  "size_m": [
+   3.9,
+   4.7,
+   11.7
+  ],
+  "preview": "previews/pr_s2_toopetz_a.png"
+ },
+ {
+  "name": "pr_s2_toopetz_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o004.dds",
+   "rzabyss_o005.dds"
+  ],
+  "source": "pr_s2_toopetz_b.shape",
+  "triangles": 422,
+  "size_m": [
+   2.6,
+   4.9,
+   10.1
+  ],
+  "preview": "previews/pr_s2_toopetz_b.png"
+ },
+ {
+  "name": "pr_s2_toopetz_c",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o004.dds",
+   "rzabyss_o005.dds"
+  ],
+  "source": "pr_s2_toopetz_c.shape",
+  "triangles": 228,
+  "size_m": [
+   1.6,
+   1.1,
+   2.4
+  ],
+  "preview": "previews/pr_s2_toopetz_c.png"
+ },
+ {
+  "name": "pr_s3_amoeba_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o007.dds",
+   "rzabyss_o008.dds"
+  ],
+  "source": "pr_s3_amoeba_a.shape",
+  "triangles": 219,
+  "size_m": [
+   2.9,
+   1.6,
+   2.8
+  ],
+  "preview": "previews/pr_s3_amoeba_a.png"
+ },
+ {
+  "name": "pr_s3_amoeba_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o006.dds",
+   "rzabyss_o007.dds"
+  ],
+  "source": "pr_s3_amoeba_b.shape",
+  "triangles": 218,
+  "size_m": [
+   2.9,
+   0.8,
+   2.9
+  ],
+  "preview": "previews/pr_s3_amoeba_b.png"
+ },
+ {
+  "name": "pr_s3_amoeba_c",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o006.dds",
+   "rzabyss_o007.dds",
+   "rzabyss_o008.dds"
+  ],
+  "source": "pr_s3_amoeba_c.shape",
+  "triangles": 419,
+  "size_m": [
+   2.9,
+   1.5,
+   2.6
+  ],
+  "preview": "previews/pr_s3_amoeba_c.png"
+ },
+ {
+  "name": "pr_s3_cokamool_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o000.dds",
+   "rzabyss_o001.dds"
+  ],
+  "source": "pr_s3_cokamool_a.shape",
+  "triangles": 344,
+  "size_m": [
+   3.8,
+   2.0,
+   2.1
+  ],
+  "preview": "previews/pr_s3_cokamool_a.png"
+ },
+ {
+  "name": "pr_s3_cokamool_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o000.dds",
+   "rzabyss_o001.dds"
+  ],
+  "source": "pr_s3_cokamool_b.shape",
+  "triangles": 344,
+  "size_m": [
+   2.9,
+   1.7,
+   1.9
+  ],
+  "preview": "previews/pr_s3_cokamool_b.png"
+ },
+ {
+  "name": "pr_s3_cokamool_c",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o000.dds",
+   "rzabyss_o001.dds"
+  ],
+  "source": "pr_s3_cokamool_c.shape",
+  "triangles": 348,
+  "size_m": [
+   1.5,
+   0.9,
+   1.1
+  ],
+  "preview": "previews/pr_s3_cokamool_c.png"
+ },
+ {
+  "name": "pr_s3_ploomweed_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o002.dds",
+   "rzabyss_o003.dds"
+  ],
+  "source": "pr_s3_ploomweed_a.shape",
+  "triangles": 599,
+  "size_m": [
+   1.6,
+   1.1,
+   3.3
+  ],
+  "preview": "previews/pr_s3_ploomweed_a.png"
+ },
+ {
+  "name": "pr_s3_ploomweed_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o002.dds",
+   "rzabyss_o003.dds"
+  ],
+  "source": "pr_s3_ploomweed_b.shape",
+  "triangles": 510,
+  "size_m": [
+   1.0,
+   0.8,
+   2.1
+  ],
+  "preview": "previews/pr_s3_ploomweed_b.png"
+ },
+ {
+  "name": "pr_s3_small_lumiseed_a",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o016.dds",
+   "rzabyss_o017.dds",
+   "rzabyss_o018.dds"
+  ],
+  "source": "pr_s3_small_lumiseed_a.shape",
+  "triangles": 132,
+  "size_m": [
+   4.2,
+   4.6,
+   9.1
+  ],
+  "preview": "previews/pr_s3_small_lumiseed_a.png"
+ },
+ {
+  "name": "pr_s3_small_lumiseed_b",
+  "zones": [
+   "rzabyss"
+  ],
+  "textures": [
+   "rzabyss_o016.dds",
+   "rzabyss_o017.dds",
+   "rzabyss_o018.dds"
+  ],
+  "source": "pr_s3_small_lumiseed_b.shape",
+  "triangles": 132,
+  "size_m": [
+   5.0,
+   4.2,
+   9.1
+  ],
+  "preview": "previews/pr_s3_small_lumiseed_b.png"
+ },
+ {
+  "name": "tr_s2_bamboo_a",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o033.dds",
+   "rzsilan_o034.dds",
+   "rzsilan_o035.dds"
+  ],
+  "source": "tr_s2_bamboo_a.shape",
+  "triangles": 338,
+  "size_m": [
+   10.0,
+   9.4,
+   11.7
+  ],
+  "preview": "previews/tr_s2_bamboo_a.png"
+ },
+ {
+  "name": "tr_s2_palmtree_a",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o036.dds",
+   "rzsilan_o037.dds",
+   "rzsilan_o038.dds"
+  ],
+  "source": "tr_s2_palmtree_a.shape",
+  "triangles": 120,
+  "size_m": [
+   7.9,
+   8.5,
+   6.3
+  ],
+  "preview": "previews/tr_s2_palmtree_a.png"
+ },
+ {
+  "name": "tr_s2_palmtree_b",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o036.dds",
+   "rzsilan_o037.dds",
+   "rzsilan_o038.dds"
+  ],
+  "source": "tr_s2_palmtree_b.shape",
+  "triangles": 261,
+  "size_m": [
+   12.2,
+   12.3,
+   12.4
+  ],
+  "preview": "previews/tr_s2_palmtree_b.png"
+ },
+ {
+  "name": "tr_s2_palmtree_c",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o036.dds",
+   "rzsilan_o037.dds",
+   "rzsilan_o038.dds"
+  ],
+  "source": "tr_s2_palmtree_c.shape",
+  "triangles": 261,
+  "size_m": [
+   12.2,
+   12.9,
+   16.2
+  ],
+  "preview": "previews/tr_s2_palmtree_c.png"
+ },
+ {
+  "name": "tr_s2_palmtree_d",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o036.dds",
+   "rzsilan_o037.dds",
+   "rzsilan_o038.dds"
+  ],
+  "source": "tr_s2_palmtree_d.shape",
+  "triangles": 261,
+  "size_m": [
+   12.1,
+   11.9,
+   17.9
+  ],
+  "preview": "previews/tr_s2_palmtree_d.png"
+ },
+ {
+  "name": "tr_s2_palmtree_e",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o036.dds",
+   "rzsilan_o037.dds",
+   "rzsilan_o038.dds"
+  ],
+  "source": "tr_s2_palmtree_e.shape",
+  "triangles": 261,
+  "size_m": [
+   13.4,
+   14.0,
+   19.0
+  ],
+  "preview": "previews/tr_s2_palmtree_e.png"
+ },
+ {
+  "name": "tr_s2_palmtree_f",
+  "zones": [
+   "rzsilan"
+  ],
+  "textures": [
+   "rzsilan_o036.dds",
+   "rzsilan_o037.dds",
+   "rzsilan_o038.dds"
+  ],
+  "source": "tr_s2_palmtree_f.shape",
+  "triangles": 522,
+  "size_m": [
+   15.9,
+   18.4,
+   19.3
+  ],
+  "preview": "previews/tr_s2_palmtree_f.png"
+ }
+]
