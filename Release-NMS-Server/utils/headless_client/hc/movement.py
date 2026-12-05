@@ -238,8 +238,15 @@ class Walker:
                 nx, ny = wp[0], wp[1]
             else:
                 nx, ny = x + dx / d * step, y + dy / d * step
-            gz = self.nav.ground_z(nx, ny, z - self.z_offset)
-            nz = (gz + self.z_offset) if gz is not None else wp[2] + self.z_offset
+            cur = z - self.z_offset
+            gz = self.nav.ground_z(nx, ny, cur)
+            if gz is not None and gz > cur + 3 and gz > wp[2] + 3:
+                # higher than both where we stand and where we're going: the top of a wall
+                # beside a gap in the navmesh, not ground (Sylvie 2026-12-05 climbed 120 units
+                # up griegsend's walls this way and could reach nothing): stay level
+                nz = z
+            else:
+                nz = (gz + self.z_offset) if gz is not None else wp[2] + self.z_offset
             vel = (dx / d * self.speed, dy / d * self.speed, 0.0)
             c.pos = [nx, ny, nz]
             c.send_position(moving=True, velocity=vel, animation=self.anim)
