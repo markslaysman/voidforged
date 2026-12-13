@@ -12,7 +12,7 @@ local cfg = require("rift_config").guardian
 
 local BURN = cfg.burn
 local RAIDER_MELEE = 1210020
-local EXCLUDE = { Splitter = true, Summoner = true }
+local EXCLUDE = { Splitter = true, Summoner = true, Warded = true }  -- Warded out 2026-12-11: its 10% ward can't be broken at high HP
 
 local function is_burn(spell_id)
     local spell = eq.get_spell(spell_id)
@@ -71,11 +71,11 @@ function event_spawn(e)
     local mechanic = math.random(1, 4)
     npc:SetEntityVariable("boss_mechanic", tostring(mechanic))
     npc:SetEntityVariable("pulse_count", "0")
-    eq.set_timer("boss_pulse", cfg.pulse_ms)
+    eq.set_timer("boss_pulse", mechanic == 1 and (cfg.energy_wave_ms or cfg.pulse_ms) or cfg.pulse_ms)
     if mechanic == 4 then eq.set_timer("burn_scan", BURN.scan_ms) end
 
     affixes.try_initialize(npc, { chance = cfg.affix_chance, hp_mult = 1, exclude = EXCLUDE,
-                                  title = "Champion", count = affixes.count_for_tier(tier) })
+                                  title = "Champion", count = math.min(affixes.count_for_tier(tier), 3) })  -- at most 3 (2026-12-11)
 end
 
 function event_combat(e)

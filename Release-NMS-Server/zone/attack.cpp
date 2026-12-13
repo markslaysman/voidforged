@@ -275,7 +275,7 @@ int Mob::compute_defense()
 
 		defense += agi_scale_factor * (800 * (GetAGI() - 40)) / 3600 / 1000;
 
-		if (IsOfClientBot()) {
+		if (IsOfClientBot() || (IsNPC() && CastToNPC()->IsHeroicPet())) {
 			defense += GetHeroicAGI() / 10;
 		}
 
@@ -283,7 +283,7 @@ int Mob::compute_defense()
 	} else {
 		defense += (8000 * (GetAGI() - 40)) / 36000;
 
-		if (IsOfClientBot()) {
+		if (IsOfClientBot() || (IsNPC() && CastToNPC()->IsHeroicPet())) {
 			defense += itembonuses.heroic_agi_avoidance;
 		}
 
@@ -2485,6 +2485,12 @@ bool NPC::Attack(Mob* other, int Hand, bool bRiposte, bool IsStrikethrough, bool
 		my_hit.tohit = GetTotalToHit(my_hit.skill, hit_chance_bonus);
 
 		DoAttack(other, my_hit, opts, bRiposte);
+
+		// Players' main pets: heroic STR scales auto attack damage the same way it does for players (Mob::Attack)
+		if (IsHeroicPet() && my_hit.damage_done > 0 && RuleR(Custom, ScaleAutoAttackByHStr)) {
+			float bonus = HeroicSTRScale(GetHeroicSTR());
+			my_hit.damage_done += my_hit.damage_done * (RuleR(Custom, ScaleAutoAttackByHStr) * bonus);
+		}
 
 		other->AddToHateList(this, hate);
 
@@ -6081,7 +6087,9 @@ bool Mob::TryFinishingBlow(Mob *defender, int64 &damage)
 				GetCleanName() /* Message1 */
 			);
 
-			damage = finishing_blow_damage;
+			// VF 2026-12-11: never a damage cut. The fixed value was tuned for classic HP; on a 100M-HP rift
+			// Guardian it replaced 0.5-2M crits, so use whichever is larger.
+			damage = std::max<int64>(damage, finishing_blow_damage);
 			return true;
 		}
 	}
@@ -6946,7 +6954,7 @@ void Mob::CommonOutgoingHitSuccess(Mob* defender, DamageHitInfo &hit, ExtraAttac
 	TryCriticalHit(defender, hit, opts);
 
 	hit.damage_done += hit.min_damage;
-	if (IsOfClientBot()) {
+	if (IsOfClientBot() || (IsNPC() && CastToNPC()->IsHeroicPet())) { // players' main pets: pet bag heroic STR/DEX
 		int extra = 0;
 		switch (hit.skill) {
 			case EQ::skills::SkillThrowing:

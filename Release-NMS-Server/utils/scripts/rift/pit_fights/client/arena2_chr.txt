@@ -1,4 +1,4 @@
-30
+31
 gor,cazicthule_chr
 imp,soldunga_chr
 dra,dra_chr
@@ -29,3 +29,4 @@ fen,pofire_chr
 mar,povalor_chr
 dr2,dr2_chr
 bwd,bwd_chr
+rzm,rzm_chr

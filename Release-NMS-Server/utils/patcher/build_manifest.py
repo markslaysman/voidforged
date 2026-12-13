@@ -80,6 +80,8 @@ def main():
     ap.add_argument('--eqhost', help='login server host:port written into eqhost.txt')
     ap.add_argument('--patcher', help='VoidPatcher.exe to offer as a self-update')
     ap.add_argument('--message', action='append', default=[], help='line shown in the patcher window')
+    ap.add_argument('--hailstone', help='folder laid out like a Hailstone texture pack (m2/...); shipped as H lines, '
+                    'which VoidPatcher 1.4+ installs into the player\'s active Hailstone pack')
     args = ap.parse_args()
 
     client = os.path.abspath(args.client)
@@ -160,6 +162,30 @@ def main():
         store(out, md5, data=data)
         entries.append(('F', md5, len(data), 'eqhost.txt'))
 
+    # Hailstone pack files: paths relative to the pack folder (textures/<pack>/), not the game folder
+    hs_entries = []
+    if args.hailstone:
+        hs = os.path.abspath(args.hailstone)
+        for root, dirs, files in os.walk(hs):
+            dirs.sort()
+            for name in sorted(files):
+                full = os.path.join(root, name)
+                rel = os.path.relpath(full, hs).replace(os.sep, '/')
+                if '\t' in rel or '\n' in rel:
+                    sys.exit(f'unsupported character in file name: {rel!r}')
+                st = os.stat(full)
+                key = 'hailstone|' + rel
+                c = cache.get(key)
+                if c and c[0] == st.st_size and c[1] == st.st_mtime_ns:
+                    md5 = c[2]
+                else:
+                    md5 = md5_file(full)
+                    cache[key] = [st.st_size, st.st_mtime_ns, md5]
+                if store(out, md5, src=full):
+                    new_objects += 1
+                    new_bytes += st.st_size
+                hs_entries.append(('H', md5, st.st_size, rel))
+
     lines = ['# VoidPatcher manifest', f'version\t{args.version}']
     lines += [f'message\t{m}' for m in args.message]
     if args.patcher:
@@ -170,6 +196,7 @@ def main():
     lines += [f'D\t{p}' for k, p in rules if k == 'delete']
     lines += [f'S\t{p}' for k, p in rules if k == 'stray']
     lines += [f'{k}\t{m}\t{s}\t{p}' for k, m, s, p in sorted(entries, key=lambda e: e[3].lower())]
+    lines += [f'{k}\t{m}\t{s}\t{p}' for k, m, s, p in sorted(hs_entries, key=lambda e: e[3].lower())]
 
     tmp = os.path.join(out, 'manifest.txt.tmp')
     with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
@@ -180,6 +207,8 @@ def main():
     total = sum(e[2] for e in entries)
     print(f'files {len(entries)} ({total / (1 << 30):.2f} GB), install-if-missing {sum(e[0] == "I" for e in entries)}, '
           f'excluded {skipped["exclude"]}, new objects {new_objects} ({new_bytes / (1 << 20):.1f} MB)')
+    if hs_entries:
+        print(f'hailstone pack files {len(hs_entries)} ({sum(e[2] for e in hs_entries) / (1 << 20):.1f} MB)')
     if swapped:
         print(f'brick files left out: shipped the {len(swapped)} originals from brick_orig/ instead')
 

@@ -154,7 +154,8 @@ end
 -- Call from the NPC's event_spawn so the pulse timer is bound to that NPC.
 -- opts (all optional): chance (percent, default the champion chance), hp_mult (default 1.5),
 -- exclude (affix names it can't roll), title (surname suffix after the affix names, default
--- "Champion"; false for none), count (how many affixes; default one per cfg.per_tiers rift tiers)
+-- "Champion"; false for none), count (how many affixes; default one per cfg.per_tiers rift tiers),
+-- tier (the mob's tier; default the rift's; Warded is skipped at WARDED.off_from_tier and up)
 function affixes.try_initialize(npc, opts)
     opts = opts or {}
     if affixes.spawning then
@@ -163,14 +164,16 @@ function affixes.try_initialize(npc, opts)
     end
     if math.random(1, 100) > (opts.chance or CHAMPION_CHANCE) then return false end
 
+    local tier = opts.tier or rift.get_tier()
     local pool = {}
     for _, name in ipairs(AFFIX_TYPES) do
-        if not (opts.exclude and opts.exclude[name]) then table.insert(pool, name) end
+        local off = name == "Warded" and WARDED.off_from_tier and tier >= WARDED.off_from_tier
+        if not off and not (opts.exclude and opts.exclude[name]) then table.insert(pool, name) end
     end
     if #pool == 0 then return false end
 
     local chosen = {}
-    for i = 1, math.min(opts.count or affixes.count_for_tier(rift.get_tier()), #pool) do
+    for i = 1, math.min(opts.count or affixes.count_for_tier(tier), #pool) do
         table.insert(chosen, table.remove(pool, math.random(1, #pool)))
     end
     npc:SetEntityVariable("champion_affix", table.concat(chosen, ","))

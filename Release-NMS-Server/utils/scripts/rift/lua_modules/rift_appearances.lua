@@ -773,16 +773,20 @@ M.bosses["rivervale"] = {
 }
 
 M.zones["vfyule"] = {
-    { race = 666, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 5, name = "Gingerbread Man" },
-    { race = 433, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 1, name = "Frostfell Goblin" },
-    { race = 43, gender = 2, texture = 0, helmtexture = 0, size = 9, bodytype = 21, name = "Polar Bear" },
-    { race = 42, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Snow Wolf" },
-    { race = 176, gender = 2, texture = 0, helmtexture = 0, size = 4, bodytype = 21, name = "Snow Bunny" },
-    { race = 439, gender = 2, texture = 0, helmtexture = 0, size = 10, bodytype = 21, name = "Snow Leopard" },
-    { race = 188, gender = 2, texture = 0, helmtexture = 0, size = 14, bodytype = 4, name = "Frost Giant" },
-    { race = 138, gender = 2, texture = 0, helmtexture = 0, size = 12, bodytype = 21, name = "Yeti" },
-    { race = 440, gender = 2, texture = 0, helmtexture = 0, size = 7, bodytype = 7, name = "Snow Spider" },
-    { race = 75, gender = 2, texture = 2, helmtexture = 0, size = 7, bodytype = 24, name = "Ice Elemental" },
+    -- 2026-12-11: Whymsydale toys (Hailstone creature pack races 10100-10112)
+    { race = 10100, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Cuddly Teddy" },
+    { race = 10102, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Clockwork Robot" },
+    { race = 10103, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Jack in the Box" },
+    { race = 10104, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Rubber Ducky" },
+    { race = 10105, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Runaway Toy Car" },
+    { race = 10106, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Little Wooden Train" },
+    { race = 10107, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Toy Rocket" },
+    { race = 10108, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Spinning Top" },
+    { race = 10109, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Marching Drum" },
+    { race = 10110, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Piggy Bank" },
+    { race = 10111, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Music Box Maiden" },
+    { race = 10112, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Stack of Rings" },
+    { race = 10101, gender = 2, texture = 0, helmtexture = 0, size = 6, bodytype = 21, name = "Rocking Unicorn" },
 }
 M.bosses["vfyule"] = {
     { race = 10, gender = 0, texture = 3, helmtexture = 0, size = 12, bodytype = 1, name = "Clugg", exact_name = true, tint = 0x5C0303 },

@@ -95,7 +95,7 @@ local function save_state()
         math.floor(state.progress), state.last_step, table.concat(pylons, ","), loc_string(state.boss_loc),
         state.is_over and 1 or 0, loc_string(state.portal_loc),
         state.nem_id, state.nem_at, state.nem_state, loc_string(state.nem_loc)) .. string.format(";nemk=%d", state.nem_kills)
-    local expires = state.start_time + rift.TIME_LIMIT + rift.INSTANCE_GRACE - os.time()
+    local expires = state.start_time + rift.TIME_LIMIT + (state.time_added or 0) + rift.INSTANCE_GRACE - os.time()
     if expires > 0 then
         eq.set_data(rift.key_state(state.instance_id), value, tostring(expires))
     end
@@ -106,6 +106,8 @@ local function load_state(instance_id)
         instance_id   = instance_id,
         tier          = tonumber(eq.get_data(rift.key_tier(instance_id))) or 1,
         start_time    = tonumber(eq.get_data(rift.key_start(instance_id))) or os.time(),
+        -- seconds added so the Guardian gets cfg.guardian_min_time (clear times still count from the start)
+        time_added    = tonumber(eq.get_data("gr_added_" .. instance_id)) or 0,
         progress      = 0,
         last_step     = 0,
         is_active     = false,
@@ -142,7 +144,7 @@ local function load_state(instance_id)
 
 
     -- Time warnings already past stay quiet
-    local remaining = state.start_time + rift.TIME_LIMIT - os.time()
+    local remaining = state.start_time + rift.TIME_LIMIT + (state.time_added or 0) - os.time()
     for _, t in ipairs(TIME_WARNINGS) do
         if remaining < t then state.warnings_done[t] = true end
     end
@@ -301,7 +303,7 @@ end
 
 function rift.remaining()
     ensure_state()
-    return state.start_time + rift.TIME_LIMIT - os.time()
+    return state.start_time + rift.TIME_LIMIT + (state.time_added or 0) - os.time()
 end
 
 function rift.percent()
@@ -318,7 +320,9 @@ end
 -- ----------------------------------------------------------------------------
 -- Stat scaling (shared by trash, elites and the Guardian)
 -- ----------------------------------------------------------------------------
-function rift.apply_tier_scaling(npc, tier, is_boss)
+-- hp_ramp (optional): a { from_tier, to_tier, max_mult } table replacing cfg.high_tier_hp's trash/guardian
+-- ramp (Hold the Line passes its own for elites and champions)
+function rift.apply_tier_scaling(npc, tier, is_boss, hp_ramp, dmg_ramp)
     -- Spell and melee penetration apply from tier 1 (see rift_config.lua)
     npc:SetSpecialAbility(SPECIAL_CASTING_RESIST_DIFFICULTY, 1)
     npc:SetSpecialAbilityParam(SPECIAL_CASTING_RESIST_DIFFICULTY, 0, -by_tier(cfg.spell_penetration, tier or 1))
@@ -338,7 +342,27 @@ function rift.apply_tier_scaling(npc, tier, is_boss)
     end
 
     local hp_factor  = 1.0 + hp_step * steps
+    -- 2026-12-10: high tiers were clearing faster than low ones (tier 401-500 solo: 5 min, Guardian dead in 9 s),
+    -- so extra HP ramps in over the top tiers (rift_config high_tier_hp)
+    local ht = cfg.high_tier_hp
+    if ht or hp_ramp then
+        -- the Guardian ramps are passed in by Rift_Guardian.lua only; every other caller (elites, dummies,
+        -- expansion bosses) gets the trash ramp (2026-12-12 fix: they had been getting the Guardian's)
+        local r = hp_ramp or (ht and ht.trash)
+        if r and (tier or 1) > r.from_tier then
+            local f = math.min(((tier or 1) - r.from_tier) / (r.to_tier - r.from_tier), 1.0)
+            hp_factor = hp_factor * (1.0 + (r.max_mult - 1.0) * f)
+        end
+    end
     local dmg_factor = 1.0 + dmg_step * steps
+    -- 2026-12-12: high-tier Guardians hit harder (cfg.high_tier_dmg.guardian, or the caller's dmg_ramp)
+    do
+        local r = dmg_ramp
+        if r and (tier or 1) > r.from_tier then
+            local f = math.min(((tier or 1) - r.from_tier) / (r.to_tier - r.from_tier), 1.0)
+            dmg_factor = dmg_factor * (1.0 + (r.max_mult - 1.0) * f)
+        end
+    end
     local def_factor = 1.0 + 0.03 * steps
 
     npc:ModifyNPCStat("max_hp",  tostring(math.floor(npc:GetMaxHP() * hp_factor)))
@@ -491,6 +515,18 @@ end
 
 function rift.spawn_guardian(x, y, z, h)
     state.boss_spawned = true
+    -- 2026-12-11: the 15 min clock covers the whole rift, so slow zones reached the Guardian with 2-3 min
+    -- left. Top the clock up to guardian_min_time; the instance lives on to match.
+    local need = (cfg.guardian_min_time or 0) - rift.remaining()
+    if need > 0 then
+        state.time_added = (state.time_added or 0) + need
+        local life = rift.remaining() + rift.INSTANCE_GRACE
+        eq.set_data("gr_added_" .. state.instance_id, tostring(state.time_added), tostring(life))
+        eq.update_instance_timer(state.instance_id, life)
+        for _, t in ipairs(TIME_WARNINGS) do state.warnings_done[t] = rift.remaining() < t end
+        rift.announce(15, string.format("The Fabric steadies around the Guardian: you have %d minutes to defeat it!",
+            math.floor(rift.remaining() / 60)))
+    end
     state.boss_loc = { x, y, z, h }
     save_state()
     rift.announce(15, "An Anachronism tears through the Fabric! Defeat the Rift Guardian to seal the Rift!")
@@ -509,7 +545,7 @@ function rift.nemesis_on_start()
     local nemesis = require("nemesis")
     if state.nem_state == 0 and state.progress == 0 and not state.boss_spawned then
         -- Fresh rift: maybe claim one. The lock lasts as long as the instance can.
-        local lock_until = state.start_time + rift.TIME_LIMIT + rift.INSTANCE_GRACE
+        local lock_until = state.start_time + rift.TIME_LIMIT + (state.time_added or 0) + rift.INSTANCE_GRACE
         local id, at = nemesis.claim_for_rift(state.instance_id, lock_until, state.tier)
         if id then
             state.nem_id, state.nem_at, state.nem_state = id, at, 1

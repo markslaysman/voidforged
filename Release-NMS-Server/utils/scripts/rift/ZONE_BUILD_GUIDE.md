@@ -304,7 +304,7 @@ SELECT COUNT(*) AS spawns FROM spawn2 WHERE zone='myzone';
 
 You don't need this to build a zone. It's for adding **new-looking monsters** to Hailstone.
 
-> **Not tested in game yet.** This needs the next official Hailstone release (the M2 support is merged but not released). The steps below follow the Hailstone source and docs. We'll fix anything the first in-game test turns up and update this section.
+> **Tested 2026-12-10, works end to end:** self-built Hailstone (commit d67d5e07), pack in `textures\default`, a test NPC (id 1299001) with `npc_types.model = 10000` showed the Mektoub. Spawn a DB NPC by id with `#npctypespawn <id>` (`#spawn` takes a name and makes a plain human).
 
 ### More words
 
@@ -364,7 +364,7 @@ All monsters go in **one** pack and **one** MPQ. Rebuild the whole pack every ti
 
 ### Step 4: Load the pack in Hailstone
 
-1. Copy the whole `VoidforgedRyzom` folder into Hailstone's `textures\` folder.
+1. Copy the whole `VoidforgedRyzom` folder into the `hailstone\textures\` folder that sits next to `hailstone.exe` (make `textures` if it is missing). You should end up with `hailstone\textures\VoidforgedRyzom\m2\assets.txt`, which must say `mpq = archives`.
 2. In Hailstone, pick the pack in its asset-pack settings.
 
 ### Step 5: Look at it in game (no server change yet)

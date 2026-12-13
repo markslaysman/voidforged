@@ -118,21 +118,23 @@ function event_spawn(e)
         end
     end
 
-    rift.apply_tier_scaling(npc, rift.get_tier(), true)
+    local top = require("rift_config")
+    rift.apply_tier_scaling(npc, rift.get_tier(), true, top.high_tier_hp and top.high_tier_hp.guardian,
+        top.high_tier_dmg and top.high_tier_dmg.guardian)
 
     -- 1 = PBAOE pulses, 2 = adds at 50%, 3 = hate-wipe phase shift, 4 = burns feed the boss
     local mechanic = math.random(1, 4)
     npc:SetEntityVariable("boss_mechanic", tostring(mechanic))
     npc:SetEntityVariable("pulse_count", "0")
 
-    eq.set_timer("boss_pulse", PULSE_MS)
+    eq.set_timer("boss_pulse", mechanic == 1 and (cfg.energy_wave_ms or PULSE_MS) or PULSE_MS)
     eq.set_timer("rift_clear", CLEAR_MS) -- leftover trash goes a batch at a time (rift.clear_step)
     if mechanic == 4 then
         eq.set_timer("burn_scan", BURN.scan_ms)
     end
 
     -- Some Guardians also roll a champion affix on top of their mechanic (no extra HP, never Splitter)
-    affixes.try_initialize(npc, { chance = cfg.affix_chance, hp_mult = 1, exclude = cfg.affix_exclude,
+    affixes.try_initialize(npc, { chance = cfg.affix_chance, hp_mult = 1, exclude = cfg.affix_exclude, count = cfg.affix_count,
                                   title = "Guardian" })
 end
 

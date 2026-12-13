@@ -120,7 +120,7 @@ namespace VoidPatcher
 			verifyAll.Enabled = false;
 			bar.Value = 0;
 
-			var p = new Patcher(gameDir, url);
+			var p = new Patcher(gameDir, url, hailstoneDir);
 			p.Log += msg => Ui(() => AppendLog(msg));
 			p.Status += msg => Ui(() => status.Text = msg);
 			p.Progress += (done, total) => Ui(() => bar.Value = total > 0 ? (int) Math.Max(0, Math.Min(1000, done * 1000 / total)) : 0);
@@ -233,7 +233,7 @@ namespace VoidPatcher
 				AppendLog("Could not save the Hailstone folder: " + ex.Message);
 			}
 
-			AppendLog("Hailstone folder: " + hailstoneDir);
+			AppendLog("Hailstone folder: " + hailstoneDir + ". Press Patch to add the Voidforged creatures to it.");
 			ShowHailstoneFolder();
 			return true;
 		}

@@ -57,9 +57,9 @@ INSERT INTO spawn2 (spawngroupID, zone, version, x, y, z, heading, respawntime) 
   (1210000, 'thevoida', 0, 257.51, -195.95, -62.03, 457.75, 30),
   (1210001, 'anguish', 60, -26.71, -2262.29, -83.60, 130.5, 86400);
 
--- Hold the Line currency: Marks of the Line (alternate currency 4), a copy of the Chronal Shard item
+-- Hold the Line currency: Chronal Marks (alternate currency 4), a copy of the Chronal Shard item
 CREATE TEMPORARY TABLE ls_item SELECT * FROM items WHERE id = 800002;
-UPDATE ls_item SET id = 810000, Name = 'Mark of the Line', lore = 'Mark of the Line';
+UPDATE ls_item SET id = 810000, Name = 'Chronal Mark', lore = 'Chronal Mark';
 INSERT INTO items SELECT * FROM ls_item;
 DROP TEMPORARY TABLE ls_item;
 INSERT INTO alternate_currency (id, item_id) VALUES (4, 810000);

@@ -31,6 +31,10 @@ namespace VoidPatcher
 
 		readonly string gameDir;
 		readonly string baseUrl;
+		// The folder that holds hailstone.exe ("" when the player doesn't use Hailstone)
+		readonly string hailstoneDir;
+		// The Hailstone texture pack the H files go into; null when there is none to patch
+		string packDir;
 		readonly HttpClient http;
 
 		public event Action<string> Log;
@@ -46,9 +50,10 @@ namespace VoidPatcher
 		// Set when EverQuest was running as the patch started: only then is a locked file left for later
 		bool gameRunning;
 
-		public Patcher(string gameDir, string baseUrl)
+		public Patcher(string gameDir, string baseUrl, string hailstoneDir = "")
 		{
 			this.gameDir = gameDir;
+			this.hailstoneDir = hailstoneDir ?? "";
 			this.baseUrl = baseUrl.EndsWith("/") ? baseUrl : baseUrl + "/";
 			http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
 			http.DefaultRequestHeaders.UserAgent.ParseAdd("VoidPatcher/" + Program.Version);
@@ -69,10 +74,12 @@ namespace VoidPatcher
 				return PatchResult.Restarting;
 			}
 
-			gameRunning = Process.GetProcessesByName("eqgame").Length > 0;
+			gameRunning = Process.GetProcessesByName("eqgame").Length > 0 || Process.GetProcessesByName("hailstone").Length > 0;
 			if (gameRunning) {
-				Log?.Invoke("EverQuest is running. Files it has open will be left for the next patch.");
+				Log?.Invoke("EverQuest or Hailstone is running. Files it has open will be left for the next patch.");
 			}
+
+			packDir = Manifest.HailstoneFiles.Count > 0 ? FindHailstonePack() : null;
 
 			foreach (var rel in Manifest.Deletes) {
 				var full = FullPath(rel);
@@ -170,15 +177,16 @@ namespace VoidPatcher
 		async Task<List<ManifestEntry>> Scan(HashCache cache, CancellationToken ct)
 		{
 			var needed = new List<ManifestEntry>();
+			var all = packDir == null ? Manifest.Files : Manifest.Files.Concat(Manifest.HailstoneFiles).ToList();
 			int i = 0;
-			foreach (var e in Manifest.Files) {
+			foreach (var e in all) {
 				ct.ThrowIfCancellationRequested();
 				if (++i % 50 == 0) {
-					Status?.Invoke($"Checking files... {i} / {Manifest.Files.Count}");
-					Progress?.Invoke(i, Manifest.Files.Count);
+					Status?.Invoke($"Checking files... {i} / {all.Count}");
+					Progress?.Invoke(i, all.Count);
 				}
 
-				var full = FullPath(e.Path);
+				var full = FullPath(e);
 				// An old copy moved aside while EverQuest had it loaded
 				TryDelete(full + ".voidold");
 
@@ -192,12 +200,29 @@ namespace VoidPatcher
 					continue;
 				}
 
+				// The race list keeps the player's own [race 20000+] blocks: only our part has to match
+				if (IsRaceList(e)) {
+					string ours;
+					try {
+						ours = Md5Of(StripPlayerRaces(File.ReadAllText(full, Utf8)));
+					} catch (Exception ex) when (gameRunning && IsInUse(ex)) {
+						InUse.Add(e.Path);
+						continue;
+					}
+
+					if (ours != e.Md5) {
+						needed.Add(e);
+					}
+
+					continue;
+				}
+
 				if (info.Length != e.Size) {
 					needed.Add(e);
 					continue;
 				}
 
-				var md5 = cache.Get(e.Path, info);
+				var md5 = cache.Get(CacheKey(e), info);
 				if (md5 == null) {
 					try {
 						md5 = await Task.Run(() => HashFile(full), ct);
@@ -208,7 +233,7 @@ namespace VoidPatcher
 						continue;
 					}
 
-					cache.Set(e.Path, info, md5);
+					cache.Set(CacheKey(e), info, md5);
 				}
 
 				if (md5 != e.Md5) {
@@ -260,7 +285,9 @@ namespace VoidPatcher
 							Interlocked.Add(ref done, n);
 							Report(false);
 						}, ct);
-						cache.Set(e.Path, new FileInfo(FullPath(e.Path)), e.Md5);
+						if (!IsRaceList(e)) {
+							cache.Set(CacheKey(e), new FileInfo(FullPath(e)), e.Md5);
+						}
 						Interlocked.Increment(ref filesDone);
 						Report(false);
 					} catch (OperationCanceledException) when (ct.IsCancellationRequested) {
@@ -293,7 +320,7 @@ namespace VoidPatcher
 
 		async Task DownloadFile(ManifestEntry e, Action<long> onBytes, CancellationToken ct)
 		{
-			var full = FullPath(e.Path);
+			var full = FullPath(e);
 			// Named by content, so a partial download is only ever resumed into the same version of the file
 			var tmp = full + "." + e.Md5.Substring(0, 8) + ".voidtmp";
 			Directory.CreateDirectory(Path.GetDirectoryName(full));
@@ -360,6 +387,10 @@ namespace VoidPatcher
 						TryDelete(tmp);
 						Count(0);
 						throw new InvalidDataException("the download was damaged in transit");
+					}
+
+					if (IsRaceList(e)) {
+						KeepPlayerRaces(full, tmp);
 					}
 
 					if (!Install(tmp, full)) {
@@ -467,6 +498,121 @@ namespace VoidPatcher
 				var bytes = await resp.Content.ReadAsByteArrayAsync();
 				return Encoding.UTF8.GetString(bytes);
 			}
+		}
+
+		string FullPath(ManifestEntry e) => e.Hailstone
+			? Path.Combine(packDir, e.Path.Replace('/', Path.DirectorySeparatorChar))
+			: FullPath(e.Path);
+
+		// ---- Hailstone's race list (m2/eq_race_model_overrides.txt) is shared: races 20000 and up are the player's
+		// own (models from their own installs, never shipped), so a patch replaces only our blocks and keeps theirs.
+		public const int PlayerRaceStart = 20000;
+		static readonly Encoding Utf8 = new UTF8Encoding(false);
+		static readonly Regex BlockHeader = new Regex(@"^\s*\[\s*(\w+)\s+(\d+)\s*\]", RegexOptions.Compiled);
+
+		static bool IsRaceList(ManifestEntry e) =>
+			e.Hailstone && e.Path.Equals("m2/eq_race_model_overrides.txt", StringComparison.OrdinalIgnoreCase);
+
+		// Splits the file into lines that keep their line ends, then sorts each [race n] block (header up to the
+		// next block header) into ours or the player's. Text before the first block counts as ours.
+		static void SplitRaces(string text, StringBuilder ours, StringBuilder players)
+		{
+			bool inPlayer = false;
+			int i = 0;
+			while (i < text.Length) {
+				int nl = text.IndexOf('\n', i);
+				int end = nl < 0 ? text.Length : nl + 1;
+				var line = text.Substring(i, end - i);
+				var m = BlockHeader.Match(line);
+				if (m.Success) {
+					inPlayer = m.Groups[1].Value.Equals("race", StringComparison.OrdinalIgnoreCase)
+						&& long.TryParse(m.Groups[2].Value, out var n) && n >= PlayerRaceStart;
+				}
+
+				(inPlayer ? players : ours).Append(line);
+				i = end;
+			}
+		}
+
+		static string StripPlayerRaces(string text)
+		{
+			var ours = new StringBuilder();
+			SplitRaces(text, ours, new StringBuilder());
+			return ours.ToString();
+		}
+
+		static string Md5Of(string text)
+		{
+			using (var md5 = MD5.Create()) {
+				return Hex(md5.ComputeHash(Utf8.GetBytes(text)));
+			}
+		}
+
+		// Adds the player's own race blocks from the old file to the end of the verified new one
+		void KeepPlayerRaces(string full, string tmp)
+		{
+			if (!File.Exists(full)) {
+				return;
+			}
+
+			var players = new StringBuilder();
+			SplitRaces(File.ReadAllText(full, Utf8), new StringBuilder(), players);
+			if (players.Length == 0) {
+				return;
+			}
+
+			var ours = File.ReadAllText(tmp, Utf8);
+			if (ours.Length > 0 && !ours.EndsWith("\n")) {
+				ours += "\r\n";
+			}
+
+			var kept = players.ToString();
+			if (!kept.EndsWith("\n")) {
+				kept += "\r\n";
+			}
+
+			File.WriteAllText(tmp, ours + kept, Utf8);
+			Log?.Invoke("Kept your own creature races (" + PlayerRaceStart + " and up) in " + "m2/eq_race_model_overrides.txt");
+		}
+
+		// Hailstone files are cached apart, so a pack path can never collide with a game-folder path
+		static string CacheKey(ManifestEntry e) => e.Hailstone ? "hailstone:" + e.Path : e.Path;
+
+		// The pack Hailstone draws from: display.texture_folder in hailstone.ini (a pack name under textures/, an
+		// absolute folder, or "off"); empty or missing means textures/default. Null when there is nothing to patch.
+		string FindHailstonePack()
+		{
+			if (!File.Exists(Path.Combine(hailstoneDir, "hailstone.exe"))) {
+				return null;
+			}
+
+			string value = "";
+			try {
+				var ini = Path.Combine(hailstoneDir, "hailstone.ini");
+				if (File.Exists(ini)) {
+					foreach (var raw in File.ReadAllLines(ini)) {
+						var line = raw.Trim();
+						var eq = line.IndexOf('=');
+						if (eq > 0 && line.Substring(0, eq).Trim().Equals("display.texture_folder", StringComparison.OrdinalIgnoreCase)) {
+							value = line.Substring(eq + 1).Trim();
+						}
+					}
+				}
+			} catch (Exception ex) {
+				Log?.Invoke("Could not read hailstone.ini (" + ex.Message + "), using textures\\default");
+			}
+
+			if (value.Equals("off", StringComparison.OrdinalIgnoreCase)) {
+				Log?.Invoke("Hailstone texture packs are switched off, so the Voidforged creatures were not installed. " +
+					"Choose a texture pack in Hailstone's Options and patch again.");
+				return null;
+			}
+
+			var textures = Path.Combine(hailstoneDir, "textures");
+			var pack = value.Length == 0 ? Path.Combine(textures, "default")
+				: Path.IsPathRooted(value) ? value : Path.Combine(textures, value);
+			Log?.Invoke("Hailstone texture pack: " + pack);
+			return pack;
 		}
 
 		string FullPath(string rel) => Path.Combine(gameDir, rel.Replace('/', Path.DirectorySeparatorChar));

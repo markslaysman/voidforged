@@ -247,3 +247,23 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 - Javing = Ryzom "yber" files (race 10005 hand-made, 10241 Goo copy, 10256 boss copy): user checked 10005 by eye in game 2026-12-10.
 - Eye-checked by the user 2026-12-10: Messab = 10000 (Ryzom "mektoub" files); Mektoub mount/packer = 10041 (Ryzom "arma" files, boss copy 10042); Timari = h07 10087/10088; Lumper = h08 10089/10090; Arma = h10 10093/10094; Rendor = h11 10095/10096.
 - Matches marked as guesses (Yubo, Bodoc, Cray and others) are kept in the Silan plan, not here.
+
+## Reserved: races 20000 and up
+Player / bring-your-own models (e.g. from your own WoW install). Never shipped. VoidPatcher 1.4.0 keeps any `[race 20000+]` blocks in a player's m2/eq_race_model_overrides.txt when it updates ours. Our own creatures stay below 20000.
+
+## Ryzom people (Hailstone creature pack)
+| Race | Model |
+|---|---|
+| 10400 | Fyros Ranger (masked, male) |
+| 10401 | Fyros Villager |
+| 10402 | Fyros Ranger (masked, female) |
+| 10403 | Chiang the Strong (Fyros, armoured) |
+| 10404 | Guilan Guiter (Fyros, armoured) |
+| 10405 | Unnoirin Cepao (Matis woman) |
+| 10406 | Nomis Merclao (Zorai man) |
+| 10407 | Milles Dodoine (Tryker man) |
+| 10408 | Sterga Hamla (Matis woman) |
+| 10409 | Aryu Ken (Matis man) |
+| 10410 | Faecan Delared (Tryker, armoured) |
+| 10411 | Kami Envoy (Zorai woman) |
+| 10412 | Karavan Envoy (Tryker woman, helmeted) |

@@ -70,9 +70,9 @@ function event_spawn(e)
 
     local count = affixes.count_for_tier(tier)
     if npc:GetNPCTypeID() == ELITE then
-        affixes.try_initialize(npc, { chance = 100, hp_mult = 1, title = false, count = count, exclude = EXCLUDE })
+        affixes.try_initialize(npc, { chance = 100, hp_mult = 1, title = false, count = count, exclude = EXCLUDE, tier = tier })
     else
-        affixes.try_initialize(npc, { count = count, exclude = EXCLUDE })
+        affixes.try_initialize(npc, { count = count, exclude = EXCLUDE, tier = tier })
     end
 
     if npc:GetNPCTypeID() == CASTER then

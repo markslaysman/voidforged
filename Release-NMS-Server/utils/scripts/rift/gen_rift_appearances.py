@@ -24,17 +24,20 @@ out_path = args.out
 # global pool is never mixed in. exact_name = the Guardian keeps that name instead of "Anachronism of ...".
 THEMED_ZONES = {
     "vfyule": {
-        "looks": [
-            dict(race=666, gender=2, texture=0, helmtexture=0, size=6, bodytype=5, name="Gingerbread Man"),
-            dict(race=433, gender=2, texture=0, helmtexture=0, size=4, bodytype=1, name="Frostfell Goblin"),
-            dict(race=43, gender=2, texture=0, helmtexture=0, size=9, bodytype=21, name="Polar Bear"),
-            dict(race=42, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Snow Wolf"),
-            dict(race=176, gender=2, texture=0, helmtexture=0, size=4, bodytype=21, name="Snow Bunny"),
-            dict(race=439, gender=2, texture=0, helmtexture=0, size=10, bodytype=21, name="Snow Leopard"),
-            dict(race=188, gender=2, texture=0, helmtexture=0, size=14, bodytype=4, name="Frost Giant"),
-            dict(race=138, gender=2, texture=0, helmtexture=0, size=12, bodytype=21, name="Yeti"),
-            dict(race=440, gender=2, texture=0, helmtexture=0, size=7, bodytype=7, name="Snow Spider"),
-            dict(race=75, gender=2, texture=2, helmtexture=0, size=7, bodytype=24, name="Ice Elemental"),
+        "looks": [   # 2026-12-11: Whymsydale toys (Hailstone creature pack)
+            dict(race=10100, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Cuddly Teddy"),
+            dict(race=10102, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Clockwork Robot"),
+            dict(race=10103, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Jack in the Box"),
+            dict(race=10104, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Rubber Ducky"),
+            dict(race=10105, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Runaway Toy Car"),
+            dict(race=10106, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Little Wooden Train"),
+            dict(race=10107, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Toy Rocket"),
+            dict(race=10108, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Spinning Top"),
+            dict(race=10109, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Marching Drum"),
+            dict(race=10110, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Piggy Bank"),
+            dict(race=10111, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Music Box Maiden"),
+            dict(race=10112, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Stack of Rings"),
+            dict(race=10101, gender=2, texture=0, helmtexture=0, size=6, bodytype=21, name="Rocking Unicorn"),
         ],
         "bosses": [dict(race=10, gender=0, texture=3, helmtexture=0, size=12, bodytype=1, name="Clugg", exact_name=True)],
     },

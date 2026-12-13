@@ -15,6 +15,7 @@ return {
     instance_version = 1,
 
     time_limit     = 900,     -- seconds to kill the Guardian
+    guardian_min_time = 300,  -- the Guardian always gets at least this long (clock topped up when it spawns)
     instance_grace = 180,     -- extra instance life so players can walk out after a fail
     max_tier       = 500,     -- hard cap; below it each player's own progression is the ceiling
     announce_every = 25,      -- a new deepest clear at a multiple of this is announced to the whole server
@@ -120,6 +121,7 @@ return {
         warded   = {
             every_pulses = 5,     -- a new ward every 5th pulse (~20s), replacing any ward left
             absorb_pct   = 10,    -- each ward absorbs this percent of the champion's max HP
+            off_from_tier = 0,    -- never rolled at this tier and up: 0 = Warded is off everywhere (user 2026-12-12; was 400)
         },
         summoner = {
             every_pulses = 5,     -- calls adds every 5th pulse (~20s)
@@ -174,21 +176,35 @@ return {
         per_tiers = 100,          -- one more affix every 100 tiers: 1-99 one, 100-199 two, 200-299 three
     },
 
+    -- Extra HP over the top tiers (2026-12-10, too easy: tier 401-500 solo clears in 5 min, Guardian in 9 s).
+    -- Multiplies the normal tier HP: 1.0 at from_tier, rising evenly to max_mult at to_tier and above.
+    high_tier_hp = {
+        trash    = { from_tier = 300, to_tier = 500, max_mult = 1.4 },  -- 1.8 -> 1.4 (increase halved 2026-12-12)
+        guardian = { from_tier = 200, to_tier = 450, max_mult = 2.5 },  -- 8.0 -> 4.5 -> 2.5 (2026-12-12: less HP, more bite)
+    },
+    -- Extra damage (melee and spells) for high-tier Guardians, same ramp shape (2026-12-12)
+    high_tier_dmg = {
+        guardian = { from_tier = 200, to_tier = 450, max_mult = 1.3 },
+    },
+
     -- Rift Guardian (boss)
     guardian = {
-        enrage_ms       = 120000,
+        enrage_ms       = 180000, -- 2 -> 3 min 2026-12-11 (fights now last about a minute)
         pulse_ms        = 8000,
+        energy_wave_ms  = 12000,  -- mechanic 1's pulse (8 -> 12 s 2026-12-11)
+        affix_count     = 3,      -- at most this many champion affixes (6 at tier 500 -> 2 on 12-11 -> 3 on 12-12)
         hate_wipe_every = 3,      -- the phase-shift mechanic wipes hate every Nth pulse
         affix_chance    = 50,     -- percent of Guardians that also roll a champion affix (no extra HP)
-        affix_exclude   = { Splitter = true },  -- a split Guardian would end the rift on the copy's death
+        affix_exclude   = { Splitter = true, Warded = true, Nullifier = true, Reflective = true },  -- a split Guardian would end the rift on the copy's death;
+                                  -- Warded out 2026-12-11: with high-tier Guardian HP x8 its 10% ward (~10M) could not be broken
         -- mechanic 4, burns feed the boss: each discipline or activated AA buff fired by a player it is
         -- fighting gives it a damage stack; each stack fades on its own after stack_ms
         burn            = {
             scan_ms     = 2000,   -- how often the boss checks for new burns
             range       = 200,    -- players on its hate list within this range feed it
             stack_pct   = 8,      -- extra melee damage per stack, percent of its damage at the time
-            max_stacks  = 10,
-            stack_ms    = 30000,
+            max_stacks  = 5,      -- 10 -> 5 2026-12-11
+            stack_ms    = 15000,  -- 30 -> 15 s 2026-12-11
         },
         spells          = {
             enrage      = 3761,   -- Blind Rage: self, +65% haste, +250 ATK, -600 AC

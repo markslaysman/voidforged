@@ -76,6 +76,13 @@ void NPC::CalcBonuses()
 		DynamicItemsManager::ApplySkillBonuses(dynamic_item_bonuses, &itembonuses);
 	}
 
+	// Players' main pets: heroic stats give the same HP, regen, avoidance, shield AC and melee/ranged damage
+	// bonuses as a player's (used in CalcMaxHP, the NPC regen tick and attack.cpp)
+	m_heroic_pet = UsesDynamicItemBonuses();
+	if (m_heroic_pet) {
+		CalcHeroicBonuses(&itembonuses);
+	}
+
 	// This has to happen last, so we actually take the item bonuses into account.
 	Mob::CalcBonuses();
 }

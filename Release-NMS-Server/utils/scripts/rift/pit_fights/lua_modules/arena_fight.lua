@@ -413,7 +413,9 @@ local function swing_tick()
         local npc, other = F.npc[side], F.npc[ab.loser_of(side)]
         if npc and npc.valid and other and other.valid and os.time() >= ((F.cast_until or {})[side] or 0) then
             npc:FaceTarget(other)
-            if math.random(100) <= 75 then npc:DoAnim(SWINGS[math.random(#SWINGS)]) end
+            local b = cfg.bosses[F.m[side]]
+            local list = (b and b.swings) or SWINGS   -- a boss whose model lacks the usual swings names its own
+            if math.random(100) <= 75 then npc:DoAnim(list[math.random(#list)]) end
         end
     end
 end
@@ -553,6 +555,28 @@ end
 -- Bosses not in the current or next fight stand in the stables, a different set each day so every boss is seen.
 -- Checked every 30 s; rebuilt only when the set changes (about once a day).
 local stables_at = 0
+local stables_out = false   -- true while a fight is on: the stable bosses stand back by the wall
+
+-- A stable spot, or (out) the same spot pulled straight back from the pit toward the wall (heading: the way
+-- it walks there, facing the wall)
+local function stable_spot(i, out)
+    local s = cfg.stables[i]
+    local d = cfg.stables_retreat or 0
+    if not out or d <= 0 then return s[1], s[2], s[3], s[4] end
+    local dx, dy = s[1] - cfg.pit_center[1], s[2] - cfg.pit_center[2]
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 1 then return s[1], s[2], s[3], s[4] end
+    return s[1] + dx / len * d, s[2] + dy / len * d, s[3], (s[4] + 256) % 512
+end
+
+local function walk_stable(npc, i, out)
+    local key = npc:GetEntityVariable("ab_boss")
+    local lift = (cfg.bosses[key] and cfg.bosses[key].lift) or 0
+    local x, y, z, h = stable_spot(i, out)
+    npc:SetHeading(h)   -- turn round first, then walk
+    -- At the end of the walk it turns back to its spot's heading: facing the pit, to watch the fight
+    npc:MoveTo(x, y, z + lift, cfg.stables[i][4], true)
+end
 
 local function stables(t)
     if t < stables_at or #cfg.stables == 0 then return end
@@ -579,8 +603,18 @@ local function stables(t)
         for i, key in ipairs(want) do slot_of[key] = i end
         for _, npc in ipairs(have) do
             local i = slot_of[npc:GetEntityVariable("ab_boss")]
-            local spot = i and cfg.stables[i]
-            if not spot or math.abs(npc:GetX() - spot[1]) + math.abs(npc:GetY() - spot[2]) > 10 then same = false end
+            if not i then
+                same = false
+            else
+                -- at home, back by the wall, or anywhere on the walk between them
+                local hx, hy = stable_spot(i, false)
+                local ox, oy = stable_spot(i, true)
+                local x, y = npc:GetX(), npc:GetY()
+                local dh = math.sqrt((x - hx) ^ 2 + (y - hy) ^ 2)
+                local dout = math.sqrt((x - ox) ^ 2 + (y - oy) ^ 2)
+                local span = math.sqrt((ox - hx) ^ 2 + (oy - hy) ^ 2)
+                if dh + dout > span + 15 then same = false end
+            end
         end
     end
     if same then return end
@@ -592,8 +626,10 @@ local function stables(t)
             local npc = mob:CastToNPC()
             dress(npc, key)
             npc:SetEntityVariable("ab_boss", key)
+            npc:SetEntityVariable("ab_stable", tostring(i))
             local lift = cfg.bosses[key].lift or 0
             if lift > 0 then npc:GMMove(spot[1], spot[2], spot[3] + lift, spot[4]) end
+            if stables_out then walk_stable(npc, i, true) end   -- a fight is on: straight back to the wall
         else
             stables_at = t + 5   -- spawning can fail for a few seconds after zone boot: try again soon
         end
@@ -746,6 +782,29 @@ local function clear_stables()
         if npc.valid and npc:GetNPCTypeID() == cfg.npc.resident then npc:Depop(false) end
     end
     stables_at = 0
+    stables_out = false
+end
+
+-- A fight starting (walk-out): the stable bosses turn and walk back to the wall. Fight over: back to their spots.
+local function stables_follow_fight()
+    local out = F ~= nil
+    if out == stables_out then return end
+    stables_out = out
+    for npc in eq.get_entity_list():GetNPCList().entries do
+        if npc.valid and npc:GetNPCTypeID() == cfg.npc.resident then
+            local i = tonumber(npc:GetEntityVariable("ab_stable"))
+            if not (i and cfg.stables[i]) then   -- spawned before a reload: the nearest stable spot is its own
+                local best
+                for j = 1, #cfg.stables do
+                    local hx, hy = stable_spot(j, false)
+                    local d = (npc:GetX() - hx) ^ 2 + (npc:GetY() - hy) ^ 2
+                    if not best or d < best then best, i = d, j end
+                end
+                if i then npc:SetEntityVariable("ab_stable", tostring(i)) end
+            end
+            if i and cfg.stables[i] then walk_stable(npc, i, out) end
+        end
+    end
 end
 
 function fight.tick()
@@ -768,6 +827,7 @@ function fight.tick()
             F = nil
         end
     end
+    stables_follow_fight()
     if F then step(t); return end
     if ab.salt() then
         local at = ab.next_fight_at(t)
@@ -785,6 +845,7 @@ function fight.tick()
         idle_check_at = t + 30
         depop_fighters()
     end
+    stables_follow_fight()
 end
 
 -- For a GM to check the plan without running it: the hp curve and the report

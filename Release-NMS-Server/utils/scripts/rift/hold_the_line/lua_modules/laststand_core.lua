@@ -252,7 +252,12 @@ function ls.setup_npc(npc, is_boss)
         apply_look(npc, APPEARANCES.zones and APPEARANCES.zones[cfg.look_zone], is_elite and 1.33 or 1)
     end
     local tier = ls.tier_for(S.wave)
-    rift.apply_tier_scaling(npc, tier, is_boss or is_elite)
+    -- 2026-12-11: elites and champions get their own high-tier HP ramp, not the rift Guardian's x8
+    local ramps = cfg.high_tier_hp or {}
+    local ramp = is_elite and ramps.elite or (is_boss and ramps.champion) or nil
+    local dmg = (not is_elite and is_boss and cfg.high_tier_dmg and cfg.high_tier_dmg.champion) or nil
+    if is_elite then dmg = { from_tier = 1e9, to_tier = 1e9 + 1, max_mult = 1 } end  -- elites: no Guardian damage ramp
+    rift.apply_tier_scaling(npc, tier, is_boss or is_elite, ramp, dmg)
     if cfg.see_invisible then
         npc:ModifyNPCStat("see_invis", "1")
         npc:ModifyNPCStat("see_invis_undead", "1")

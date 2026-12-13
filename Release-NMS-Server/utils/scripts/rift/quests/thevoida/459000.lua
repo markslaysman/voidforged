@@ -140,6 +140,11 @@ function event_say(e)
         -- Abandons this character's open rift (e.g. one that never closed); no reward, others unaffected
         local active = get_active_rift(client:CharacterID())
         if active then
+            -- Quick-close lockout (user 2026-12-12): closing within 30 s of opening blocks new rifts for 90 s
+            local started = tonumber(eq.get_data(rift.key_start(active.instance_id)))
+            if started and os.time() - started < 30 then
+                eq.set_data("rift_qclose_" .. client:CharacterID(), tostring(os.time() + 90), "90")
+            end
             eq.delete_data(rift.key_active(client:CharacterID()))
             eq.remove_from_instance_by_char_id(active.instance_id, client:CharacterID())
             rift.end_instance_if_unheld(active.instance_id)
@@ -170,6 +175,12 @@ function event_say(e)
 
         if get_active_rift(client:CharacterID()) then
             e.self:Say("A Fracture already holds a piece of you. Say " .. link("re-enter") .. " and I will send you back to it, or " .. link("close") .. " to let it go.")
+            return
+        end
+
+        local qclose = tonumber(eq.get_data("rift_qclose_" .. client:CharacterID()))
+        if qclose and qclose > os.time() then
+            e.self:Say(string.format("You let the last Fracture fall the moment it opened. The Fabric needs %d more seconds before it will part for you again.", qclose - os.time()))
             return
         end
 

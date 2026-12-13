@@ -212,11 +212,11 @@ end
 
 -- SunnyD quest parts: 0.1% per rift mob kill, one of the four at random (added to the corpse)
 local SUNNYD_PARTS = { 810100, 810101, 810102, 810103 }
-local SUNNYD_CHANCE = 1000   -- 1 in 1000
+local SUNNYD_CHANCE = 0      -- 1 in N; 0 = OFF (SunnyD on hold, user 2026-12-12; design value 1000)
 
 function event_death(e)
     affixes.on_death(e.self)
-    if rift.in_rift() and not affixes.is_summoned(e.self) and math.random(SUNNYD_CHANCE) == 1 then
+    if SUNNYD_CHANCE > 0 and rift.in_rift() and not affixes.is_summoned(e.self) and math.random(SUNNYD_CHANCE) == 1 then
         e.self:AddItem(SUNNYD_PARTS[math.random(#SUNNYD_PARTS)], 1)
     end
 end

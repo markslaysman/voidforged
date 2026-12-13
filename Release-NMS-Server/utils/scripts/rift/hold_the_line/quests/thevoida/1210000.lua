@@ -179,7 +179,7 @@ function event_say(e)
         npc:Say(string.format("The first wave matches half the rift record of the weakest among you, and each wave after is a tenth of that start fiercer, "
             .. "so you meet the first champion close to your rift best. Alone, you would start at tier %d and climb %d a wave, meeting it at tier %d.",
             mine, ls.step_for(mine), ls.tier_for(cfg.boss_every, mine)))
-        npc:Say(string.format("Every wave you clear adds Marks of the Line to your pot. Every %dth wave a champion leads the charge: "
+        npc:Say(string.format("Every wave you clear adds Chronal Marks to your pot. Every %dth wave a champion leads the charge: "
             .. "kill it and its escort and your pot is paid out. Once a day, the run in which you first bank pays double on every bank.", cfg.boss_every))
         npc:Say(string.format("Stay in the fight. Stray more than %d paces and the palace burns you, then drags you back. "
             .. "Raiders who can't reach you tear through the walls, and a wave left alive too long grows stronger.", cfg.arena.radius))

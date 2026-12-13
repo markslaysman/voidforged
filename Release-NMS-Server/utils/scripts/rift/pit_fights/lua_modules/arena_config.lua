@@ -81,6 +81,9 @@ cfg.stables = {
     {  188.6, 156.0, -5.8, 352 }, {  80.3,  264.3, -5.8, 288 }, { -72.7,  264.3, -5.8, 224 }, { -181.0, 156.0, -5.8, 160 },
     { -181.0,   3.0, -5.8,  96 }, { -72.7, -105.3, -5.8,  32 }, {  80.3, -105.3, -5.8, 480 }, {  188.6,   3.0, -5.8, 416 },
 }
+-- When a fight's bosses are announced and walk out, the bosses in the stables turn around and walk this far
+-- straight back toward the arena wall, then come back to their spots once the fight is over. 0 = they stay put.
+cfg.stables_retreat = 45
 
 -- The announcer: calls the fight in the arena at most once a beat, and fills a quiet spell after this many
 -- beats. Calls use only what has already happened, so they never give the winner away.
@@ -101,6 +104,7 @@ cfg.npc = { bookie = 1220000, arena_bookie = 1220003, controller = 1220001, ushe
 -- Size changes melee reach (the fight points close in for small bosses), so keep sizes about 8-20.
 -- rating: strength for the odds. A pair's odds are rating A / (A + B), rounded to 5 and kept within cfg.odds.
 -- victory: the winner's emote over the fallen ({L} = the loser's name). entrance: an emote when it appears.
+-- swings = { ... }: DoAnim ids for its idle swings, when the model lacks the usual ones (default 5,8,3,4,1,6,11).
 -- fly = true: the model has no walk animation, so it hovers lift units above the floor (walk-out, fight, stables);
 -- keep lift under about 15 + its size or it can't reach a walking boss.
 -- Traits: burst (one big blow), dot (stacks, then ticks), drain (damages and heals), regen (heals), enrage (hits
@@ -187,7 +191,8 @@ cfg.bosses = {
     rallos   = { name = "Rallos Zek",       race = 288, gender = 2, texture = 0, size = 30, rating = 145,
                  traits = { { kind = "enrage", name = "Warlord's Fury" }, { kind = "burst",  name = "Godslayer" } },
                  victory = "plants his axe beside {L} and roars, 'WAR! Bring me another!'" },
-    tallon   = { name = "Tallon Zek",       race = 290, gender = 2, texture = 0, size = 25, rating = 135,
+    -- swings: the model (taz) has only bash (7) and archery (9) attack animations, none of the usual ones
+    tallon   = { name = "Tallon Zek",       race = 290, gender = 2, texture = 0, size = 25, rating = 135, swings = { 7 },
                  traits = { { kind = "burst",  name = "Tactical Strike" }, { kind = "stun",  name = "Shield Bash" } },
                  victory = "salutes {L} with his blade. 'Strategy beats strength. Every time.'" },
     vallon   = { name = "Vallon Zek",       race = 289, gender = 2, texture = 0, size = 25, rating = 135,

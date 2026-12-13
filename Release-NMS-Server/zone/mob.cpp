@@ -1088,7 +1088,7 @@ int64 Mob::CalcMaxHP() {
 	int64 old_max_hp = max_hp;
 	double hp_ratio = (old_max_hp > 0) ? ((double)current_hp / old_max_hp) : 1.0;
 
-	max_hp = (base_hp + itembonuses.HP);
+	max_hp = (base_hp + itembonuses.HP + itembonuses.heroic_max_hp); // heroic_max_hp: players' main pets only
 	max_hp += max_hp * ((aabonuses.PercentMaxHPChange + spellbonuses.PercentMaxHPChange + itembonuses.PercentMaxHPChange) / 10000.0f);
 	max_hp += spellbonuses.FlatMaxHPChange + itembonuses.FlatMaxHPChange + aabonuses.FlatMaxHPChange;
 

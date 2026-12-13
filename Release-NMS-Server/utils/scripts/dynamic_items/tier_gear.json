@@ -113,13 +113,13 @@
     {"block": 1700, "name": "Ring",    "look_item": 1454,  "stat_multiplier": 0.4}
   ],
 
-  "_custom_spells": "Server-side rows (never shown on an item, so the client spell file is untouched). copy = an existing spell row; effects = {slot: [effect id, base value, limit value, max, formula]} overrides (max and formula optional, default 0 and the copied formula; a limit can be another custom spell key, for trigger effects); set = {spells_new column: value} for plain columns (buffduration, buffdurationformula); values scale where noted in the notes. The raid_* spells (44600-44679) are the raid augment focus ranks, one per raid tier, and are in the client spell file; 44761-44784 are the raid augment proc ranks (Legendary fragment procs, Time Siphon); 44800-44824 are the Monk 9-piece Flurry of Kicks chain (5 kicks per tier: each kick is a Flying Kick SkillAttack and, for kicks 1-4, an ApplyEffect chance to cast the next kick; user 2026-11-24, in the client spell file).",
+  "_custom_spells": "Server-side rows (never shown on an item, so the client spell file is untouched). copy = an existing spell row; effects = {slot: [effect id, base value, limit value, max, formula]} overrides (max and formula optional, default 0 and the copied formula; a limit can be another custom spell key, for trigger effects); set = {spells_new column: value} for plain columns (buffduration, buffdurationformula); values scale where noted in the notes. The raid_* spells (44600-44679) are the raid augment focus ranks, one per raid tier, and are in the client spell file; 44761-44784 are the raid augment proc ranks (Legendary fragment procs, Time Siphon); 44800-44824 are the Monk 9-piece Flurry of Kicks chain (5 kicks per tier: each kick is a Flying Kick SkillAttack and, for kicks 1-4, an ApplyEffect chance to cast the next kick; user 2026-11-24, in the client spell file); 44870-44884 are the Berserker 9-piece Void Rage proc (per tier: a self trigger spell that picks, with one roll, the 1-tick or the 2-tick +melee damage buff; user 2026-12-10 from xereau, in the client spell file).",
   "custom_spells": [
     {"key": "parry_block_8", "name": "Improved Parry / Block VIII", "copy": 20515, "effects": {"1": [175, 64, 0], "2": [188, 64, 0]}},
     {"key": "dodge_8",       "name": "Improved Dodge VIII",         "copy": 20514, "effects": {"1": [174, 80, 0]}},
     {"key": "dodge_9",       "name": "Improved Dodge IX",           "copy": 20514, "effects": {"1": [174, 90, 0]}},
-    {"key": "cleave_10",     "name": "Cleave X",                    "copy": 20516, "effects": {"1": [169, 400, 0], "2": [169, 400, 0], "3": [169, 400, 0], "4": [169, 400, 0]}},
-    {"key": "cleave_11",     "name": "Cleave XI",                   "copy": 20516, "effects": {"1": [169, 440, 0], "2": [169, 440, 0], "3": [169, 440, 0], "4": [169, 440, 0]}},
+    {"key": "cleave_10",     "name": "Cleave X",                    "copy": 20516, "effects": {"1": [169, 400, 0], "2": [169, 400, 1], "3": [169, 400, 2], "4": [169, 400, 3], "5": [169, 400, 8], "6": [169, 400, 36]}},
+    {"key": "cleave_11",     "name": "Cleave XI",                   "copy": 20516, "effects": {"1": [169, 440, 0], "2": [169, 440, 1], "3": [169, 440, 2], "4": [169, 440, 3], "5": [169, 440, 8], "6": [169, 440, 36]}},
     {"key": "hail_arrows_1", "name": "Hail of Arrows I", "id": 43021, "copy": 8020, "effects": {"1": [193, 55, 10000], "2": [193, 55, 10000]}},
     {"key": "hail_arrows_2", "name": "Hail of Arrows II", "id": 43022, "copy": 8020, "effects": {"1": [193, 83, 10000], "2": [193, 83, 10000]}},
     {"key": "hail_arrows_3", "name": "Hail of Arrows III", "id": 43023, "copy": 8020, "effects": {"1": [193, 110, 10000], "2": [193, 110, 10000]}},
@@ -150,6 +150,21 @@
     {"key": "flurry_5_3", "name": "Flurry of Kicks V", "id": 44822, "copy": 40232, "effects": {"1": [193, 165, 10000], "2": [374, 55, "flurry_5_4"]}},
     {"key": "flurry_5_4", "name": "Flurry of Kicks V", "id": 44823, "copy": 40232, "effects": {"1": [193, 165, 10000], "2": [374, 55, "flurry_5_5"]}},
     {"key": "flurry_5_5", "name": "Flurry of Kicks V", "id": 44824, "copy": 40232, "effects": {"1": [193, 165, 10000]}},
+    {"key": "void_rage_1", "name": "Void Rage I", "id": 44870, "copy": 44751, "effects": {"1": [340, 85, "void_rage_1s"], "2": [340, 15, "void_rage_1l"], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 0, "buffduration": 0}},
+    {"key": "void_rage_1s", "name": "Void Rage I", "id": 44871, "copy": 44751, "effects": {"1": [185, 10, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 1}},
+    {"key": "void_rage_1l", "name": "Void Rage I", "id": 44872, "copy": 44751, "effects": {"1": [185, 10, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 2}},
+    {"key": "void_rage_2", "name": "Void Rage II", "id": 44873, "copy": 44751, "effects": {"1": [340, 80, "void_rage_2s"], "2": [340, 20, "void_rage_2l"], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 0, "buffduration": 0}},
+    {"key": "void_rage_2s", "name": "Void Rage II", "id": 44874, "copy": 44751, "effects": {"1": [185, 15, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 1}},
+    {"key": "void_rage_2l", "name": "Void Rage II", "id": 44875, "copy": 44751, "effects": {"1": [185, 15, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 2}},
+    {"key": "void_rage_3", "name": "Void Rage III", "id": 44876, "copy": 44751, "effects": {"1": [340, 75, "void_rage_3s"], "2": [340, 25, "void_rage_3l"], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 0, "buffduration": 0}},
+    {"key": "void_rage_3s", "name": "Void Rage III", "id": 44877, "copy": 44751, "effects": {"1": [185, 20, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 1}},
+    {"key": "void_rage_3l", "name": "Void Rage III", "id": 44878, "copy": 44751, "effects": {"1": [185, 20, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 2}},
+    {"key": "void_rage_4", "name": "Void Rage IV", "id": 44879, "copy": 44751, "effects": {"1": [340, 70, "void_rage_4s"], "2": [340, 30, "void_rage_4l"], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 0, "buffduration": 0}},
+    {"key": "void_rage_4s", "name": "Void Rage IV", "id": 44880, "copy": 44751, "effects": {"1": [185, 25, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 1}},
+    {"key": "void_rage_4l", "name": "Void Rage IV", "id": 44881, "copy": 44751, "effects": {"1": [185, 25, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 2}},
+    {"key": "void_rage_5", "name": "Void Rage V", "id": 44882, "copy": 44751, "effects": {"1": [340, 65, "void_rage_5s"], "2": [340, 35, "void_rage_5l"], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 0, "buffduration": 0}},
+    {"key": "void_rage_5s", "name": "Void Rage V", "id": 44883, "copy": 44751, "effects": {"1": [185, 30, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 1}},
+    {"key": "void_rage_5l", "name": "Void Rage V", "id": 44884, "copy": 44751, "effects": {"1": [185, 30, -1], "2": [254, 0, 0], "3": [254, 0, 0], "4": [254, 0, 0], "5": [254, 0, 0], "6": [254, 0, 0], "7": [254, 0, 0], "8": [254, 0, 0], "9": [254, 0, 0], "10": [254, 0, 0], "11": [254, 0, 0], "12": [254, 0, 0]}, "set": {"targettype": 6, "recovery_time": 0, "aoerange": 0, "goodEffect": 1, "IsDiscipline": 0, "buffdurationformula": 3, "buffduration": 2}},
     {"key": "sharp_10",      "name": "Sharpshooting X",             "copy": 20518, "effects": {"1": [184, 30, 7], "2": [184, 30, 51]}},
     {"key": "sharp_11",      "name": "Sharpshooting XI",            "copy": 20518, "effects": {"1": [184, 33, 7], "2": [184, 33, 51]}},
     {"key": "double_9",      "name": "Double Attack Tribute IX",    "copy": 12428, "effects": {"1": [177, 24, 0]}},
@@ -300,7 +315,10 @@
     {"key": "wfocus_bash_3", "name": "Furious Bash X", "id": 44727, "copy": 2461, "effects": {"1": [130, 100, 100]}},
     {"key": "wfocus_bash_4", "name": "Furious Bash XI", "id": 44728, "copy": 2461, "effects": {"1": [130, 110, 110]}},
     {"key": "wfocus_bash_5", "name": "Furious Bash XII", "id": 44729, "copy": 2461, "effects": {"1": [130, 120, 120]}},
-    {"key": "wfocus_sharp_5", "name": "Sharpshooting X", "id": 44730, "copy": 20518, "effects": {"1": [184, 30, 7], "2": [184, 30, 51]}}
+    {"key": "wfocus_sharp_5", "name": "Sharpshooting X", "id": 44730, "copy": 20518, "effects": {"1": [184, 30, 7], "2": [184, 30, 51]}},
+    {"key": "cleave_7r", "name": "Cleave VII", "id": 44731, "copy": 9614, "effects": {"6": [169, 280, 36]}},
+    {"key": "cleave_8r", "name": "Cleave VIII", "id": 44732, "copy": 15840, "effects": {"6": [169, 320, 36]}},
+    {"key": "cleave_9r", "name": "Cleave IX", "id": 44733, "copy": 20516, "effects": {"6": [169, 360, 36]}}
   ],
 
   "_ladders": "Spells for gear tiers 1-5: an existing spell id, or a custom_spells key",
@@ -309,7 +327,7 @@
     "ferocity":    [9615, 15841, 20517, 21464, 21465],
     "accuracy":    [5609, 5610, 5611, 13942, 13943],
     "dodge":       [9612, 15838, 20514, "dodge_8", "dodge_9"],
-    "cleave":      [9614, 15840, 20516, "cleave_10", "cleave_11"],
+    "cleave":      ["cleave_7r", "cleave_8r", "cleave_9r", "cleave_10", "cleave_11"],
     "sharp":       [9616, 15842, 20518, "sharp_10", "sharp_11"],
     "double":      [13947, 13948, 12428, "double_9", "double_10"],
     "divine":      ["divine_1", "divine_2", "divine_3", "divine_4", "divine_5"],
@@ -323,6 +341,7 @@
     "venom":          [23778, 23779, 33243, 33244, 33245],
     "burst_ice":      [23758, 23759, 33238, 33239, 33240],
     "flurry":         ["flurry_1_1", "flurry_2_1", "flurry_3_1", "flurry_4_1", "flurry_5_1"],
+    "void_rage":      ["void_rage_1", "void_rage_2", "void_rage_3", "void_rage_4", "void_rage_5"],
     "hail_arrows":    ["hail_arrows_1", "hail_arrows_2", "hail_arrows_3", "hail_arrows_4", "hail_arrows_5"],
     "symp_light":     ["symp_light_1", "symp_light_2", "symp_light_3", "symp_light_4", "symp_light_5"],
     "symp_corruption":[24417, 33351, 33352, 33353, 33354],
@@ -349,7 +368,7 @@
     "13": {"three": {"spell_fire_pct": 4, "spell_magic_pct": 4},                             "worn": "pet_power",   "worn_type": "focus",      "proc": "symp_magic",     "proc_type": "sympathetic"},
     "14": {"three": {"spell_magic_pct": 4, "spell_crit_chance_pct": 3},                      "worn": "pet_power",   "worn_type": "focus",      "proc": "symp_magic",     "proc_type": "sympathetic"},
     "15": {"three": {"skill_h2h_pct": 4, "spell_cold_pct": 3},                               "worn": "pet_power",   "worn_type": "focus",      "proc": "venom",          "proc_type": "proc"},
-    "16": {"three": {"frenzy_dmg_pct": 4, "skill_2hs_pct": 3, "skill_2hb_pct": 3},           "worn": "ferocity",    "proc": "burst_ice",      "proc_type": "proc"}
+    "16": {"three": {"frenzy_dmg_pct": 4, "skill_2hs_pct": 3, "skill_2hb_pct": 3},           "worn": "ferocity",    "proc": "void_rage",      "proc_type": "proc"}
   },
 
   "_augments": "Fixed stats at tier 1 (x tier mult, rounded), all classes, No Trade, aug types 1, 2 and 4 (augment_type is the bitmask). One all-stat Facet per tier, sold as I and II: identical stats under two item ids, because one item can't hold the same augment twice. Tier 1 takes the vendors' tier1_prefix (Chronal). icons_by_tier: one gem colour per tier (cut gem for I, orb for II), replacing the Easter egg icons (2026-11-22).",

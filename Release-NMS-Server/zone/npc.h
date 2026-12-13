@@ -167,6 +167,16 @@ public:
 	virtual uint16 GetSkill(EQ::skills::SkillType skill_num) const { if (skill_num <= EQ::skills::HIGHEST_SKILL) { return skills[skill_num]; } return 0; }
 
 	virtual void CalcBonuses();
+	// Players' main pets: heroic stats from the pet bag count like a player's (set in CalcBonuses); other NPCs have none
+	bool m_heroic_pet = false;
+	bool IsHeroicPet() const { return m_heroic_pet; }
+	inline virtual int32 GetHeroicSTR() const { return m_heroic_pet ? itembonuses.HeroicSTR : 0; }
+	inline virtual int32 GetHeroicSTA() const { return m_heroic_pet ? itembonuses.HeroicSTA : 0; }
+	inline virtual int32 GetHeroicDEX() const { return m_heroic_pet ? itembonuses.HeroicDEX : 0; }
+	inline virtual int32 GetHeroicAGI() const { return m_heroic_pet ? itembonuses.HeroicAGI : 0; }
+	inline virtual int32 GetHeroicINT() const { return m_heroic_pet ? itembonuses.HeroicINT : 0; }
+	inline virtual int32 GetHeroicWIS() const { return m_heroic_pet ? itembonuses.HeroicWIS : 0; }
+	inline virtual int32 GetHeroicCHA() const { return m_heroic_pet ? itembonuses.HeroicCHA : 0; }
 	virtual int GetCurrentBuffSlots() const { return RuleI(Spells, MaxBuffSlotsNPC); }
 	virtual int GetCurrentSongSlots() const { return RuleI(Spells, MaxSongSlotsNPC); }
 	virtual int GetCurrentDiscSlots() const { return RuleI(Spells, MaxDiscSlotsNPC); }

@@ -11,11 +11,15 @@ namespace VoidPatcher
 	//   F <tab> md5 <tab> size <tab> path   always kept matching the server copy
 	//   I <tab> md5 <tab> size <tab> path   installed only when missing (player settings files)
 	//   D <tab> path                        deleted when present
+	//   H <tab> md5 <tab> size <tab> path   kept matching too, inside the player's active Hailstone texture pack
+	//                                       (path relative to the pack folder); skipped when no Hailstone folder is set
 	//   S <tab> glob                        game-folder files matching it that are not listed get moved aside
 	// Files are served by content at objects/<first two md5 chars>/<md5>, so a CDN never hands out a stale copy
 	class ManifestEntry
 	{
 		public bool OnlyIfMissing;
+		// Lives in the Hailstone texture pack, not the game folder
+		public bool Hailstone;
 		public string Md5;
 		public long Size;
 		public string Path;
@@ -27,6 +31,7 @@ namespace VoidPatcher
 		public List<string> Messages = new List<string>();
 		public ManifestEntry Patcher;
 		public List<ManifestEntry> Files = new List<ManifestEntry>();
+		public List<ManifestEntry> HailstoneFiles = new List<ManifestEntry>();
 		public List<string> Deletes = new List<string>();
 		public List<string> Strays = new List<string>();
 
@@ -60,6 +65,15 @@ namespace VoidPatcher
 						Require(p, 4, lineNo);
 						m.Files.Add(new ManifestEntry {
 							OnlyIfMissing = p[0] == "I",
+							Md5 = CheckMd5(p[1], lineNo),
+							Size = long.Parse(p[2]),
+							Path = CheckPath(p[3], lineNo),
+						});
+						break;
+					case "H":
+						Require(p, 4, lineNo);
+						m.HailstoneFiles.Add(new ManifestEntry {
+							Hailstone = true,
 							Md5 = CheckMd5(p[1], lineNo),
 							Size = long.Parse(p[2]),
 							Path = CheckPath(p[3], lineNo),

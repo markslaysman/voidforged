@@ -54,6 +54,16 @@ return {
     spawn_per_tick = 4,        -- spawns per second while a wave is arriving (keeps the zone smooth)
     elite_from = 5,            -- first wave that can roll elites
 
+    -- Extra HP at high wave tiers (2026-12-11), in place of the rift's Guardian ramp (x8, sized for one boss per
+    -- rift). 1.0 at from_tier, rising evenly to max_mult at to_tier. Raiders use the rift's trash ramp (x1.8).
+    high_tier_hp = {
+        elite    = { from_tier = 300, to_tier = 500, max_mult = 1.4 },  -- same as rift trash (halved 2026-12-12)
+        champion = { from_tier = 200, to_tier = 450, max_mult = 1.75 }, -- 4.0 -> 2.5 -> 1.75 (2026-12-12: less HP, more bite)
+    },
+    high_tier_dmg = {
+        champion = { from_tier = 200, to_tier = 450, max_mult = 1.3 },  -- same as the rift Guardian
+    },
+
     -- Difficulty: each wave is a rift tier (rift_core.apply_tier_scaling), so rift gear maps across.
     -- tier = start + step * (wave - 1). The start follows the party's WEAKEST rift record (gr_deepest):
     -- start_pct of it, rounded down to start_step, at least start_min. Rift best 300 -> starts at tier 150.
@@ -81,8 +91,8 @@ return {
     --   shards   = shards_base + shards_per_tier * tier
     --   platinum = platinum_per_tier * tier
     reward = {
-        -- Marks of the Line: Hold the Line's own currency (alternate_currency 4, item 810000), spent at the Warden
-        currency_id = 4, currency_name = "Marks of the Line",
+        -- Chronal Marks: Hold the Line's own currency (alternate_currency 4, item 810000), spent at the Warden
+        currency_id = 4, currency_name = "Chronal Marks",
         shards_base = 1, shards_per_tier = 0.1,   -- marks per wave = 1 + tier / 10 (tier 250 -> 26, tier 500 -> 51)
         platinum_per_tier = 0,                    -- no platinum: marks only (user 2026-12-05)
         daily_bonus_mult    = 2,      -- the run of a character's first bank in a rolling 24 h pays this many times on every bank (1 = off)

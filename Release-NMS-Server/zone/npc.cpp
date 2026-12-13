@@ -754,7 +754,7 @@ bool NPC::Process()
 		int64 npc_sitting_regen_bonus = 0;
 		int64 pet_regen_bonus = 0;
 		int64 npc_regen = 0;
-		int64 npc_hp_regen = GetNPCHPRegen();
+		int64 npc_hp_regen = GetNPCHPRegen() + (m_heroic_pet ? itembonuses.heroic_hp_regen : 0); // pet bag heroic STA
 
 		if (GetAppearance() == eaSitting) {
 			npc_sitting_regen_bonus += 3;
