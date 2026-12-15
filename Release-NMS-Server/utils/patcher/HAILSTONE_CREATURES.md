@@ -8,7 +8,7 @@ This guide shows you how.
 
 ## What you need
 
-- The **Voidforged Patcher** (`VoidPatcher.exe`), version 1.4.0 or newer.
+- The **Voidforged Patcher** (`VoidPatcher.exe`), version 1.4.0 or newer (1.4.1 or newer if you use your own merged creature tables).
   It updates itself, so just run it like you always do.
 - **Hailstone**, already installed somewhere on your computer.
 - About **100 MB** of free space for the first download.
@@ -112,6 +112,25 @@ scale = 1
 When the patcher updates the list, it puts our part back and adds your
 20000+ blocks to the end. The log says:
 **"Kept your own creature races (20000 and up)."**
+
+### Your own merged creature tables (patch-zz-local.MPQ)
+
+Hailstone reads only **one** copy of the creature tables. If you made your own
+merged pack (it puts `archives\patch-zz-local.MPQ` in your texture pack), that
+file holds your own rows **and** a copy of ours. From version **1.4.1**, the
+patcher keeps that copy up to date for you after each patch:
+
+- It takes your own rows from your `patch-zz-local.MPQ` itself (nothing is read
+  from anywhere else, and nothing is ever sent).
+- It adds the Voidforged rows from the `patch-voidforged.MPQ` it just installed.
+- It keeps the old file as `patch-zz-local.MPQ.bak`.
+- If anything goes wrong, it leaves your file as it was and says so in the log.
+
+The log says **"Updated your own creature pack (patch-zz-local.MPQ)"** when it
+did this. No `patch-zz-local.MPQ`? Nothing happens.
+
+Voidforged creature rows use display numbers **70000 and up** and model numbers
+**20000 and up**. Keep your own rows below those numbers.
 
 ### Do not edit these
 

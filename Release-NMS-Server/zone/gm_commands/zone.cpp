@@ -1,9 +1,32 @@
 #include "../bot.h"
 #include "../client.h"
+#include "../../common/data_bucket.h"
 #include "../../common/repositories/doors_repository.h"
 
 void command_zone(Client *c, const Seperator *sep)
 {
+	// VF: no #zone for players in listed zones (rule Custom:NoZoneCommandZones, "short" or "short:version"; change live
+	// with #rules + #reload rules) or in an instance whose event set the bucket nozone_<instance id>
+	if (c->Admin() < AccountStatus::Guide && zone) {
+		bool locked = false;
+		const std::string here   = Strings::ToLower(zone->GetShortName());
+		const std::string here_v = fmt::format("{}:{}", here, zone->GetInstanceVersion());
+		for (auto entry : Strings::Split(RuleS(Custom, NoZoneCommandZones), ",")) {
+			entry = Strings::ToLower(Strings::Trim(entry));
+			if (!entry.empty() && (entry == here || entry == here_v)) {
+				locked = true;
+				break;
+			}
+		}
+		if (!locked && zone->GetInstanceID() > 0) {
+			locked = !DataBucket::GetData(fmt::format("nozone_{}", zone->GetInstanceID())).empty();
+		}
+		if (locked) {
+			c->Message(Chat::White, "You can't use #zone here.");
+			return;
+		}
+	}
+
 	int arguments = sep->argnum;
 	if (!arguments) {
 		c->Message(Chat::White, "Usage: #zone [Zone ID|Zone Short Name] [X] [Y] [Z]");

@@ -15,6 +15,7 @@ local polls = {}
 
 function event_enter_zone(e)
     ls.sync_titles(e.self)   -- moving titles (record holder, weekly champion) follow their holder
+    ls.pay_owed(e.self)      -- banked by their team while they were out of a stand
     local id = e.self:CharacterID()
     polls[id] = nil
     local died_at = tonumber(eq.get_data(ls.key_home(id)))
@@ -47,4 +48,9 @@ function event_timer(e)
     eq.delete_data(ls.key_home(id))
     local last = eq.get_data(ls.key_last(id)) or ""
     if run_over and last ~= "" then client:Message(15, last) end
+end
+
+-- The stand they fell in just banked: pay their share now
+function event_signal(e)
+    if e.signal == ls.OWED_SIGNAL then ls.pay_owed(e.self) end
 end

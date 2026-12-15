@@ -81,9 +81,13 @@ return {
     -- Pacing (seconds)
     prep_seconds  = 15,        -- before wave 1, counted from the first player's arrival
     break_seconds = 8,         -- between waves
-    -- No living player inside for this long = the run is over. Short on purpose: there are no corpses to rez,
+    -- No living player inside for this long = the run is over. Short on purpose: with allow_rez off a rez can't bring anyone back,
     -- and a player who dies in a stand can't come back (only one who left alive can "return").
     wipe_seconds  = 5,
+    -- false: once a player dies in a stand they're out for good. If they get rezzed back in, they're moved
+    -- straight to the Warden. Either way the fallen share what the team banks (marks, plat, weekly chest
+    -- depth), but not records or titles. true: a rezzed player fights on.
+    allow_rez     = false,
     regroup_ms    = 5000,      -- idle wave mobs get pointed at a player this often
 
     -- Rewards: every cleared wave adds to the pot of each player alive at the clear; clearing a champion wave

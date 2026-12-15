@@ -1,0 +1,10 @@
+# npc_id	race	name (must match npc_types.name)	what
+# Custom-model NPCs whose look lives in npc_types.race. The Sunday run (checks/custom_looks.sh) puts these back
+# if anything changes them. Edit this file when a look changes on purpose (and copy it to ~/voidforged/sunday/checks/).
+1220000	10302	Pit_Bookie	Pit Fights bookie, thevoida (Monster Orc). Hidden by arena_core while Pit Fights is not "on": by design
+1220003	10302	Pit_Bookie	Pit Fights bookie, arena2 (Monster Orc)
+1210000	10300	Warden_of_the_Line	Hold the Line Warden, thevoida (Minotaur Berserker)
+1230999	10400	Echo_of_the_Past	Silan Echo (Fyros Ranger)
+1240999	10400	Echo_of_the_Past	Burning Desert Echo (Fyros Ranger)
+1230998	10402	Herald_of_the_Triune	Silan Herald (Fyros Ranger, female)
+1210100	10412	Herald_of_Events	Void event hub (Seb first), thevoida (Ryzom Karavan Envoy, armoured woman)

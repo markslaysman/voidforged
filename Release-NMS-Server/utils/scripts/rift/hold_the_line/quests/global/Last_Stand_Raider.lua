@@ -68,7 +68,8 @@ function event_spawn(e)
     local tier = ls.setup_npc(npc, false)
     if not tier then return end
 
-    local count = affixes.count_for_tier(tier)
+    -- Cap (HTL report 2026-12-13): wave mobs were rolling up to 8 affixes at tier 750
+    local count = math.min(affixes.count_for_tier(tier), npc:GetNPCTypeID() == ELITE and 4 or 3)
     if npc:GetNPCTypeID() == ELITE then
         affixes.try_initialize(npc, { chance = 100, hp_mult = 1, title = false, count = count, exclude = EXCLUDE, tier = tier })
     else

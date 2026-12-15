@@ -81,12 +81,16 @@ void ProcLauncher::Process() {
 		cur = tmp;
 	}
 #else	//!WIN32
-	while(m_signalCount > 0) {
-		m_signalCount--;
+	// SIGCHLDs merge: several children can exit behind one signal, so counting
+	// signals left zombies holding launcher slots ("failed to boot a zone").
+	// Reap every dead child on each pass instead; WNOHANG makes this cheap.
+	m_signalCount = 0;
+	while(true) {
 		int status;
 		ProcRef died = waitpid(-1, &status, WNOHANG);
 		if(died == -1) {
-			//error waiting... shouldent really happen...
+			//error waiting (no children left)... stop
+			break;
 
 		} else if(died == 0) {
 			//nothing pending...

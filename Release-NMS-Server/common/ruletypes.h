@@ -1315,6 +1315,7 @@ RULE_INT(Custom,    RezWeaknessSeconds,						60, "Length of Resurrection Sicknes
 // Applied before resists, so a partial resist cuts the capped hit further (spell shielding and runes still apply after).
 RULE_INT(Custom,    RiftSpellHitCapPct,						25, "A rift NPC's direct-damage spell is capped at this percent of the player's max HP before partial resists. 0 = off.")
 RULE_BOOL(Custom,   RootFadesOnCasterDeath,					true, "When an NPC dies, any detrimental root it cast on a player or a player's pet in the zone fades.")
+RULE_STRING(Custom, NoZoneCommandZones,					"sebilis:61", "Zones where players (below Guide) cannot use #zone. Comma list of short_name or short_name:instance_version (e.g. sebilis:61,thevoida). Live: #rules set, then #reload rules")
 // Shadow Curse (SK AA, Wake the Dead spell): raised corpses all share one look instead of copying the corpse
 RULE_INT(Custom,    ShadowCurseSpellID,						36900, "Wake the Dead spell whose pets use the ShadowCurseRace look. 0 = off.")
 RULE_INT(Custom,    ShadowCurseRace,						373, "Race for ShadowCurseSpellID pets (373 = Shade). 0 = keep the corpse's race and size.")

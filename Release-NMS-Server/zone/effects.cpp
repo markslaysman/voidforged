@@ -1735,10 +1735,15 @@ void EntityList::AEAttack(
 			DistanceSquared(current_mob->GetPosition(), attacker->GetPosition()) <= distance_squared
 		) {
 			for (int i = 0; i < attack_rounds; i++) {
+				// Stock: a pure Monk/Ranger's area attack is one swing. Multiclass: only when the character has
+				// no Berserker or Warrior, so their Rampage keeps full attack rounds (bug sweep 2026-12-14).
 				if (
 					!attacker->IsClient() ||
-					(attacker->HasClass(Class::Ranger) ||
-					attacker->HasClass(Class::Monk))) {
+					(
+						(attacker->HasClass(Class::Ranger) || attacker->HasClass(Class::Monk)) &&
+						!attacker->HasClass(Class::Berserker) &&
+						!attacker->HasClass(Class::Warrior)
+					)) {
 					if (attacker->CheckLosFN(current_mob)
 				) {
 						attacker->Attack(current_mob, slot_id, false, false, is_from_spell);

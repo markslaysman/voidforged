@@ -20,7 +20,13 @@ local cfg = {}
 cfg.tz_offset_hours = -6          -- US Central standard time
 cfg.tz_label        = "Central"   -- shown to players after each time
 cfg.schedule = {
-    { days = "daily", hour = 19, min = 0 },                 -- every evening at 7 PM
+    -- every 4 hours, lined up on the 7 PM evening fight (user 2026-12-14)
+    { days = "daily", hour = 3,  min = 0 },
+    { days = "daily", hour = 7,  min = 0 },
+    { days = "daily", hour = 11, min = 0 },
+    { days = "daily", hour = 15, min = 0 },
+    { days = "daily", hour = 19, min = 0 },
+    { days = "daily", hour = 23, min = 0 },
     -- { days = { "sat", "sun" }, hour = 14, min = 0 },     -- example: a weekend matinee as well
 }
 
@@ -48,6 +54,8 @@ cfg.points_correct = 1
 cfg.points_upset   = 1
 cfg.week_shift_hours = 6   -- a Sunday-evening (US) fight is Monday in UTC; this keeps it in Sunday's week
 cfg.ladder_show    = 5
+cfg.ladder_min_picks = 5   -- the ladder ranks by hit rate (correct / picks, user 2026-12-14); fewer picks than
+                           -- this ranks below everyone with enough. Points above are still kept but not ranked on.
 
 -- Where things are (server x, y, z, heading; heading 0 = north, 128 = east, 256 = south, 384 = west).
 -- The Hailstone client's #loc prints x, y, z. The Arena Two (arena2): a round arena floor with a raised fight

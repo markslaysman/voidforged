@@ -35,6 +35,9 @@ function ls.key_best(bracket)           return "ls_best_" .. bracket end
 function ls.key_deepest(bracket, char)  return "ls_deepest_" .. bracket .. "_" .. char end
 function ls.key_daily(char_id)          return "ls_daily_" .. char_id end
 function ls.key_home(char_id)           return "ls_home_" .. char_id end
+function ls.key_fallen(inst, char_id)   return "ls_fallen_" .. inst .. "_" .. char_id end   -- died in this stand
+function ls.key_owed(char_id)           return "ls_owed_" .. char_id end   -- "marks|plat" banked while out, paid in The Void
+ls.OWED_SIGNAL = 7301   -- cross-zone signal: The Void's player script pays what's owed now
 function ls.key_last(char_id)           return "ls_last_" .. char_id end
 function ls.key_last_at(char_id)        return "ls_last_at_" .. char_id end
 
@@ -247,7 +250,8 @@ function ls.setup_npc(npc, is_boss)
     S.track[npc:GetID()] = { best = 1e9, best_at = now() }
     local is_elite = npc:GetNPCTypeID() == cfg.npc.elite
     if is_boss then
-        apply_look(npc, APPEARANCES.bosses and APPEARANCES.bosses[cfg.look_zone], 1)
+        -- 2026-12-13: a fixed champion look (cfg.champion_look) wins over the borrowed raid boss look
+        apply_look(npc, cfg.champion_look and { cfg.champion_look } or (APPEARANCES.bosses and APPEARANCES.bosses[cfg.look_zone]), 1)
     else
         apply_look(npc, APPEARANCES.zones and APPEARANCES.zones[cfg.look_zone], is_elite and 1.33 or 1)
     end
@@ -405,16 +409,26 @@ local function record_wave(wave, alive)
     end
 end
 
+-- Players who died in this stand: they're out of the fight but share what the team goes on to earn
+local function fallen_ids()
+    local inst, out = eq.get_zone_instance_id(), {}
+    for _, char_id in ipairs(eq.get_characters_in_instance(inst) or {}) do
+        if eq.get_data(ls.key_fallen(inst, char_id)) == "1" then out[#out + 1] = char_id end
+    end
+    return out
+end
+
 -- Each player's own pot: only waves they were alive for at the clear count, so leaving and coming back
 -- (or joining late) never collects waves somebody else fought.
 local function add_to_pots(wave, alive)
     local shards, plat = ls.wave_reward(wave)
-    for _, c in ipairs(alive) do
-        local id = c:CharacterID()
+    local function add(id)
         local p = S.pot[id] or { s = 0, p = 0 }
         p.s, p.p = p.s + shards, p.p + plat
         S.pot[id] = p
     end
+    for _, c in ipairs(alive) do add(c:CharacterID()) end
+    for _, id in ipairs(fallen_ids()) do add(id) end   -- the fallen earn whatever the team finishes
 end
 
 local function bank(alive)
@@ -446,11 +460,54 @@ local function bank(alive)
             S.pot[id] = nil
         end
     end
+    -- The fallen are in The Void: their share goes to an owed bucket that The Void pays out (signal now, or
+    -- when they next enter The Void). Same daily bonus rule as the living.
+    for _, id in ipairs(fallen_ids()) do
+        local pot = S.pot[id]
+        if pot and (pot.s > 0 or pot.p > 0) then
+            local mult = 1
+            if (r.daily_bonus_mult or 1) > 1 then
+                if not S.bonus[id] and (eq.get_data(ls.key_daily(id)) or "") == "" then
+                    S.bonus[id] = true
+                    eq.set_data(ls.key_daily(id), tostring(now()), tostring(r.daily_bonus_seconds or 86400))
+                end
+                if S.bonus[id] then mult = r.daily_bonus_mult end
+            end
+            local shards, plat = pot.s * mult, pot.p * mult
+            local paid = S.paid[id] or { s = 0, p = 0 }
+            paid.s, paid.p = paid.s + shards, paid.p + plat
+            S.paid[id] = paid
+            local os_, op = (eq.get_data(ls.key_owed(id)) or "0|0"):match("^(%d+)|(%d+)$")
+            eq.set_data(ls.key_owed(id), string.format("%d|%d", (tonumber(os_) or 0) + shards, (tonumber(op) or 0) + plat))
+            eq.cross_zone_signal_client_by_char_id(id, ls.OWED_SIGNAL)
+            S.pot[id] = nil
+        end
+    end
+end
+
+-- Pays a character what their team banked while they were out (called in The Void)
+function ls.pay_owed(client)
+    local key = ls.key_owed(client:CharacterID())
+    local s_, p_ = (eq.get_data(key) or ""):match("^(%d+)|(%d+)$")
+    if not s_ then return end
+    eq.delete_data(key)
+    local shards, plat = tonumber(s_), tonumber(p_)
+    if shards > 0 then client:AddAlternateCurrencyValue(cfg.reward.currency_id, shards) end
+    if plat > 0 then client:AddMoneyToPP(0, 0, 0, plat, true) end
+    client:Message(15, string.format("Your team held the line without you: %s %s banked for you.",
+        ls.commas(shards), cfg.reward.currency_name))
 end
 
 local function wave_cleared(alive)
     S.cleared = S.wave
     add_to_pots(S.wave, alive)
+    do   -- the fallen share the team's depth for the weekly chest too (not records or titles)
+        local week, tier = ls.week_now(), ls.tier_for(S.wave)
+        for _, id in ipairs(fallen_ids()) do
+            local key = ls.key_my_week(week, id)
+            if tier > (tonumber(eq.get_data(key)) or 0) then eq.set_data(key, tostring(tier), WEEK_TTL) end
+        end
+    end
     record_wave(S.wave, alive)
     if ls.is_boss_wave(S.wave) then
         tell_all(15, string.format("The champion falls! Wave %d cleared.", S.wave))
@@ -508,6 +565,26 @@ function ls.on_death(client)
     local id, instance_id = client:CharacterID(), eq.get_zone_instance_id()
     if tonumber(eq.get_data(ls.key_active(id))) == instance_id then eq.delete_data(ls.key_active(id)) end
     eq.set_data(ls.key_home(id), tostring(now()), "3600")
+    eq.set_data(ls.key_fallen(instance_id, id), "1", tostring(cfg.instance_seconds))
+end
+
+-- No rez (cfg.allow_rez false): anyone who died in this stand and is standing in it alive again was rezzed
+-- back in. They go to the Warden and stop counting. Kept in a bucket, so it holds through a quest reload.
+local function remove_rezzed(present)
+    if cfg.allow_rez then return present end
+    local inst, keep = eq.get_zone_instance_id(), {}
+    for _, c in ipairs(present) do
+        local id = c:CharacterID()
+        if is_alive(c) and eq.get_data(ls.key_fallen(inst, id)) == "1" then
+            c:Message(13, "You fell holding the line. Once you're out, you're out: back to the Warden. You still share whatever your team banks.")
+            eq.set_data(ls.key_home(id), tostring(now()), "3600")   -- The Void shows the result when it's over
+            local h = cfg.hub
+            c:MovePC(h.zone_id, h.x, h.y, h.z, h.h)
+        else
+            keep[#keep + 1] = c
+        end
+    end
+    return keep
 end
 
 -- ---------------------------------------------------------------------------- anti-exploit rules
@@ -608,7 +685,7 @@ function ls.tick(controller)
         if not ls.start() then return false end   -- a quest reload cleared the module: resume from the bucket
     end
     if S.over then return false end
-    local present = clients()
+    local present = remove_rezzed(clients())
     local alive = living(present)
 
     -- Dead players are out of the stand (backup for the death event)

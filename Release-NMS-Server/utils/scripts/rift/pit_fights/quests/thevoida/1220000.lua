@@ -76,8 +76,8 @@ local function how_it_works(npc)
         .. "proportion to their stakes, so a winning bet always gets its stake back plus a share. If nobody takes the other side "
         .. "in a currency, those bets are refunded.", cfg.house_cut_pct)))
     tell(npc, ab.esc("One side per fight: you can add to your bet, but not switch. Winnings wait here until you collect them."))
-    tell(npc, ab.esc(string.format("Every correct pick scores %d on the weekly ladder, an upset %d. Each Monday the best record is crowned.",
-        cfg.points_correct, cfg.points_correct + cfg.points_upset)))
+    tell(npc, ab.esc(string.format("The weekly ladder ranks you by how many of your picks were right (at least %d picks to be ranked). Each Monday the best record is crowned.",
+        cfg.ladder_min_picks or 1)))
 end
 
 local function my_bets(npc, client, m)
@@ -117,13 +117,15 @@ local function ladder(npc, client)
         client:Message(15, ab.esc("This week's best picks:"))
         for i = 1, math.min(cfg.ladder_show, #top) do
             local e = top[i]
-            client:Message(15, ab.esc(string.format("%d. %s: %d points (%d of %d right)", i, e.name, e.points, e.correct, e.picks)))
+            client:Message(15, ab.esc(string.format("%d. %s: %d%% (%d of %d right)%s", i, e.name, ab.hit_rate(e), e.correct, e.picks,
+                ab.qualifies(e) and "" or " - not ranked yet")))
         end
     end
     local r = ab.week_record(week, client:CharacterID())
-    client:Message(15, ab.esc(string.format("You: %d points (%d of %d right).", r.points, r.correct, r.picks)))
+    client:Message(15, ab.esc(string.format("You: %d%% (%d of %d right)%s.", ab.hit_rate(r), r.correct, r.picks,
+        ab.qualifies(r) and "" or string.format(", %d picks needed to be ranked", cfg.ladder_min_picks or 1))))
     local last = ab.week_top(week - 1)[1]
-    if last then client:Message(15, ab.esc(string.format("Last week's champion: %s, %d points.", last.name, last.points))) end
+    if last and ab.qualifies(last) then client:Message(15, ab.esc(string.format("Last week's champion: %s, %d%% (%d of %d right).", last.name, ab.hit_rate(last), last.correct, last.picks))) end
 end
 
 local GM_HELP = "pitfights status | mode on/test/off | test <minutes> (bossA bossB) | test cancel | seed <boss> <amount> <plat/shards> | winner (test fights) | settle"

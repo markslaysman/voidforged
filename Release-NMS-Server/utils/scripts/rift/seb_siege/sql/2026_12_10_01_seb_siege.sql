@@ -2,7 +2,7 @@
 -- Safe to rerun: deletes its own rows first.
 -- Uses: npc_types 1210100-1210199, spawngroups 1210100-1210101, zone row sebilis version 61,
 --   spawn2/doors rows for sebilis version 61 (copies of version 0).
--- Needs: npc_types 1200000 (rift controller), 1200005 (rift pylon), 1200020-1200024 (rift archetypes),
+-- Needs: npc_types 1200000 (rift controller), 1200005 (rift pylon), Sebilis frogloks 89007/89009/89027/89042/89113,
 --   1200050 (Chronal Artificer), 89154 (Trakanon); zone row sebilis version 1.
 -- After applying: restart the server (zone rows load at world start).
 START TRANSACTION;
@@ -17,7 +17,7 @@ DELETE FROM zone       WHERE short_name = 'sebilis' AND version = 61;
 
 -- The Herald (The Void): a copy of the Chronal Artificer
 CREATE TEMPORARY TABLE sb_npc SELECT * FROM npc_types WHERE id = 1200050;
-UPDATE sb_npc SET id = 1210100, name = 'Herald_of_Sebilis', lastname = 'Siege of Sebilis';
+UPDATE sb_npc SET id = 1210100, name = 'Herald_of_Events', lastname = 'Void Events', race = 10412, gender = 1, texture = 0, helmtexture = 0, size = 6;
 INSERT INTO npc_types SELECT * FROM sb_npc;
 DROP TEMPORARY TABLE sb_npc;
 
@@ -34,20 +34,27 @@ UPDATE sb_npc SET id = 1210102, name = 'Battlefield_Flag', lastname = 'Hold this
 INSERT INTO npc_types SELECT * FROM sb_npc;
 DROP TEMPORARY TABLE sb_npc;
 
--- Raiders: copies of the rift archetypes (melee, caster, disruptor, elite, defender), dressed as Sebilis frogloks
-CREATE TEMPORARY TABLE sb_npc SELECT * FROM npc_types WHERE id BETWEEN 1200020 AND 1200024;
-UPDATE sb_npc SET id = id + 10090, name = 'a_Sebilite_raider', loottable_id = 0,
-    race = (SELECT race FROM npc_types WHERE name = 'froglok_krup_knight' LIMIT 1),
-    texture = (SELECT texture FROM npc_types WHERE name = 'froglok_krup_knight' LIMIT 1),
-    gender = (SELECT gender FROM npc_types WHERE name = 'froglok_krup_knight' LIMIT 1),
-    size = (SELECT size FROM npc_types WHERE name = 'froglok_krup_knight' LIMIT 1);
-UPDATE sb_npc SET npc_spells_id = 700060 WHERE id = 1210111; -- the rift Evoker list, as Hold the Line uses
+-- The way home: a copy of the rift exit portal, appears when the run ends (hail -> [return] to the Herald)
+CREATE TEMPORARY TABLE sb_npc SELECT * FROM npc_types WHERE id = 1200009;
+UPDATE sb_npc SET id = 1210103, name = 'Way_Home', lastname = 'Back to The Void', loottable_id = 0;
 INSERT INTO npc_types SELECT * FROM sb_npc;
 DROP TEMPORARY TABLE sb_npc;
 
--- Trakanon: a copy of 89154 without loot (no loot in Seb); the script scales him as a rift boss
+-- Raiders: copies of Sebilis's own frogloks (the script rescales them to level 75), no loot
+CREATE TEMPORARY TABLE sb_npc SELECT * FROM npc_types WHERE id IN (89009, 89007, 89027, 89113, 89042);
+UPDATE sb_npc SET loottable_id = 0, id = CASE id
+    WHEN 89009 THEN 1210110   -- froglok_krup_knight
+    WHEN 89007 THEN 1210111   -- froglok_krup_shaman
+    WHEN 89027 THEN 1210112   -- froglok_ilis_knight
+    WHEN 89113 THEN 1210113   -- froglok_bok_shaman
+    WHEN 89042 THEN 1210114   -- froglok_dar_knight
+END;
+INSERT INTO npc_types SELECT * FROM sb_npc;
+DROP TEMPORARY TABLE sb_npc;
+
+-- Trakanon: a copy of 89154 without loot (no loot in Seb); his script gives him raid-boss scaling at level 75 and his raid portal mechanics
 CREATE TEMPORARY TABLE sb_npc SELECT * FROM npc_types WHERE id = 89154;
-UPDATE sb_npc SET id = 1210120, loottable_id = 0;
+UPDATE sb_npc SET id = 1210120, loottable_id = 0, raid_target = 1;   -- raid-boss scaling row at level 75
 INSERT INTO npc_types SELECT * FROM sb_npc;
 DROP TEMPORARY TABLE sb_npc;
 
@@ -60,8 +67,8 @@ DROP TEMPORARY TABLE sb_zone;
 
 -- The zone's own population and doors, copied to version 61 (same spawngroups and respawn times)
 CREATE TEMPORARY TABLE sb_sp SELECT * FROM spawn2 WHERE zone = 'sebilis' AND version = 0;
-UPDATE sb_sp SET id = NULL, version = 61;
 ALTER TABLE sb_sp MODIFY id INT NULL;
+UPDATE sb_sp SET id = NULL, version = 61;
 INSERT INTO spawn2 SELECT * FROM sb_sp;
 DROP TEMPORARY TABLE sb_sp;
 
@@ -71,11 +78,11 @@ UPDATE sb_dr SET id = NULL, version = 61;
 INSERT INTO doors SELECT * FROM sb_dr;
 DROP TEMPORARY TABLE sb_dr;
 
--- Spawns: the Herald in The Void (beside Hold the Line's Warden), the controller at the zone-in
+-- Spawns: the Herald of Events (event hub) in The Void beside Hold the Line's Warden, the controller at the zone-in
 INSERT INTO spawngroup (id, name) VALUES (1210100, 'seb_herald'), (1210101, 'seb_controller');
 INSERT INTO spawnentry (spawngroupID, npcID, chance) VALUES (1210100, 1210100, 100), (1210101, 1210101, 100);
 INSERT INTO spawn2 (spawngroupID, zone, version, x, y, z, heading, respawntime) VALUES
-  (1210100, 'thevoida', 0, 272.0, -195.95, -62.03, 457.75, 30),
+  (1210100, 'thevoida', 0, 214.28, -72.35, -59.19, 240.75, 30),
   (1210101, 'sebilis', 61, 0, 250, 44, 256, 86400);
 
 -- The Void's saved zone state would otherwise bring back the old spawn list without the Herald

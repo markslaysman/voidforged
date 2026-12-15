@@ -111,6 +111,7 @@ namespace VoidPatcher
 					return PatchResult.FilesInUse;
 				}
 
+				MergeWowPack();
 				Status?.Invoke("Up to date.");
 				return PatchResult.UpToDate;
 			}
@@ -129,8 +130,27 @@ namespace VoidPatcher
 				return PatchResult.FilesInUse;
 			}
 
+			MergeWowPack();
 			Status?.Invoke("Patching complete.");
 			return PatchResult.Patched;
+		}
+
+		// A player's own merged WoW creature pack keeps a copy of our creature tables; bring it in line with ours
+		void MergeWowPack()
+		{
+			if (packDir == null || !File.Exists(Path.Combine(packDir, "archives", "patch-zz-local.MPQ"))) {
+				return;
+			}
+
+			if (gameRunning) {
+				Log?.Invoke("Your own creature pack (patch-zz-local.MPQ) will be checked next time, when Hailstone is closed.");
+				return;
+			}
+
+			var msg = WowPackMerge.Run(packDir);
+			if (msg != null) {
+				Log?.Invoke(msg);
+			}
 		}
 
 		// Zone and model files the Voidforged client doesn't have still win over the ones it does (a newer

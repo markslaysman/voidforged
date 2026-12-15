@@ -2480,12 +2480,11 @@ void Mob::Taunt(NPC *who, bool always_succeed, int chance_bonus, bool from_spell
 		return;
 	}
 
+	// Always-succeed taunts (AE taunt, pet taunt): keep the 100%. The modern/classic blocks below used to
+	// overwrite it with 50%, so area and pet taunts failed half the time (bug sweep 2026-12-14).
 	if (always_succeed) {
 		taunt_chance = 100;
-	}
-
-	// Modern Taunt
-	if (!RuleB(Combat, ClassicTauntSystem)) {
+	} else if (!RuleB(Combat, ClassicTauntSystem)) { // Modern Taunt
 		if (
 			(hate_top && hate_top->GetHPRatio() >= 20) ||
 			!hate_top ||

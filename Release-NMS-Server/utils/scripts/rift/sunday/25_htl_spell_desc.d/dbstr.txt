@@ -1,0 +1,21 @@
+1144850^6^Raises your maximum hit points by 4000 and your armor class by 200. Lasts up to 2 hours.^0
+1144851^6^Raises your maximum mana by 3000 and restores 40 mana every tick. Lasts up to 2 hours.^0
+1144852^6^Raises your attack by 250, your melee haste by 30% and your critical hit chance with every skill by 15%. Lasts up to 2 hours.^0
+1144853^6^Raises your fire, cold, poison, disease, magic and corruption resists by 150. Lasts up to 2 hours.^0
+1144854^6^Surrounds you with a damage shield that deals 350 damage to anything that strikes you in melee. Lasts up to 2 hours.^0
+1144855^6^Your melee attacks have a chance to unleash Chronal Strike, dealing 3500 damage to your target. Lasts up to 2 hours.^0
+1144856^6^Your spells have a 10% chance to unleash Chronal Echo, dealing 3000 damage to your target. Lasts up to 2 hours.^0
+1144857^6^Absorbs up to 6000 points of spell damage before it fades. Lasts up to 2 hours.^0
+1144858^6^Raises your movement speed by 70%. Lasts up to 2 hours.^0
+1144859^6^Lets you levitate. Lasts up to 2 hours.^0
+1144860^6^Raises all of your stats by 60, restores 200 hit points and 20 mana every tick. Lasts up to 2 hours.^0
+1144861^6^Strikes your target for 3500 damage.^0
+1144862^6^Strikes your target for 3000 damage.^0
+1144863^6^Draws your target's anger onto you.^0
+1144885^6^Takes a character under level 10 straight to level 65 and grants 1,000 AA points. Used up only if it works.^0
+1144886^6^Calls every member of your group in your zone to your side.^0
+1144887^6^Calls every member of your raid in your zone to your side.^0
+1144888^6^Rift clears pay 50% more shards and platinum for 1 hour.^0
+1144889^6^Rift kills count 50% more toward the Guardian for 1 hour.^0
+1144890^6^Dissolves into 50,000 tribute favor.^0
+1144891^6^Zebuxoruk will offer you rifts up to 25 tiers past your normal reach. Clearing one moves your deepest rift straight there. Used up on that clear.^0

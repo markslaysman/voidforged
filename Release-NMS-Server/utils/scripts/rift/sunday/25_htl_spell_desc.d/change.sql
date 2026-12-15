@@ -1,0 +1,53 @@
+-- Hold the Line spell descriptions (user 2026-12-14): 44850-44863 kept the descnum of the stock spell each was copied
+-- from, so the client showed the wrong text. 44885-44891: own copies of Costume Change (11657) for the scripted
+-- Hold the Line items, which showed 'Costume Change' (their scripts key on the item, not the spell).
+-- Description id 1100000 + id % 100000, same as the rift spells.
+START TRANSACTION;
+DELETE FROM db_str WHERE ((id BETWEEN 1144850 AND 1144863) OR (id BETWEEN 1144885 AND 1144891)) AND type = 6;
+DELETE FROM spells_new WHERE id BETWEEN 44885 AND 44891;
+INSERT INTO db_str (id, type, value) VALUES (1144850, 6, 'Raises your maximum hit points by 4000 and your armor class by 200. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144851, 6, 'Raises your maximum mana by 3000 and restores 40 mana every tick. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144852, 6, 'Raises your attack by 250, your melee haste by 30% and your critical hit chance with every skill by 15%. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144853, 6, 'Raises your fire, cold, poison, disease, magic and corruption resists by 150. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144854, 6, 'Surrounds you with a damage shield that deals 350 damage to anything that strikes you in melee. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144855, 6, 'Your melee attacks have a chance to unleash Chronal Strike, dealing 3500 damage to your target. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144856, 6, 'Your spells have a 10% chance to unleash Chronal Echo, dealing 3000 damage to your target. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144857, 6, 'Absorbs up to 6000 points of spell damage before it fades. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144858, 6, 'Raises your movement speed by 70%. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144859, 6, 'Lets you levitate. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144860, 6, 'Raises all of your stats by 60, restores 200 hit points and 20 mana every tick. Lasts up to 2 hours.');
+INSERT INTO db_str (id, type, value) VALUES (1144861, 6, 'Strikes your target for 3500 damage.');
+INSERT INTO db_str (id, type, value) VALUES (1144862, 6, 'Strikes your target for 3000 damage.');
+INSERT INTO db_str (id, type, value) VALUES (1144863, 6, 'Draws your target''s anger onto you.');
+UPDATE spells_new SET descnum = 1100000 + (id % 100000) WHERE id BETWEEN 44850 AND 44863;
+INSERT INTO db_str (id, type, value) VALUES (1144885, 6, 'Takes a character under level 10 straight to level 65 and grants 1,000 AA points. Used up only if it works.');
+INSERT INTO db_str (id, type, value) VALUES (1144886, 6, 'Calls every member of your group in your zone to your side.');
+INSERT INTO db_str (id, type, value) VALUES (1144887, 6, 'Calls every member of your raid in your zone to your side.');
+INSERT INTO db_str (id, type, value) VALUES (1144888, 6, 'Rift clears pay 50% more shards and platinum for 1 hour.');
+INSERT INTO db_str (id, type, value) VALUES (1144889, 6, 'Rift kills count 50% more toward the Guardian for 1 hour.');
+INSERT INTO db_str (id, type, value) VALUES (1144890, 6, 'Dissolves into 50,000 tribute favor.');
+INSERT INTO db_str (id, type, value) VALUES (1144891, 6, 'Zebuxoruk will offer you rifts up to 25 tiers past your normal reach. Clearing one moves your deepest rift straight there. Used up on that clear.');
+CREATE TEMPORARY TABLE htl_spell SELECT * FROM spells_new WHERE id = 11657;
+UPDATE htl_spell SET id = 44885, `name` = 'Chronal Ascension', descnum = 1144885;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44885 WHERE id = 810020;
+UPDATE htl_spell SET id = 44886, `name` = 'Call of Heroes', descnum = 1144886;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44886 WHERE id = 810025;
+UPDATE htl_spell SET id = 44887, `name` = 'Avengers, Assemble', descnum = 1144887;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44887 WHERE id = 810026;
+UPDATE htl_spell SET id = 44888, `name` = 'Potion of Chronal Fortune', descnum = 1144888;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44888 WHERE id = 810011;
+UPDATE htl_spell SET id = 44889, `name` = 'Potion of Chronal Momentum', descnum = 1144889;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44889 WHERE id = 810013;
+UPDATE htl_spell SET id = 44890, `name` = 'Tribute Token', descnum = 1144890;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44890 WHERE id = 810014;
+UPDATE htl_spell SET id = 44891, `name` = 'Rift Skip Ticket', descnum = 1144891;
+INSERT INTO spells_new SELECT * FROM htl_spell;
+UPDATE items SET clickeffect = 44891 WHERE id = 810015;
+DROP TEMPORARY TABLE htl_spell;
+COMMIT;

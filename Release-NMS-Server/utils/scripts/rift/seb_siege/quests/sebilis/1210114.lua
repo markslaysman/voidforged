@@ -2,6 +2,7 @@
 local seb = require("seb_core")
 
 function event_spawn(e)
+    seb.scale(e.self)   -- before the spawn reaches clients, so it cons at level 75
     eq.set_timer("seek", 3000)
 end
 

@@ -28,9 +28,24 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 | 915 | rzabyss | Abyss of Ichor | Ryzom | Hailstone | |
 | 916 | toybox | Toybox Meadow (Whymsydale) | Grab3D toys (CC0) + zone kit | Hailstone | SunnyD reward zone, GM-only for now |
 | 917 | vfnexus | VF Nexus | BYO (user's OBJ) | **never** | built 2026-12-09 |
+| 918 | vfvagarde | VF Valgarde | BYO (WoW map 574 area) | **never** | deployed |
+| 919 | vfutgarde | VF Utgarde Keep | BYO (WoW map 574) | **never** | parked: needs the map offset |
+| 920 | vfstormwindjail | VF Stormwind Stockades | BYO (WoW map 34) | **never** | deployed; 93 real WoW mobs; 12-14 dressed WoW bodies swapped to EQ races (official Hailstone can't draw them) |
+| 921 | vfrazorfenkraul | VF Razorfen Kraul | BYO (WoW map 47) | **never** | built + deployed 2026-12-14; 145 of 189 real WoW spawns, 36 npc types; 12-14 dressed WoW bodies swapped to EQ races (official Hailstone can't draw them) |
+| 922 | vfrazorfendowns | VF Razorfen Downs | BYO (WoW map 129) | **never** | built + deployed 2026-12-14; 96 of 174 real WoW spawns, 26 npc types; 12-14 dressed WoW bodies swapped to EQ races (official Hailstone can't draw them) |
+| 923 | vfunderbog | VF Underbog | BYO (WoW map 546) | **never** | built + deployed 2026-12-14; redeployed with 2342 WoW props (bushes walk-through), 151 of 214 real WoW spawns, 27 npc types; 12-14 dressed WoW bodies swapped to EQ races (official Hailstone can't draw them) |
+| 924 | vfsteamvault | VF Steamvault | BYO (WoW map 545) | **never** | built + deployed 2026-12-14; 99 of 171 real WoW spawns, 24 npc types; dressed bodies swapped to EQ races |
+| 925 | vfslavepens | VF Slave Pens | BYO (WoW map 547) | **never** | built + deployed 2026-12-14; 194 of 239 real WoW spawns, 24 npc types (script markers, Midsummer NPCs, friendly captives skipped); dressed bodies swapped to EQ races |
+| 926 | vfazjolnerub | VF Azjol-Nerub | BYO (WoW map 601) | **never** | built 2026-12-15, deployed 2026-12-15 with exact WoW placement (--modf): 81 of 100 spawns |
+| 927 | vfdraktharon | VF Drak'Tharon Keep | BYO (WoW map 600) | **never** | rebuilt 2026-12-15 from DrakTharon_72_Wing.wmo (the dungeon model) with exact placement: 112 spawns, deployed 2026-12-15 |
 | 996 | arttest | The Shattered Orrery | zone kit | Hailstone | GM-only test |
 
 ## 2. Creatures (mob race -> creature)
+
+> **M2 display ids (from the 12-20 patch):** the "display N" below is the creature's local id in zonekit. The shipped
+> tables and `eq_race_model_overrides.txt` use **display N + 70000** and **model N + 20000** (zonekit `ryzom_m2.py`
+> DOFF/MOFF), clear of WoW 3.3.5's ids, so a player's own merged WoW pack takes our rows unchanged. Race numbers
+> are not affected. Players' own races start at 20000.
 
 | Race | Creature | Kind | Source / art | Shipped? | Notes |
 |---|---|---|---|---|---|

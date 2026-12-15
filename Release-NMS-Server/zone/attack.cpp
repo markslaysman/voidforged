@@ -2592,6 +2592,13 @@ bool NPC::Death(Mob* killer_mob, int64 damage, uint16 spell, EQ::skills::SkillTy
 		attack_skill
 	);
 
+	// Already died (or is being removed): procs and hits landing after the killing blow call Death() again
+	// before the entity is gone. Without this, EVENT_DEATH fired once per extra hit: Molten embers went off
+	// 2-4 times and Guardian deaths were logged several times (bug sweep 2026-12-14).
+	if (p_depop) {
+		return false;
+	}
+
 	Mob* owner_or_self = killer_mob ? killer_mob->GetOwnerOrSelf() : nullptr;
 
 	auto exports = [&]() {

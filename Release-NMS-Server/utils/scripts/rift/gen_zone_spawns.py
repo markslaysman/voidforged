@@ -159,8 +159,10 @@ def sql_out(layout, spawns, path):
            f"DELETE s2 FROM spawn2 s2 JOIN spawngroup g ON g.id = s2.spawngroupID WHERE g.name LIKE '{tag}%';",
            f"DELETE se FROM spawnentry se JOIN spawngroup g ON g.id = se.spawngroupID WHERE g.name LIKE '{tag}%';",
            f"DELETE FROM spawngroup WHERE name LIKE '{tag}%';"]
-    for i, (x, y, z, h, role) in enumerate(spawns, 1):
-        npcs = layout['roles'].get(role)
+    for i, sp in enumerate(spawns, 1):
+        x, y, z, h, role = sp[:5]
+        fixed = int(sp[5]) if len(sp) > 5 and sp[5] else 0     # one npc for this spot (from the WoW DB)
+        npcs = [[fixed, 100]] if fixed else layout['roles'].get(role)
         if not npcs:
             sys.exit(f'role "{role}" has no npc ids in the layout')
         out.append(f"INSERT INTO spawngroup (name, spawn_limit) VALUES ('{tag}{role}_{i:03d}', 0);")
@@ -233,7 +235,8 @@ def preview(tri, spawns, safe, path):
     for t in tri[walk][:: max(1, walk.sum() // 60000)]:
         ax.fill(t[:, 0], t[:, 1], color='0.82', lw=0)
     colors = {'trash': 'tab:blue', 'named': 'tab:orange', 'boss': 'tab:red'}
-    for x, y, z, h, role in spawns:
+    for sp in spawns:
+        x, y, role = sp[0], sp[1], sp[4]
         ax.plot(x, y, 'o', ms=5, color=colors.get(role, 'tab:green'))
     if safe is not None:
         ax.plot(safe[0], safe[1], '*', ms=14, color='black')
@@ -253,7 +256,8 @@ def main():
     zone, ver = layout['zone'], layout.get('version', 0)
     safe = np.array(layout['safe'], dtype=float) if layout.get('safe') else None
 
-    spawns = [(float(x), float(y), float(z), float(h), r) for x, y, z, h, r in layout.get('points', [])]
+    spawns = [tuple([float(p[0]), float(p[1]), float(p[2]), float(p[3]), p[4]]
+                    + ([int(p[5])] if len(p) > 5 else [])) for p in layout.get('points', [])]
     if layout.get('auto'):
         spawns += auto_points(tri, layout['auto'], safe, layout.get('safe_clear', 60))
 
@@ -262,8 +266,9 @@ def main():
     lua_out(layout, spawns, out)
     with open(base + '_points.csv', 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['x', 'y', 'z', 'heading', 'role'])
-        w.writerows([[round(x, 1), round(y, 1), round(z, 1), round(h), r] for x, y, z, h, r in spawns])
+        w.writerow(['x', 'y', 'z', 'heading', 'role', 'npc'])
+        w.writerows([[round(sp[0], 1), round(sp[1], 1), round(sp[2], 1), round(sp[3], 1), sp[4]]
+                     + ([int(sp[5])] if len(sp) > 5 else []) for sp in spawns])
     png = preview(tri, spawns, safe, base + '_floor.png')
     roles = {}
     for s in spawns:

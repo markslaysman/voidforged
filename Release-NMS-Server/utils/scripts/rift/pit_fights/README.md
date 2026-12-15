@@ -84,7 +84,7 @@ no announcements) until a GM switches it on. See "On / test / off" below.
   are written in one value, so a crash part-way can never pay twice; the match is marked settled last.
 - **Called-off matches:** if a posted match names a boss that has since been removed from the config, there is no
   fight and every bet is refunded. To take a boss out of rotation, set `retired = true` instead of deleting it.
-- **Weekly ladder:** correct pick 1 point, upset 2 (weeks start Monday UTC, shifted 6 h so a Sunday-evening US
+- **Weekly ladder:** ranked by hit rate, correct picks out of picks, with at least `ladder_min_picks` (5) picks to be ranked (weeks start Monday UTC, shifted 6 h so a Sunday-evening US
   fight counts for Sunday's week). The champion is announced at the first settlement of the new week.
 
 ## Adding a boss

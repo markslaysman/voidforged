@@ -147,6 +147,19 @@ local function spawn_summoned(npc_id, x, y, z, h)
 end
 
 -- One affix, plus one per cfg.per_tiers tiers
+-- Zone-wide burst limit (HTL report 2026-12-13): at most cfg.burst_max Molten/Arcane pulses per
+-- cfg.burst_window seconds across every mob in the zone; the rest wait a second and try again.
+-- Module state is shared by every script in this zone's Lua state.
+local burst = { key = -1, n = 0 }
+local function burst_slot()
+    local win = cfg.burst_window or 2
+    local key = math.floor(os.time() / win)
+    if key ~= burst.key then burst.key, burst.n = key, 0 end
+    if burst.n >= (cfg.burst_max or 2) then return false end
+    burst.n = burst.n + 1
+    return true
+end
+
 function affixes.count_for_tier(tier)
     return 1 + math.floor((tier or 1) / (cfg.per_tiers or 100))
 end
@@ -409,9 +422,22 @@ function affixes.on_timer(e)
         eq.stop_timer(t)
         deal_pending(npc)
         return
-    elseif t == "affix_arcane" then
+    elseif t == "affix_molten" then
         eq.stop_timer(t)
         if npc:IsEngaged() then
+            if burst_slot() then
+                npc:Emote("'s body erupts with searing heat!")
+                npc:SpellFinished(SPELL.MOLTEN_PULSE, npc)
+            else
+                eq.set_timer("affix_molten", 1000)
+            end
+        end
+        return
+    elseif t == "affix_arcane" then
+        eq.stop_timer(t)
+        if npc:IsEngaged() and not burst_slot() then
+            eq.set_timer("affix_arcane", 1000)
+        elseif npc:IsEngaged() then
             npc:Emote(" unleashes spinning arcs of arcane energy!")
             npc:SpellFinished(SPELL.ARCANE_BOLTS, npc)
         end
@@ -446,8 +472,12 @@ function affixes.on_timer(e)
 
     for affix in string.gmatch(affixes.get(npc) or "", "[^,]+") do
         if affix == "Molten" and pulses % (cfg.molten_every or 1) == 0 then
-            npc:Emote("'s body erupts with searing heat!")
-            npc:SpellFinished(SPELL.MOLTEN_PULSE, npc)
+            if burst_slot() then
+                npc:Emote("'s body erupts with searing heat!")
+                npc:SpellFinished(SPELL.MOLTEN_PULSE, npc)
+            else
+                eq.set_timer("affix_molten", 1000)   -- zone-wide limit reached: wait a second
+            end
         elseif affix == "Arcane" and pulses % (cfg.arcane_every or 1) == 0 then
             -- Half a pulse after Molten, so the two never land in the same second
             eq.set_timer("affix_arcane", math.floor(cfg.pulse_ms / 2))
@@ -579,6 +609,12 @@ end
 
 -- Call from event_death (the NPC is still alive enough to cast)
 function affixes.on_death(npc)
+    -- 2026-12-14: event_death can fire again for each proc landing after the killing blow (fixed in C++ too,
+    -- NPC::Death). Run the death effects once per NPC, so one Molten death leaves one ember.
+    if npc:EntityVariableExists("affix_death_done") then
+        return
+    end
+    npc:SetEntityVariable("affix_death_done", "1")
     pending[npc:GetID()] = nil  -- its timer dies with it
     dealt[npc:GetID()] = nil
     -- 2026-12-08: raid portal bosses (instance version 50) leave no ember: it only killed players after the win

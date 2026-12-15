@@ -564,7 +564,22 @@ function ab.week_top(week)
     for id, name, p, c, n in get("ab_wktop_" .. week):gmatch("(%d+):([^:;]+):(%d+):(%d+):(%d+)") do
         out[#out + 1] = { id = tonumber(id), name = name, points = tonumber(p), correct = tonumber(c), picks = tonumber(n) }
     end
+    table.sort(out, ab.ranks_above)   -- lists saved before the hit-rate change come back in the new order
     return out
+end
+
+-- Ranked by hit rate (correct / picks). Fewer than cfg.ladder_min_picks picks sorts below everyone who has
+-- enough, so one lucky pick can't top the week. Ties: more correct picks, then more picks.
+function ab.hit_rate(e) return e.picks > 0 and math.floor(e.correct * 100 / e.picks) or 0 end
+function ab.qualifies(e) return e.picks >= (cfg.ladder_min_picks or 1) end
+function ab.ranks_above(x, y)
+    local qx, qy = ab.qualifies(x), ab.qualifies(y)
+    if qx ~= qy then return qx end
+    local rx, ry = x.correct * y.picks, y.correct * x.picks   -- exact compare of x.correct/x.picks vs y's
+    if rx ~= ry then return rx > ry end
+    if x.correct ~= y.correct then return x.correct > y.correct end
+    if x.picks ~= y.picks then return x.picks > y.picks end
+    return x.id < y.id
 end
 
 local function update_week_top(week, entries)
@@ -573,11 +588,7 @@ local function update_week_top(week, entries)
     for _, e in ipairs(entries) do by_id[e.id] = e end
     local list = {}
     for _, e in pairs(by_id) do list[#list + 1] = e end
-    table.sort(list, function(x, y)
-        if x.points ~= y.points then return x.points > y.points end
-        if x.correct ~= y.correct then return x.correct > y.correct end
-        return x.picks < y.picks
-    end)
+    table.sort(list, ab.ranks_above)
     local parts = {}
     for i = 1, math.min(10, #list) do
         local e = list[i]
@@ -705,8 +716,8 @@ function ab.settle(m)
     local last_week = tonumber(get("ab_last_week"))
     if ranked and last_week and week > last_week then
         local top = ab.week_top(last_week)[1]
-        if top then
-            announce(string.format("Weekly champion: %s, %d points (%d of %d picks right).", top.name, top.points, top.correct, top.picks))
+        if top and ab.qualifies(top) then
+            announce(string.format("Weekly champion: %s, %d%% (%d of %d picks right).", top.name, ab.hit_rate(top), top.correct, top.picks))
         end
     end
     if ranked and (not last_week or week > last_week) then set("ab_last_week", tostring(week)) end

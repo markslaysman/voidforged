@@ -18,15 +18,19 @@ return {
     -- Players arrive at the zone-in (x, y, z, heading)
     start = { 0, 250, 44, 256 },
     -- Where players go when the run is over: The Void, beside the Herald
-    hub = { zone_id = 459, x = 272.0, y = -195.95, z = -62.03, h = 457.75 },
-    return_after = 60,              -- seconds after the end before everyone is sent to the hub
+    hub = { zone_id = 459, x = 214.28, y = -72.35, z = -59.19, h = 240.75 },   -- the Herald of Events
+    close_seconds = 30,             -- after [abandon] or a GM "seb close", the instance shuts in this many seconds
+    gm_status = 100,                -- account status for the Herald's "seb close" GM command
+    return_after = 180,             -- seconds after the end before everyone left is sent to the hub (the Way Home portal is the normal exit)
+    remind_every = 120,             -- seconds between "the flag is up at..." reminders
 
     npc = {
         herald     = 1210100,  -- The Void: starts runs
         controller = 1210101,  -- invisible, runs the event (spawn2 at sebilis version 61)
         flag       = 1210102,  -- the Battlefield flag
+        exit       = 1210103,  -- Way Home portal (copy of the rift exit portal), spawns when the run ends
         trakanon   = 1210120,  -- copy of Trakanon 89154 (no loot)
-        raiders    = { 1210110, 1210111, 1210112, 1210113, 1210114 }, -- melee, caster, disruptor, elite, defender
+        raiders    = { 1210110, 1210111, 1210112, 1210113, 1210114 }, -- krup knight, krup shaman, ilis knight, bok shaman, dar knight
         -- the zone's own Trakanon spawns are removed from the instance
         zone_trak  = { 89154, 89181 },
     },
@@ -40,7 +44,7 @@ return {
         { name = "Arch Duke Iatol's tomb",    loc = { 243, -1310, -102, 0 } },
         { name = "the Brogg camp",            loc = { -727, -1109, -112, 0 } },
         { name = "Gruplinort's shrine",       loc = { -386, -977, -100, 0 } },
-        { name = "the golem bridge",          loc = { 133, -888, -6, 0 } },
+        { name = "the golem bridge",          loc = { 169.35, -786.49, -48.12, 184 } },   -- in-game #loc 12-15
         { name = "the froglok commander",     loc = { -333, -1198, -104, 0 } },
         { name = "Froggy's hideout",          loc = { 873, -913, -50, 0 } },
     },
@@ -67,17 +71,31 @@ return {
 
     camps_to_win = 4,       -- camp wins before Trakanon wakes
 
-    -- Difficulty: everything in the instance (zone mobs, raiders, Trakanon) is scaled as a rift tier
-    -- (rift_core.apply_tier_scaling). tier = tier_pct of the party's WEAKEST rift record, rounded down to
-    -- tier_step, at least tier_min. Zone mobs scale as trash, raiders as trash, Trakanon as a boss.
-    tier_pct  = 75,
-    tier_step = 10,
-    tier_min  = 10,
+    -- Difficulty: plain Sebilis mobs, no rift tiers or affixes. Zone mobs and raiders are rescaled to this level on spawn (npc:ScaleNPC, the server's level scaling table).
+    min_status = 100,  -- account status needed to see and start Seb (100 = GMs only while testing; 0 = everyone)
+    npc_level = 75,
+    -- HP and AC only (no damage, resists, penetration or affixes) raised to what a rift mob has at this tier,
+    -- applied on top of the level scaling with the rift's own formula (rift_core.apply_tier_scaling: HP x(1 + 0.15
+    -- per tier) times the high-tier trash ramp, AC x(1 + 0.03 per tier)). 0 = off.
+    hp_ac_tier      = 500,   -- zone mobs, raiders and Trakanon's adds
+    -- Trakanon: HP like a Rift Guardian at this tier (Guardian base HP x boss formula x Guardian high-tier ramp),
+    -- AC = his level 75 raid-boss AC x the tier's AC factor
+    trak_hp_ac_tier = 500,
+    trak_base_hp    = 100000, -- the Rift Guardian's base HP (npc_types 1200001)
 
     party_range = 150,      -- members this close to the Herald go in with the leader
 
-    -- Reward on killing Trakanon in time: a rift clear's shards and platinum at the run's tier, times
-    -- reward_mult (rift_core.grant_rewards), for every player in the instance. Nothing in Seb drops loot.
-    reward_mult = 2,
+    -- Rewards, Chronal Marks (Hold the Line's currency) to every player in the instance. Nothing in Seb drops loot.
+    -- per_flag on each camp taken (4 x 200), trakanon + in_time when Trakanon dies before the clock runs out
+    -- (a full clear = 1500), then speed_per_step for every full speed_step seconds left on the clock.
+    marks = {
+        currency_id    = 4,
+        currency_name  = "Chronal Marks",
+        per_flag       = 200,
+        trakanon       = 200,
+        in_time        = 500,
+        speed_step     = 300,   -- 5 minutes
+        speed_per_step = 100,
+    },
     announce = true,        -- server-wide message on a clear
 }

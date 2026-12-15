@@ -1,5 +1,5 @@
 -- ============================================================================
--- SEB: the Herald (npc_types 1210100), The Void
+-- Herald of Events (npc_types 1210100), The Void: event hub; Siege of Sebilis is its first event
 -- Deploy to: quests/thevoida/1210100.lua
 -- Starts a siege of Sebilis for the hailer's party and sends players back into a running one.
 -- ============================================================================
@@ -63,16 +63,17 @@ local function begin(npc, client)
     local party, skipped = party_of(npc, client)
     local ids = {}
     for _, m in ipairs(party) do ids[#ids + 1] = m:CharacterID() end
-    local tier = seb.tier_for(ids)
     local z = cfg.zone
     local inst = eq.create_instance(z.short_name, z.version, cfg.instance_seconds)
     if inst <= 0 then
         npc:Say("The way to Sebilis will not open. Try again in a moment.")
         return
     end
-    eq.set_data(seb.key_run(inst), #party .. "|" .. tier, tostring(cfg.instance_seconds))
-    npc:Say(string.format("%d of you, at tier %d. Take %d camps, then kill Trakanon, all within %d minutes. The clock starts when you arrive.",
-        #party, tier, cfg.camps_to_win, math.floor(cfg.time_limit / 60)))
+    eq.set_data(seb.key_run(inst), #party .. "|" .. client:CharacterID(), tostring(cfg.instance_seconds))
+    seb.add_run(inst)
+    eq.set_data("nozone_" .. inst, "1", tostring(cfg.instance_seconds))   -- players can't #zone out of a siege (C++ #zone check)
+    npc:Say(string.format("%d of you. Take %d camps, then kill Trakanon, all within %d minutes. The clock starts when you arrive.",
+        #party, cfg.camps_to_win, math.floor(cfg.time_limit / 60)))
     if #skipped > 0 then
         npc:Say(table.concat(skipped, ", ") .. " already " .. (#skipped == 1 and "has" or "have") .. " a siege going and stay behind.")
     end
@@ -87,10 +88,10 @@ end
 local function records(client)
     for _, b in ipairs({ { "solo", 1 }, { "group", 2 }, { "raid", 7 } }) do
         local v = eq.get_data(seb.key_best(b[2])) or ""
-        local secs, tier, names = v:match("^(%d+)|(%d+)|(.*)$")
+        local secs, names = v:match("^(%d+)|(.*)$")
         if secs then
-            client:Message(15, string.format("Fastest %s siege: %d:%02d at tier %s, %s.", b[1],
-                math.floor(secs / 60), secs % 60, tier, names))
+            client:Message(15, string.format("Fastest %s siege: %d:%02d, %s.", b[1],
+                math.floor(secs / 60), secs % 60, names))
         else
             client:Message(15, string.format("Fastest %s siege: none yet.", b[1]))
         end
@@ -99,16 +100,52 @@ end
 
 function event_say(e)
     local npc, client, msg = e.self, e.other, e.message
+    -- GM: "seb close <inst>" or "seb close all" ends stuck runs (no rewards)
+    if client:Admin() >= cfg.gm_status then
+        local arg = msg:lower():match("^%s*seb close%s+(%w+)")
+        if arg then
+            local list = arg == "all" and seb.runs() or { tonumber(arg) }
+            if #list == 0 or not list[1] then client:Message(15, "No open Seb runs."); return end
+            for _, inst in ipairs(list) do seb.close_run(inst) end
+            client:Message(15, string.format("Closed Seb run%s: %s. Players inside return to The Void; the instance shuts in %d s.",
+                #list == 1 and "" or "s", table.concat(list, ", "), cfg.close_seconds))
+            return
+        elseif msg:lower():match("^%s*seb runs") then
+            local list = seb.runs()
+            client:Message(15, #list == 0 and "No open Seb runs." or ("Open Seb runs: " .. table.concat(list, ", ")))
+            return
+        end
+    end
+    -- Seb is limited to accounts at cfg.min_status or above (GM testing)
+    if client:Admin() < (cfg.min_status or 0) then
+        if msg:findi("hail") then npc:Say("No events are open yet. Come back soon.") end
+        return
+    end
     if msg:findi("hail") then
+        -- Event hub: one link per event; add new events to this list as they are finished
+        npc:Say(string.format("%s. I keep the Void's events. Which one? %s", client:GetCleanName(),
+            link("Siege of Sebilis")))
+    elseif msg:findi("siege of sebilis") then
         npc:Say(string.format("%s. Sebilis is overrun again. Take back its old camps one by one, and Trakanon will come out to stop you.",
             client:GetCleanName()))
         if active_instance(client) then
-            npc:Say("Your siege is still going. " .. link("return") .. " to it.")
+            npc:Say("Your siege is still going. " .. link("return") .. " to it, or " .. link("abandon") .. " it (leader only, no rewards).")
         else
             npc:Say("Will you " .. link("begin") .. " a siege? I can tell you " .. link("how it works") .. " or show the " .. link("records") .. ".")
         end
     elseif msg:findi("begin") then
         begin(npc, client)
+    elseif msg:findi("abandon") then
+        local inst = active_instance(client)
+        if not inst then npc:Say("You have no siege going."); return end
+        local leader = seb.run_leader(inst)
+        if leader and leader ~= client:CharacterID() and client:Admin() < cfg.gm_status then
+            npc:Say("Only the one who began this siege can call it off.")
+            return
+        end
+        seb.close_run(inst)
+        eq.delete_data(seb.key_active(client:CharacterID()))
+        npc:Say("The siege is called off. Anyone still inside comes back here. You may " .. link("begin") .. " again in a moment.")
     elseif msg:findi("return") then
         local inst = active_instance(client)
         if not inst then npc:Say("You have no siege going."); return end
@@ -120,7 +157,9 @@ function event_say(e)
             cfg.waves_per_camp, cfg.camps_to_win))
         client:Message(15, string.format("Kill him within %d minutes of arriving. If everyone leaves the flag for %d seconds during a hold, that camp's waves start over.",
             math.floor(cfg.time_limit / 60), cfg.leave_seconds))
-        client:Message(15, "Everything in the siege is scaled to a rift tier: three quarters of your party's weakest rift record.")
+        local m = cfg.marks
+        client:Message(15, string.format("Everything inside is level %d. Each camp taken pays %d %s; killing Trakanon in time pays %d more, plus %d for every %d minutes left on the clock.",
+            cfg.npc_level, m.per_flag, m.currency_name, m.trakanon + m.in_time, m.speed_per_step, m.speed_step / 60))
     elseif msg:findi("records") then
         records(client)
     end

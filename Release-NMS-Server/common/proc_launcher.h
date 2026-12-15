@@ -88,7 +88,7 @@ protected:
 private:
 	static ProcLauncher s_launcher;
 #ifndef WIN32
-	uint32 m_signalCount;
+	volatile uint32 m_signalCount; // set from the SIGCHLD handler
 	static void HandleSigChild(int signum);
 #endif
 };

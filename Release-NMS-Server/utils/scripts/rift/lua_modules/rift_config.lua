@@ -106,7 +106,8 @@ return {
         molten_every = 2,
         arcane_every = 2,
         -- 2026-12-07: Supernova (Molten death) bursts from an invisible ember this long after the kill
-        molten_death_delay_ms = 3000,
+        molten_death_delay_ms = 4500,   -- 3000 -> 4500 2026-12-13 (HTL report: melee ate Supernova)
+        burst_max = 2, burst_window = 2,  -- zone-wide: max Molten/Arcane pulses per window (seconds)
         -- 2026-12-07: lasting nimbus per affix so players can spot the dangerous ones
         affix_nimbus = {
             Molten = 460,   -- Nimbus of the Molten Pyrilen
