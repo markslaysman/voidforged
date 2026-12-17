@@ -83,6 +83,86 @@ return {
     trak_hp_ac_tier = 500,
     trak_base_hp    = 100000, -- the Rift Guardian's base HP (npc_types 1200001)
 
+    -- DPS-timed HP (Exodus's model, user 2026-12-16): the run measures the party's damage per second per living
+    -- member (D) from the HP every non-pet NPC loses, then sizes raiders and Trakanon so a fight lasts a set time
+    -- whatever the party's gear. Until D exists (the first sample_seconds of fighting, normally the first camp's
+    -- clear) everything uses the hp_ac_tier HP above. Zone mobs keep the hp_ac_tier HP.
+    -- Each spawn uses D x members alive now (a party that loses people gets smaller HP).
+    -- After every wave: measured rate x share above D raises D (at most max_step x per wave, never more than
+    -- the measure itself); a wave that ran over slow_mult x wave_seconds at a rate under D lowers D to that rate,
+    -- never under floor_of_peak x the highest D. A mob losing more than gm_kill_pct of its max HP in one second
+    -- (a GM #kill) counts nothing. 0 for enabled = off (back to fixed hp_ac_tier HP).
+    dps_hp = {
+        enabled        = 1,
+        sample_seconds = 20,     -- seconds of fighting (any second the party did damage) before D is set
+        wave_seconds   = 45,     -- a whole wave's raiders, at D, die in this many seconds of fighting
+        trak_seconds   = 180,    -- Trakanon at D (his enrage is at 5:00)
+        share          = 0.9, max_step = 2, min_seconds = 10,
+        slow_mult      = 1.25, floor_of_peak = 0.75,
+        gm_kill_pct    = 60,
+        min_hp         = 20000,  -- no sized mob goes under this
+        zone_seconds   = 8,      -- each zone mob (resized when D is set, and every new spawn after)
+    },
+
+    -- The sample (Exodus's Captain Veyr): before the first flag, Captain Cuddles (Toybox teddy) stands at the zone-in. He can't
+    -- die (huge HP, healed every second) and never swings. The run's D is taken from window seconds of the
+    -- party's damage on him, starting at the first hit: each member's own damage in bins bins, middle two averaged.
+    -- Anti-cheat: a member who did under idle_pct percent of the best member's rate (holding back, or not hitting
+    -- at all) counts at the best member's rate. Nobody hits him for no_hit_seconds after he appears -> D is
+    -- floor_dps per member. During the sample, a member more than leash_radius from the zone-in is sent back.
+    -- The ratchet (dps_hp) keeps correcting D after every wave either way.
+    sample = {
+        npc            = 1210104,
+        loc            = { 4.10, 212.44, 37, 271 },  -- the entrance (in-game /loc 12-16); also the leash centre
+        window         = 20, bins = 4,
+        sample_hp      = 1000000000000000,
+        idle_pct       = 25,
+        floor_dps      = 250000,             -- per member (the low end of live parses, 12-16)
+        no_hit_seconds = 120,
+        leash_radius   = 150,
+    },
+
+    -- Mob damage (Exodus's model, user 2026-12-16): H = the party's median max HP, taken when Captain Cuddles's
+    -- parse ends. Every hit a Seb mob LANDS on a player becomes a share of that player's own max HP (rolled in the
+    -- band, percent): melee by trash (zone mobs, raiders) or boss (Trakanon), spell for a direct spell, dot per
+    -- DoT tick. Misses, dodges, parries, blocks and fully absorbed hits stay avoided (the engine never reports them).
+    -- No single hit takes more than ceiling percent. The mobs' own hit stats are set from the same bands x H (what
+    -- pets and mercs take), and spellscale is raised so a nuke is about the spell band of H before runes
+    -- (ref_nuke: a typical level-65 nuke's base damage). 0 for enabled = off.
+    damage = {
+        enabled  = 1,
+        melee    = { trash = { 4, 7 }, boss = { 10, 15 } },
+        spell    = { 8, 12 },
+        dot      = { 1, 2 },
+        ceiling  = 60,
+        ref_nuke = 2000,
+        -- Spell penetration for every Seb mob (12-16: Sunstrike and debuffs were resisted nearly every time):
+        -- their spells are this much harder to resist, as a tier-500 rift mob's (rift_config spell_penetration
+        -- caps at 3000; geared players have 1800-2000+ resists). 0 = off.
+        spell_penetration = 3000,
+    },
+
+    -- Caster pressure (user 12-16): Seb's casters were melee-interrupted out of almost every cast. Every engaged
+    -- caster (zone mob or raider of a class below) also lands a nuke of its class on its target every
+    -- every_min..every_max seconds, once H is measured. The spell goes off instantly (no cast bar, so no
+    -- interrupt); resists and spell reflect still apply, and a landed hit becomes the damage.spell share.
+    -- range: the target must be this close. 0 for enabled = off.
+    caster_nukes = {
+        enabled = 1, every_min = 8, every_max = 12, range = 200,
+        -- resist_adjust: added to the resist check (negative = harder to resist; 12-16 Sunstrike was resisted
+        -- nearly every time). Rift casters use -500 at tier 1 up to -3000 (rift_config spell_penetration).
+        resist_adjust = 0,   -- extra on top of spell_penetration (below), which every Seb mob already has
+        by_class = {
+            [2]  = { 329 },          -- cleric: Wrath
+            [6]  = { 1658 },         -- druid: Sunstrike
+            [10] = { 510 },          -- shaman: Blizzard Blast
+            [11] = { 7994 },         -- necromancer: Dread Pyre
+            [12] = { 1426, 1658 },   -- wizard: Ice Spear of Solist, Sunstrike
+            [13] = { 2540 },         -- magician: Shock of Fiery Blades
+            [14] = { 350 },          -- enchanter: Chaos Flux
+        },
+    },
+
     party_range = 150,      -- members this close to the Herald go in with the leader
 
     -- Rewards, Chronal Marks (Hold the Line's currency) to every player in the instance. Nothing in Seb drops loot.

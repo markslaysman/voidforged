@@ -71,6 +71,8 @@ return {
     start_pct     = 50,
     start_step    = 10,
     start_min     = 10,            -- also the start for a party member with no rift clears
+    -- Whose record sets the start: "weakest" (the original rule) or "average" (mean of the party's records)
+    start_from    = "average",
     -- step = step_pct of the start tier (at least step_min), so wave 10 lands near 95% of the rift best for
     -- everyone: best 100 -> 50, +5/wave, wave 10 = 95; best 500 -> 250, +25/wave, wave 10 = 475.
     step_pct      = 10,

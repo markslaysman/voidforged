@@ -176,14 +176,15 @@ function event_say(e)
         local mine = ls.start_tier_for({ client:CharacterID() })
         npc:Say("Come alone, with a group or with a raid. Your leader begins the stand for everyone in your party standing near me, "
             .. "and your number sets your bracket: solo, group or raid.")
-        npc:Say(string.format("The first wave matches half the rift record of the weakest among you, and each wave after is a tenth of that start fiercer, "
+        npc:Say(string.format("The first wave matches half the " .. (cfg.start_from == "average" and "average rift record of your party" or "rift record of the weakest among you") .. ", and each wave after is a tenth of that start fiercer, "
             .. "so you meet the first champion close to your rift best. Alone, you would start at tier %d and climb %d a wave, meeting it at tier %d.",
             mine, ls.step_for(mine), ls.tier_for(cfg.boss_every, mine)))
         npc:Say(string.format("Every wave you clear adds Chronal Marks to your pot. Every %dth wave a champion leads the charge: "
             .. "kill it and its escort and your pot is paid out. Once a day, the run in which you first bank pays double on every bank.", cfg.boss_every))
         npc:Say(string.format("Stay in the fight. Stray more than %d paces and the palace burns you, then drags you back. "
             .. "Raiders who can't reach you tear through the walls, and a wave left alive too long grows stronger.", cfg.arena.radius))
-        npc:Say("Fall, and your stand is over: there is no coming back, and whatever you hadn't banked is lost. "
+        npc:Say("Fall or leave, and your stand is over: there is no coming back in. You still share every wave your team "
+            .. "clears and everything it banks, paid to you here in The Void. "
             .. "The stand ends when no one is left. Records count the highest tier cleared, not the wave.")
 
     elseif msg:findi("records") then

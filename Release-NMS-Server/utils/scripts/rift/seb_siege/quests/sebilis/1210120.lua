@@ -10,6 +10,7 @@ function event_spawn(e)
     seb.scale(e.self, true)           -- loot stripped (scaled below instead of the level-75 trash scaling)
     e.self:ScaleNPC(seb.cfg.npc_level, false)   -- raid target -> raid-boss scaling row; abilities untouched
     seb.hp_ac_tier(e.self, seb.cfg.trak_hp_ac_tier, true)   -- 0 = off (seb_config)
+    seb.size_trak(e.self)   -- DPS-timed HP once the party's D is measured (seb_config dps_hp)
     portal.shared_spawn(e.self)
 end
 

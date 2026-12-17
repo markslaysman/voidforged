@@ -106,7 +106,7 @@ portal.BOSSES = {
     },
     vulak = {
         name = "Vulak`Aerr", tier = 2, npc_id = 124155, zone = "templeveeshan", zone_id = 124, spellscale = 200,
-        spawn = { -739.4, 517.2, 121, 510 }, entry = { -782, 208, 98.6, 11.1 },
+        spawn = { -739.4, 517.2, 121, 510 }, entry = { -739.18, 850.63, 124, 256.5 },
     },
     seru = {
         name = "Lord Inquisitor Seru", tier = 3, npc_id = 159691, zone = "sseru", zone_id = 159, spellscale = 200,

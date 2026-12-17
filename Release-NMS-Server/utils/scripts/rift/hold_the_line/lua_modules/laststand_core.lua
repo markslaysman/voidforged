@@ -35,7 +35,8 @@ function ls.key_best(bracket)           return "ls_best_" .. bracket end
 function ls.key_deepest(bracket, char)  return "ls_deepest_" .. bracket .. "_" .. char end
 function ls.key_daily(char_id)          return "ls_daily_" .. char_id end
 function ls.key_home(char_id)           return "ls_home_" .. char_id end
-function ls.key_fallen(inst, char_id)   return "ls_fallen_" .. inst .. "_" .. char_id end   -- died in this stand
+function ls.key_fallen(inst, char_id)   return "ls_fallen_" .. inst .. "_" .. char_id end   -- died (or left) in this stand
+function ls.key_seen(inst, char_id)     return "ls_seen_" .. inst .. "_" .. char_id end     -- stood in this stand
 function ls.key_owed(char_id)           return "ls_owed_" .. char_id end   -- "marks|plat" banked while out, paid in The Void
 ls.OWED_SIGNAL = 7301   -- cross-zone signal: The Void's player script pays what's owed now
 function ls.key_last(char_id)           return "ls_last_" .. char_id end
@@ -66,14 +67,18 @@ function ls.get_deepest(bracket, char_id)
     return tonumber(eq.get_data(ls.key_deepest(bracket, char_id))) or 0
 end
 
--- The run's first tier from its members' rift records (char ids): start_pct of the weakest, stepped down
+-- The run's first tier from its members' rift records (char ids): start_pct of the weakest (or of the
+-- average, with start_from = "average"), stepped down
 function ls.start_tier_for(char_ids)
-    local lowest
+    local lowest, total = nil, 0
     for _, id in ipairs(char_ids) do
         local d = rift.get_deepest(id)
+        total = total + d
         if not lowest or d < lowest then lowest = d end
     end
-    local t = math.floor((lowest or 0) * cfg.start_pct / 100 / cfg.start_step) * cfg.start_step
+    local base = lowest or 0
+    if cfg.start_from == "average" and #char_ids > 0 then base = total / #char_ids end
+    local t = math.floor(base * cfg.start_pct / 100 / cfg.start_step) * cfg.start_step
     return math.max(cfg.start_min, t)
 end
 
@@ -272,6 +277,7 @@ end
 -- After the mob's own event_spawn (scaling, affixes) has run: late enrage and aggro
 function ls.after_spawn(npc)
     if not S then return end
+    npc:SetSpecialAbility(21, 1)      -- SpecialAbility::FleeingImmunity: Hold the Line mobs never run
     enrage_npc(npc, S.enrage_steps)   -- late arrivals of an enraged wave come in enraged too
     aggro(npc)
 end
@@ -568,6 +574,30 @@ function ls.on_death(client)
     eq.set_data(ls.key_fallen(instance_id, id), "1", tostring(cfg.instance_seconds))
 end
 
+-- Leaving alive counts as falling (user 2026-12-15): anyone who has stood in this stand and is no longer in
+-- the zone is marked fallen, so they share what the team banks and can't come back in. Only players seen here
+-- count (ls_seen bucket, survives a quest reload), so a party member who never entered earns nothing.
+local function mark_absent(present)
+    local inst, here = eq.get_zone_instance_id(), {}
+    S.seen = S.seen or {}
+    for _, c in ipairs(present) do
+        local id = c:CharacterID()
+        here[id] = true
+        if not S.seen[id] then
+            S.seen[id] = true
+            eq.set_data(ls.key_seen(inst, id), "1", tostring(cfg.instance_seconds))
+        end
+    end
+    for _, id in ipairs(eq.get_characters_in_instance(inst) or {}) do
+        if not here[id] and eq.get_data(ls.key_fallen(inst, id)) ~= "1"
+            and (S.seen[id] or eq.get_data(ls.key_seen(inst, id)) == "1") then
+            if tonumber(eq.get_data(ls.key_active(id))) == inst then eq.delete_data(ls.key_active(id)) end
+            eq.set_data(ls.key_home(id), tostring(now()), "3600")
+            eq.set_data(ls.key_fallen(inst, id), "1", tostring(cfg.instance_seconds))
+        end
+    end
+end
+
 -- No rez (cfg.allow_rez false): anyone who died in this stand and is standing in it alive again was rezzed
 -- back in. They go to the Warden and stop counting. Kept in a bucket, so it holds through a quest reload.
 local function remove_rezzed(present)
@@ -694,6 +724,7 @@ function ls.tick(controller)
         local id = c:CharacterID()
         if not is_alive(c) and not S.dead_seen[id] then S.dead_seen[id] = true; ls.on_death(c) end
     end
+    mark_absent(present)
 
     if S.phase ~= "waiting" then
         -- Wipe: nobody alive inside for wipe_seconds

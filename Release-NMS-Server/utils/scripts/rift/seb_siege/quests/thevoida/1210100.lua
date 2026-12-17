@@ -1,11 +1,15 @@
 -- ============================================================================
--- Herald of Events (npc_types 1210100), The Void: event hub; Siege of Sebilis is its first event
+-- Herald of Events (npc_types 1210100), The Void: event hub for Siege of Sebilis and Exodus
 -- Deploy to: quests/thevoida/1210100.lua
 -- Starts a siege of Sebilis for the hailer's party and sends players back into a running one.
+-- Exodus (rift/exodus) lives in lua_modules/exodus_hub.lua; this script hands it its words, the greeting box and
+-- the claim on hail. Loaded with pcall: without the Exodus files the Herald runs Seb alone.
 -- ============================================================================
 
 local seb = require("seb_core")
 local cfg = seb.cfg
+local exo_ok, exhub = pcall(require, "exodus_hub")
+if not exo_ok then exhub = nil end
 
 local function link(text) return "[" .. eq.say_link(text, true, text) .. "]" end
 
@@ -98,8 +102,19 @@ local function records(client)
     end
 end
 
+-- Exodus's claim greeting box (a member owed marks from an Exodus that ended is greeted and paid on approach)
+function event_spawn(e)
+    if exhub then exhub.on_spawn(e.self) end
+end
+
+function event_enter(e)
+    if exhub then exhub.on_enter(e.self, e.other) end
+end
+
 function event_say(e)
     local npc, client, msg = e.self, e.other, e.message
+    -- Exodus first: its GM commands start "exo ", its links "exodus" (Seb's words below match anywhere in a line)
+    if exhub and exhub.on_say(npc, client, msg) then return end
     -- GM: "seb close <inst>" or "seb close all" ends stuck runs (no rewards)
     if client:Admin() >= cfg.gm_status then
         local arg = msg:lower():match("^%s*seb close%s+(%w+)")
@@ -116,16 +131,26 @@ function event_say(e)
             return
         end
     end
-    -- Seb is limited to accounts at cfg.min_status or above (GM testing)
-    if client:Admin() < (cfg.min_status or 0) then
-        if msg:findi("hail") then npc:Say("No events are open yet. Come back soon.") end
+    -- Seb is limited to accounts at cfg.min_status or above (GM testing); Exodus has its own switch (exo_mode)
+    local seb_open = client:Admin() >= (cfg.min_status or 0)
+    if msg:findi("hail") then
+        -- an Exodus claim (marks owed from an ended escape) is paid on any hail, open or not
+        if exhub then exhub.claim(client) end
+        -- Event hub: one link per event open to this player; add new events to this list as they are finished
+        local links = {}
+        if seb_open then links[#links + 1] = link("Siege of Sebilis") end
+        local ex = exhub and exhub.menu_link(client)
+        if ex then links[#links + 1] = ex end
+        if #links == 0 then
+            npc:Say("No events are open yet. Come back soon.")
+            return
+        end
+        npc:Say(string.format("%s. I keep the Void's events. Which one? %s", client:GetCleanName(),
+            table.concat(links, " ")))
         return
     end
-    if msg:findi("hail") then
-        -- Event hub: one link per event; add new events to this list as they are finished
-        npc:Say(string.format("%s. I keep the Void's events. Which one? %s", client:GetCleanName(),
-            link("Siege of Sebilis")))
-    elseif msg:findi("siege of sebilis") then
+    if not seb_open then return end
+    if msg:findi("siege of sebilis") then
         npc:Say(string.format("%s. Sebilis is overrun again. Take back its old camps one by one, and Trakanon will come out to stop you.",
             client:GetCleanName()))
         if active_instance(client) then

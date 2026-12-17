@@ -40,6 +40,16 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 | 927 | vfdraktharon | VF Drak'Tharon Keep | BYO (WoW map 600) | **never** | rebuilt 2026-12-15 from DrakTharon_72_Wing.wmo (the dungeon model) with exact placement: 112 spawns, deployed 2026-12-15 |
 | 996 | arttest | The Shattered Orrery | zone kit | Hailstone | GM-only test |
 
+### Instance versions of stock zones (event copies; no new client files)
+
+| Zone | Version | Used by | Ids | Notes |
+|---|---|---|---|---|
+| (rift zones) | 1 | rifts | | |
+| (raid zones) | 50 | raid portal | | |
+| anguish | 60 | Hold the Line | npc 1210000-12100xx, titles 300200-300205 | |
+| sebilis | 61 | Seb siege | | |
+| karnor | 62 | Exodus (rift/exodus) | npc + spawngroups 1210200-1210299 (1210200 unused: hub is the Herald of Events 1210100), faction 12102, titles 300206-300299 | added 2026-12-16, not installed yet |
+
 ## 2. Creatures (mob race -> creature)
 
 > **M2 display ids (from the 12-20 patch):** the "display N" below is the creature's local id in zonekit. The shipped
@@ -213,7 +223,7 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 | 10255 | Izam Elder (lightbird) | M2 Ryzom, display 256 | Ryzom Core (CC-BY-SA 3.0) | not yet | built 2026-12-10 (auto batch 2) |
 | 10256 | Javing Elder | M2 Ryzom, display 257 | Ryzom Core (CC-BY-SA 3.0) | not yet | built 2026-12-10 (auto batch 2) |
 | 10257 | Goo Bodoc (checked 12-10) | M2 Ryzom, display 258 | Ryzom Core (CC-BY-SA 3.0) | not yet | built 2026-12-10 (auto batch 2, goo look made by us) |
-| 10100 | Teddy Bear | M2 toy, display 100 | Sketchfab, theacidrose (CC BY 4.0) | not yet | Whymsydale; built 2026-12-10; toybox NPCs 1291000-1291012 |
+| 10100 | Teddy Bear | M2 toy, display 100 | Sketchfab, theacidrose (CC BY 4.0) | not yet | Whymsydale; built 2026-12-10; toybox NPCs 1291000-1291012; Captain_Cuddles 1210104 (Seb sample, size 9) |
 | 10101 | Rocking Unicorn (boss look, added horn) | M2 toy, display 101 | Grab3D (CC0) | not yet | Whymsydale; built 2026-12-10; toybox NPCs 1291000-1291012 |
 | 10102 | Toy Robot | M2 toy, display 102 | Grab3D (CC0) | not yet | Whymsydale; built 2026-12-10; toybox NPCs 1291000-1291012 |
 | 10103 | Jack in the Box | M2 toy, display 103 | Grab3D (CC0) | not yet | Whymsydale; built 2026-12-10; toybox NPCs 1291000-1291012 |
