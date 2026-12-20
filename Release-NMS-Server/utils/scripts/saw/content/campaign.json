@@ -1,0 +1,1650 @@
+{
+  "schema": 1,
+  "package": "stay-a-while",
+  "version": "0.1.0",
+  "nodes": {
+    "cain": {
+      "site": "H",
+      "name": "Deckard_Cant"
+    },
+    "mara": {
+      "site": "F",
+      "name": "Mara_the_Butcher"
+    },
+    "farmer": {
+      "site": "F",
+      "name": "Farmer_Till"
+    },
+    "seller": {
+      "site": "F",
+      "name": "Feed_Seller"
+    },
+    "guard": {
+      "site": "R",
+      "name": "Caravan_Guard"
+    },
+    "merchant": {
+      "site": "R",
+      "name": "Paper_Merchant"
+    },
+    "wanderer": {
+      "site": "R",
+      "name": "Dark_Wanderer"
+    },
+    "provisioner": {
+      "site": "R",
+      "name": "Roadside_Provisioner"
+    },
+    "quartermaster": {
+      "site": "F",
+      "name": "Hooded_Quartermaster"
+    },
+    "bovinius": {
+      "site": "S",
+      "name": "Bovinius"
+    },
+    "ritual": {
+      "site": "S",
+      "name": "Horadric_Altar"
+    },
+    "trial": {
+      "site": "S",
+      "name": "Trial_Standard"
+    },
+    "challenge": {
+      "site": "S",
+      "name": "Challenge_Stone"
+    },
+    "herald": {
+      "site": "S",
+      "name": "Ward_Stabilizer"
+    },
+    "envoy": {
+      "site": "D",
+      "name": "Captured_Moossenger"
+    },
+    "caretaker": {
+      "site": "D",
+      "name": "Ruins_Caretaker"
+    },
+    "scout": {
+      "site": "T",
+      "name": "Frightened_Scout"
+    },
+    "farmer2": {
+      "site": "F",
+      "name": "Farmer_Barrow"
+    },
+    "terror": {
+      "site": "T",
+      "name": "Terror_Ward"
+    },
+    "hatred": {
+      "site": "F",
+      "name": "Hatred_Ward"
+    },
+    "destruction": {
+      "site": "D",
+      "name": "Destruction_Ward"
+    },
+    "bandits": {
+      "site": "R",
+      "name": "Bandit_Supply_Camp"
+    },
+    "rustlers": {
+      "site": "S",
+      "name": "Disturbed_Seal"
+    },
+    "collector": {
+      "site": "R",
+      "name": "Infernal_Summons"
+    },
+    "banner": {
+      "site": "R",
+      "name": "Stolen_Banner"
+    },
+    "jailer": {
+      "site": "D",
+      "name": "Envoys_Jailer"
+    },
+    "ash": {
+      "site": "S",
+      "name": "Failed_Ritual"
+    },
+    "thief": {
+      "site": "F",
+      "name": "Page_Thiefs_Cache"
+    },
+    "cart": {
+      "site": "F",
+      "name": "Farm_cart"
+    },
+    "shed": {
+      "site": "F",
+      "name": "Farm_shed"
+    },
+    "fence": {
+      "site": "F",
+      "name": "Farm_fence"
+    },
+    "well": {
+      "site": "F",
+      "name": "Farm_well"
+    },
+    "bin": {
+      "site": "F",
+      "name": "Farm_bin"
+    },
+    "bedroll": {
+      "site": "R",
+      "name": "Wanderers_bedroll"
+    },
+    "chest": {
+      "site": "R",
+      "name": "Wanderers_chest"
+    },
+    "boots": {
+      "site": "R",
+      "name": "Wanderers_boots"
+    },
+    "toolroll": {
+      "site": "R",
+      "name": "Wanderers_toolroll"
+    },
+    "documents": {
+      "site": "R",
+      "name": "Wanderers_documents"
+    },
+    "notes": {
+      "site": "R",
+      "name": "Wanderers_notes"
+    },
+    "camp1": {
+      "site": "R",
+      "name": "Road_camp1"
+    },
+    "camp2": {
+      "site": "R",
+      "name": "Road_camp2"
+    },
+    "camp3": {
+      "site": "R",
+      "name": "Road_camp3"
+    },
+    "sack1": {
+      "site": "R",
+      "name": "Road_sack1"
+    },
+    "sack2": {
+      "site": "R",
+      "name": "Road_sack2"
+    },
+    "sack3": {
+      "site": "R",
+      "name": "Road_sack3"
+    },
+    "rack": {
+      "site": "R",
+      "name": "Road_rack"
+    },
+    "invoice": {
+      "site": "R",
+      "name": "Road_invoice"
+    },
+    "feed1": {
+      "site": "R",
+      "name": "Road_feed1"
+    },
+    "feed2": {
+      "site": "R",
+      "name": "Road_feed2"
+    },
+    "scout1": {
+      "site": "T",
+      "name": "Terror_scout1"
+    },
+    "scout2": {
+      "site": "T",
+      "name": "Terror_scout2"
+    },
+    "scout3": {
+      "site": "T",
+      "name": "Terror_scout3"
+    },
+    "noise1": {
+      "site": "T",
+      "name": "Terror_noise1"
+    },
+    "noise2": {
+      "site": "T",
+      "name": "Terror_noise2"
+    },
+    "noise3": {
+      "site": "T",
+      "name": "Terror_noise3"
+    },
+    "false_note": {
+      "site": "F",
+      "name": "Disputed_false_note"
+    },
+    "stash": {
+      "site": "F",
+      "name": "Disputed_stash"
+    },
+    "cut_fence": {
+      "site": "F",
+      "name": "Disputed_cut_fence"
+    },
+    "waystone1": {
+      "site": "D",
+      "name": "Broken_waystone1"
+    },
+    "waystone2": {
+      "site": "D",
+      "name": "Broken_waystone2"
+    },
+    "waystone3": {
+      "site": "D",
+      "name": "Broken_waystone3"
+    },
+    "braces": {
+      "site": "D",
+      "name": "Broken_braces"
+    },
+    "calf": {
+      "site": "S",
+      "name": "Stone_calf"
+    },
+    "pasture": {
+      "site": "S",
+      "name": "Stone_pasture"
+    },
+    "milk": {
+      "site": "S",
+      "name": "Stone_milk"
+    },
+    "pail": {
+      "site": "S",
+      "name": "Stone_pail"
+    },
+    "crown": {
+      "site": "S",
+      "name": "Stone_crown"
+    },
+    "ward1": {
+      "site": "S",
+      "name": "Ritual_ward1"
+    },
+    "ward2": {
+      "site": "S",
+      "name": "Ritual_ward2"
+    },
+    "ward3": {
+      "site": "S",
+      "name": "Ritual_ward3"
+    },
+    "brazier": {
+      "site": "R",
+      "name": "Ritual_brazier"
+    }
+  },
+  "quests": [
+    {
+      "id": "A1.1",
+      "title": "Stay a While",
+      "requires": [],
+      "dialogue": "\"Stay a while and listen. Please. The others have stopped.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "I will listen",
+          "response": "Your journal begins. Ask me about the manuscript, cattle, and Wymsidale.",
+          "id": "A1.1.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Ask about the manuscript",
+          "response": "I sold a box of notes. The buyer described them as wrapping paper.",
+          "id": "A1.1.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Ask about the cattle",
+          "response": "Polearms are not ordinary agricultural equipment.",
+          "id": "A1.1.2.2",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Ask about Wymsidale",
+          "response": "A pastoral realm lies beyond an old Horadric passage. We must find it.",
+          "id": "A1.1.2.3",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "mara",
+          "label": "Ask about missing deliveries",
+          "response": "Take this delivery ledger. Examine the cart, shed and fence.",
+          "id": "A1.1.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A1.2",
+      "title": "Fresh Meat, Old Paper",
+      "requires": [
+        "A1.1"
+      ],
+      "dialogue": "\"If that page is a prophecy, tell it to stop predicting things on my wrapping paper.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "cart",
+          "label": "Recover the greasy page",
+          "response": "Recover the greasy page recorded in your field journal.",
+          "id": "A1.2.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "shed",
+          "label": "Inspect the feed shed",
+          "response": "Inspect the feed shed recorded in your field journal.",
+          "id": "A1.2.1.2",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "fence",
+          "label": "Recover the torn invoice",
+          "response": "Recover the torn invoice recorded in your field journal.",
+          "id": "A1.2.1.3",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "mara",
+          "label": "Compare the invoice",
+          "response": "The paper merchant travels the western road. Start there.",
+          "id": "A1.2.2.1",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "id": "A1.3",
+      "title": "The Scroll of Inconvenience",
+      "requires": [
+        "A1.2"
+      ],
+      "dialogue": "Chest label: \"Valuable Ancient Knowledge / Kindling.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "merchant",
+          "label": "Ask about the stolen manuscript",
+          "response": "Ask about the stolen manuscript recorded in your field journal.",
+          "id": "A1.3.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "encounter",
+          "node": "bandits",
+          "event": "scavengers",
+          "label": "Recover four scraps from scavengers",
+          "id": "A1.3.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "documents",
+          "label": "Open the document chest",
+          "response": "The four scraps form a leaf describing witnesses to a hooded traveler.",
+          "id": "A1.3.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A1.4",
+      "title": "Witnesses to the Moo",
+      "requires": [
+        "A1.3"
+      ],
+      "dialogue": "\"A cow buying polearms? Clearly a man in disguise. A very committed man.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "guard",
+          "label": "Ask about a two-legged cow",
+          "response": "Ask about a two-legged cow recorded in your field journal.",
+          "id": "A1.4.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "farmer",
+          "label": "Ask about missing polearms",
+          "response": "Ask about missing polearms recorded in your field journal.",
+          "id": "A1.4.1.2",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "seller",
+          "label": "Ask about hoofprint orders",
+          "response": "Ask about hoofprint orders recorded in your field journal.",
+          "id": "A1.4.1.3",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Submit witness statements",
+          "response": "At the stones, follow this order: Calf, Pasture, Milk, Pail, Crown.",
+          "id": "A1.4.2.1",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "id": "A1.5",
+      "title": "Five Stones, One Footnote",
+      "requires": [
+        "A1.4"
+      ],
+      "dialogue": "Can't's note: \"The last symbol may mean crown, coronation, or unusually expensive hat.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Read the journal clue",
+          "response": "The calf finds pasture; pasture gives milk; milk fills the pail; the pail feeds the crown.",
+          "id": "A1.5.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "puzzle",
+          "node": "ritual",
+          "label": "Solve the five-stone sequence",
+          "sequence": [
+            "calf",
+            "pasture",
+            "milk",
+            "pail",
+            "crown"
+          ],
+          "id": "A1.5.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Inspect the hoofprint",
+          "response": "The inscription refers to a traveler carrying a leg and a tome.",
+          "id": "A1.5.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A1.6",
+      "title": "A Very Bovine Omen",
+      "requires": [
+        "A1.5"
+      ],
+      "dialogue": "\"The hoofprint proves nothing. The signed livestock requisition is admittedly more troubling.\"",
+      "steps": [
+        {
+          "kind": "encounter",
+          "node": "rustlers",
+          "event": "rustlers",
+          "label": "Examine the disturbed seal",
+          "id": "A1.6.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "rustlers",
+          "label": "Read the dispatch",
+          "response": "Read the dispatch recorded in your field journal.",
+          "id": "A1.6.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Report the bovine omen",
+          "response": "Report the bovine omen recorded in your field journal.",
+          "id": "A1.6.3.1",
+          "phase": 3
+        }
+      ],
+      "reward_act": 1
+    },
+    {
+      "id": "A2.1",
+      "title": "A Hood, a Stone, a Terrible Idea",
+      "requires": [
+        "A1.6"
+      ],
+      "dialogue": "\"A hooded traveler with a red stone? That has never ended badly in any book I finished.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Accept the Wanderer investigation",
+          "response": "Accept the Wanderer investigation recorded in your field journal.",
+          "id": "A2.1.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "camp1",
+          "label": "Inspect roadside camp one",
+          "response": "Inspect roadside camp one recorded in your field journal.",
+          "id": "A2.1.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "camp2",
+          "label": "Inspect roadside camp two",
+          "response": "Inspect roadside camp two recorded in your field journal.",
+          "id": "A2.1.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "camp3",
+          "label": "Recover the provisioner's receipt",
+          "response": "Recover the provisioner's receipt recorded in your field journal.",
+          "id": "A2.1.4.1",
+          "phase": 4
+        },
+        {
+          "kind": "talk",
+          "node": "provisioner",
+          "label": "Locate the Wanderer",
+          "response": "Locate the Wanderer recorded in your field journal.",
+          "id": "A2.1.5.1",
+          "phase": 5
+        }
+      ]
+    },
+    {
+      "id": "A2.2",
+      "title": "Inventory Full",
+      "requires": [
+        "A2.1"
+      ],
+      "dialogue": "\"I had to choose between the ancient tome and six pairs of boots. The boots had potential.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "wanderer",
+          "label": "Ask about the failed ritual",
+          "response": "Ask about the failed ritual recorded in your field journal.",
+          "id": "A2.2.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "bedroll",
+          "label": "Inspect the bedroll",
+          "response": "Inspect the bedroll recorded in your field journal.",
+          "id": "A2.2.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "chest",
+          "label": "Inspect the broken chest",
+          "response": "Inspect the broken chest recorded in your field journal.",
+          "id": "A2.2.2.2",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "boots",
+          "label": "Inspect the discarded boots",
+          "response": "Inspect the discarded boots recorded in your field journal.",
+          "id": "A2.2.2.3",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "wanderer",
+          "label": "Identify the ingredient buyers",
+          "response": "The guard has the leg. The feed seller has the tome. Take my blank ledger for the exchange.",
+          "id": "A2.2.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A2.3",
+      "title": "Wirt's Other Leg",
+      "requires": [
+        "A2.2"
+      ],
+      "dialogue": "\"Authenticity guaranteed. Which Wirt? The receipt does not specify.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "guard",
+          "label": "Ask for Wirt's Other Leg",
+          "response": "Ask for Wirt's Other Leg recorded in your field journal.",
+          "id": "A2.3.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "toolroll",
+          "label": "Recover the tool roll",
+          "response": "Recover the tool roll recorded in your field journal.",
+          "id": "A2.3.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "guard",
+          "label": "Exchange the tool roll",
+          "response": "Wirt's Other Leg is safely registered in your journal.",
+          "id": "A2.3.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A2.4",
+      "title": "Tome Sweet Tome",
+      "requires": [
+        "A2.2"
+      ],
+      "dialogue": "Margin note: \"Town portal charges: zero. Outstanding hay charges: considerable.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "seller",
+          "label": "Ask for the portal tome",
+          "response": "Ask for the portal tome recorded in your field journal.",
+          "id": "A2.4.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "well",
+          "label": "Recover the well page",
+          "response": "Recover the well page recorded in your field journal.",
+          "id": "A2.4.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "bin",
+          "label": "Recover the feed-bin page",
+          "response": "Recover the feed-bin page recorded in your field journal.",
+          "id": "A2.4.2.2",
+          "phase": 2
+        },
+        {
+          "kind": "encounter",
+          "node": "thief",
+          "event": "page_thief",
+          "label": "Recover the stolen page",
+          "id": "A2.4.2.3",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "seller",
+          "label": "Exchange the blank ledger",
+          "response": "The restored Tome of Questionable Portals is safely registered.",
+          "id": "A2.4.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A2.5",
+      "title": "Please Do Not Put That in the Fire",
+      "requires": [
+        "A2.3",
+        "A2.4"
+      ],
+      "dialogue": "\"I followed every instruction except the part about the cube. I thought that was a serving suggestion.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Read the Wanderer's recipe",
+          "response": "Read the Wanderer's recipe recorded in your field journal.",
+          "id": "A2.5.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "encounter",
+          "node": "ash",
+          "event": "ash_imps",
+          "label": "Place leg and tome on the altar",
+          "id": "A2.5.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Inspect the residual rune",
+          "response": "The missing ingredient is a Horadric vessel. Your leg and tome are returned.",
+          "id": "A2.5.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A2.6",
+      "title": "The Repair Bill",
+      "requires": [
+        "A2.5"
+      ],
+      "dialogue": "\"The late fee is your soul.\" / Wanderer: \"Can we put that on the repair bill?\"",
+      "steps": [
+        {
+          "kind": "encounter",
+          "node": "collector",
+          "event": "collector",
+          "label": "Confront the repossession agent",
+          "id": "A2.6.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "collector",
+          "label": "Read the requisition",
+          "response": "Read the requisition recorded in your field journal.",
+          "id": "A2.6.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Report the repair bill",
+          "response": "Report the repair bill recorded in your field journal.",
+          "id": "A2.6.3.1",
+          "phase": 3
+        }
+      ],
+      "reward_act": 2
+    },
+    {
+      "id": "A3.1",
+      "title": "A Relic in the Feed Shed",
+      "requires": [
+        "A2.6"
+      ],
+      "dialogue": "\"It turns one sack of oats into three sacks of disappointment. I assumed it was antique.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "mara",
+          "label": "Show the vessel sketch",
+          "response": "Show the vessel sketch recorded in your field journal.",
+          "id": "A3.1.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "bin",
+          "label": "Inspect the ornate feed bin",
+          "response": "Inspect the ornate feed bin recorded in your field journal.",
+          "id": "A3.1.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "farmer",
+          "label": "Investigate the missing feed",
+          "response": "Investigate the missing feed recorded in your field journal.",
+          "id": "A3.1.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A3.2",
+      "title": "The Moo Order",
+      "requires": [
+        "A3.1"
+      ],
+      "dialogue": "Invoice recipient: \"Definitely Human Agricultural Services.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "sack1",
+          "label": "Follow the first feed sack",
+          "response": "Follow the first feed sack recorded in your field journal.",
+          "id": "A3.2.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "sack2",
+          "label": "Follow the second feed sack",
+          "response": "Follow the second feed sack recorded in your field journal.",
+          "id": "A3.2.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "sack3",
+          "label": "Follow the third feed sack",
+          "response": "Follow the third feed sack recorded in your field journal.",
+          "id": "A3.2.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "invoice",
+          "label": "Read the weapons invoice",
+          "response": "Read the weapons invoice recorded in your field journal.",
+          "id": "A3.2.4.1",
+          "phase": 4
+        },
+        {
+          "kind": "talk",
+          "node": "rack",
+          "label": "Inspect the polearm rack",
+          "response": "Inspect the polearm rack recorded in your field journal.",
+          "id": "A3.2.4.2",
+          "phase": 4
+        },
+        {
+          "kind": "encounter",
+          "node": "bandits",
+          "event": "supply_thieves",
+          "label": "Recover four stamped orders",
+          "id": "A3.2.5.1",
+          "phase": 5
+        },
+        {
+          "kind": "talk",
+          "node": "invoice",
+          "label": "Identify the quartermaster",
+          "response": "The orders bear the claimant's seal, not the quartermaster's.",
+          "id": "A3.2.6.1",
+          "phase": 6
+        }
+      ]
+    },
+    {
+      "id": "A3.3",
+      "title": "The Most Suspicious Disguise",
+      "requires": [
+        "A3.2"
+      ],
+      "dialogue": "\"Moo.\" / \"You just asked for a requisition number.\" / \"Moo, respectfully.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "quartermaster",
+          "label": "Present the stamped orders",
+          "response": "Present the stamped orders recorded in your field journal.",
+          "id": "A3.3.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "feed1",
+          "label": "Recover feed bundle one",
+          "response": "Recover feed bundle one recorded in your field journal.",
+          "id": "A3.3.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "feed2",
+          "label": "Recover feed bundle two",
+          "response": "Recover feed bundle two recorded in your field journal.",
+          "id": "A3.3.2.2",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "farmer",
+          "label": "Return the feed",
+          "response": "The emptied Horadric Cuboid is yours to carry.",
+          "id": "A3.3.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "quartermaster",
+          "label": "Present the Cuboid",
+          "response": "Bovinius will receive you at the standing stones.",
+          "id": "A3.3.4.1",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "id": "A3.4",
+      "title": "The Right to Bear Polearms",
+      "requires": [
+        "A3.3"
+      ],
+      "dialogue": "\"You bring a leg. You bring a book. Then you act surprised when we are upset.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Hear the Moo Order's grievance",
+          "response": "Hear the Moo Order's grievance recorded in your field journal.",
+          "id": "A3.4.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Identify the rogue seal",
+          "response": "Identify the rogue seal recorded in your field journal.",
+          "id": "A3.4.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Accept the trial",
+          "response": "Accept the trial recorded in your field journal.",
+          "id": "A3.4.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A3.5",
+      "title": "Trial by Cattle",
+      "requires": [
+        "A3.4"
+      ],
+      "dialogue": "\"Acceptable. Your footwork suggests you have fled cattle before.\"",
+      "steps": [
+        {
+          "kind": "encounter",
+          "node": "trial",
+          "event": "trial",
+          "label": "Begin the nonlethal trial",
+          "id": "A3.5.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Receive permission to carry the Cuboid",
+          "response": "Receive permission to carry the Cuboid recorded in your field journal.",
+          "id": "A3.5.2.1",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "id": "A3.6",
+      "title": "You Have Quite a Treasure There",
+      "requires": [
+        "A3.5"
+      ],
+      "dialogue": "\"You have quite a treasure there in that Horadric Cuboid. Please do not put oats in it again.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Present and clean the Cuboid",
+          "response": "Present and clean the Cuboid recorded in your field journal.",
+          "id": "A3.6.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Place the leg and tome inside",
+          "response": "Place the leg and tome inside recorded in your field journal.",
+          "id": "A3.6.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Read the Terror inscription",
+          "response": "Read the Terror inscription recorded in your field journal.",
+          "id": "A3.6.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Read the Hatred inscription",
+          "response": "Read the Hatred inscription recorded in your field journal.",
+          "id": "A3.6.3.2",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Read the Destruction inscription",
+          "response": "Read the Destruction inscription recorded in your field journal.",
+          "id": "A3.6.3.3",
+          "phase": 3
+        }
+      ],
+      "reward_act": 3
+    },
+    {
+      "id": "A4.1",
+      "title": "Terror Has a Soundtrack",
+      "requires": [
+        "A3.6"
+      ],
+      "dialogue": "\"I heard scratching beneath the earth.\" / \"That was my shovel.\" / \"Then explain the choir.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "scout1",
+          "label": "Reassure the first expedition member",
+          "response": "Reassure the first expedition member recorded in your field journal.",
+          "id": "A4.1.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "scout2",
+          "label": "Reassure the second expedition member",
+          "response": "Reassure the second expedition member recorded in your field journal.",
+          "id": "A4.1.1.2",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "scout3",
+          "label": "Reassure the third expedition member",
+          "response": "Reassure the third expedition member recorded in your field journal.",
+          "id": "A4.1.1.3",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "noise1",
+          "label": "Inspect the first noise",
+          "response": "Inspect the first noise recorded in your field journal.",
+          "id": "A4.1.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "noise2",
+          "label": "Inspect the second noise",
+          "response": "Inspect the second noise recorded in your field journal.",
+          "id": "A4.1.2.2",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "noise3",
+          "label": "Inspect the third noise",
+          "response": "Inspect the third noise recorded in your field journal.",
+          "id": "A4.1.2.3",
+          "phase": 2
+        },
+        {
+          "kind": "encounter",
+          "node": "terror",
+          "event": "dreadablo",
+          "label": "Confront Dreadablo",
+          "id": "A4.1.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "terror",
+          "label": "Repair the Terror ward",
+          "response": "Repair the Terror ward recorded in your field journal.",
+          "id": "A4.1.4.1",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "id": "A4.2",
+      "title": "The Lord of Petty Grievances",
+      "requires": [
+        "A3.6"
+      ],
+      "dialogue": "\"He moved my fence.\" / \"She called my prize bull ordinary.\" / Mephistmoo: \"My work here was barely necessary.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "farmer",
+          "label": "Hear Till's accusation",
+          "response": "Hear Till's accusation recorded in your field journal.",
+          "id": "A4.2.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "farmer2",
+          "label": "Hear Barrow's accusation",
+          "response": "Hear Barrow's accusation recorded in your field journal.",
+          "id": "A4.2.1.2",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "cut_fence",
+          "label": "Inspect the cut fence",
+          "response": "Inspect the cut fence recorded in your field journal.",
+          "id": "A4.2.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "false_note",
+          "label": "Read the false delivery note",
+          "response": "Read the false delivery note recorded in your field journal.",
+          "id": "A4.2.2.2",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "stash",
+          "label": "Inspect the hidden stash",
+          "response": "Inspect the hidden stash recorded in your field journal.",
+          "id": "A4.2.2.3",
+          "phase": 2
+        },
+        {
+          "kind": "encounter",
+          "node": "hatred",
+          "event": "mephistmoo",
+          "label": "Present evidence and reveal Mephistmoo",
+          "id": "A4.2.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "hatred",
+          "label": "Repair the Hatred ward",
+          "response": "Repair the Hatred ward recorded in your field journal.",
+          "id": "A4.2.4.1",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "id": "A4.3",
+      "title": "Baa'l, Destroyer of Fences",
+      "requires": [
+        "A3.6"
+      ],
+      "dialogue": "\"The text said a great horned destroyer.\" / \"It did not specify height.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "waystone1",
+          "label": "Inspect waystone one",
+          "response": "Inspect waystone one recorded in your field journal.",
+          "id": "A4.3.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "waystone2",
+          "label": "Inspect waystone two",
+          "response": "Inspect waystone two recorded in your field journal.",
+          "id": "A4.3.1.2",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "waystone3",
+          "label": "Inspect waystone three",
+          "response": "Inspect waystone three recorded in your field journal.",
+          "id": "A4.3.1.3",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "braces",
+          "label": "Recover three repair braces",
+          "response": "Recover three repair braces recorded in your field journal.",
+          "id": "A4.3.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "destruction",
+          "label": "Fit the repair braces",
+          "response": "Fit the repair braces recorded in your field journal.",
+          "id": "A4.3.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "encounter",
+          "node": "destruction",
+          "event": "baal",
+          "label": "Confront Baa'l",
+          "id": "A4.3.4.1",
+          "phase": 4
+        },
+        {
+          "kind": "talk",
+          "node": "destruction",
+          "label": "Repair the Destruction ward",
+          "response": "Repair the Destruction ward recorded in your field journal.",
+          "id": "A4.3.5.1",
+          "phase": 5
+        }
+      ]
+    },
+    {
+      "id": "A4.4",
+      "title": "The Footnote Was a Warning",
+      "requires": [
+        "A4.1",
+        "A4.2",
+        "A4.3"
+      ],
+      "dialogue": "\"It says 'do not synchronize unattended.' I have brought you, so technically my scholarship is improving.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Compare the restored inscriptions",
+          "response": "Compare the restored inscriptions recorded in your field journal.",
+          "id": "A4.4.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Read the omitted footnote",
+          "response": "Synchronizing the restored wards will expel their corrupter. We must prepare before we begin.",
+          "id": "A4.4.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Read the Moo Order's message",
+          "response": "Read the Moo Order's message recorded in your field journal.",
+          "id": "A4.4.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A4.5",
+      "title": "A Town Worth Staying For",
+      "requires": [
+        "A4.4"
+      ],
+      "dialogue": "\"I brought bandages.\" / Wanderer: \"I brought boots.\" / Bovinius: \"We have discussed the boots.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "mara",
+          "label": "Collect prepared provisions",
+          "response": "Collect prepared provisions recorded in your field journal.",
+          "id": "A4.5.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "herald",
+          "label": "Deliver provisions",
+          "response": "Deliver provisions recorded in your field journal.",
+          "id": "A4.5.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "wanderer",
+          "label": "Request the reliable ritual notes",
+          "response": "Request the reliable ritual notes recorded in your field journal.",
+          "id": "A4.5.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "notes",
+          "label": "Recover the reliable notes",
+          "response": "Recover the reliable notes recorded in your field journal.",
+          "id": "A4.5.4.1",
+          "phase": 4
+        },
+        {
+          "kind": "talk",
+          "node": "herald",
+          "label": "Deliver ritual notes",
+          "response": "Deliver ritual notes recorded in your field journal.",
+          "id": "A4.5.5.1",
+          "phase": 5
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Obtain the ward standard",
+          "response": "Obtain the ward standard recorded in your field journal.",
+          "id": "A4.5.6.1",
+          "phase": 6
+        },
+        {
+          "kind": "talk",
+          "node": "herald",
+          "label": "Set the ward standard",
+          "response": "Set the ward standard recorded in your field journal.",
+          "id": "A4.5.7.1",
+          "phase": 7
+        }
+      ]
+    },
+    {
+      "id": "A4.6",
+      "title": "Stay a While and Hold the Line",
+      "requires": [
+        "A4.5"
+      ],
+      "dialogue": "\"For once, I know exactly what happens next.\" / A distant moo answers. / \"Approximately.\"",
+      "steps": [
+        {
+          "kind": "encounter",
+          "node": "herald",
+          "event": "hold_line",
+          "label": "Begin ward synchronization",
+          "id": "A4.6.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Report the Herald's defeat",
+          "response": "Report the Herald's defeat recorded in your field journal.",
+          "id": "A4.6.2.1",
+          "phase": 2
+        }
+      ],
+      "reward_act": 4
+    },
+    {
+      "id": "A5.1",
+      "title": "An Audience with the Herd",
+      "requires": [
+        "A4.6"
+      ],
+      "dialogue": "\"There is no cow level. There is a border policy.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Hear the terms of entry",
+          "response": "Hear the terms of entry recorded in your field journal.",
+          "id": "A5.1.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Read Can't's safe-passage explanation",
+          "response": "Read Can't's safe-passage explanation recorded in your field journal.",
+          "id": "A5.1.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Accept the provisional writ",
+          "response": "Accept the provisional writ recorded in your field journal.",
+          "id": "A5.1.3.1",
+          "phase": 3
+        }
+      ]
+    },
+    {
+      "id": "A5.2",
+      "title": "Capture the Flag, Respectfully",
+      "requires": [
+        "A5.1"
+      ],
+      "dialogue": "\"Do not drag it. Do not dye it. Do not equip it as a cape.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "banner",
+          "label": "Inspect the banner rack",
+          "response": "Inspect the banner rack recorded in your field journal.",
+          "id": "A5.2.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "encounter",
+          "node": "banner",
+          "event": "banner_thief",
+          "label": "Defeat the Banner Thief",
+          "id": "A5.2.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "banner",
+          "label": "Recover the Royal Pasture Standard",
+          "response": "Recover the Royal Pasture Standard recorded in your field journal.",
+          "id": "A5.2.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Return the royal standard",
+          "response": "Return the royal standard recorded in your field journal.",
+          "id": "A5.2.4.1",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "id": "A5.3",
+      "title": "The Missing Moossenger",
+      "requires": [
+        "A5.1"
+      ],
+      "dialogue": "\"They demanded the location of our capital. I said moo for six hours.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "envoy",
+          "label": "Locate the captured envoy",
+          "response": "Locate the captured envoy recorded in your field journal.",
+          "id": "A5.3.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "encounter",
+          "node": "jailer",
+          "event": "jailer",
+          "label": "Defeat the envoy's jailer",
+          "id": "A5.3.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "envoy",
+          "label": "Unlock the pen",
+          "response": "Unlock the pen recorded in your field journal.",
+          "id": "A5.3.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "envoy",
+          "label": "Receive the challenge seal",
+          "response": "Receive the challenge seal recorded in your field journal.",
+          "id": "A5.3.4.1",
+          "phase": 4
+        }
+      ]
+    },
+    {
+      "id": "A5.4",
+      "title": "The King Who Wasn't",
+      "requires": [
+        "A5.2",
+        "A5.3"
+      ],
+      "dialogue": "\"I am king by right of conquest!\" / Bovinius: \"Your application was incomplete.\"",
+      "steps": [
+        {
+          "kind": "encounter",
+          "node": "challenge",
+          "event": "king",
+          "label": "Issue the challenge",
+          "id": "A5.4.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "bovinius",
+          "label": "Ratify the writ",
+          "response": "Ratify the writ recorded in your field journal.",
+          "id": "A5.4.2.1",
+          "phase": 2
+        }
+      ]
+    },
+    {
+      "id": "A5.5",
+      "title": "The Correct Recipe",
+      "requires": [
+        "A5.4"
+      ],
+      "dialogue": "\"Whatever happens, do not interrupt me. Yes, I checked that one.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Place the leg and tome in the Cuboid",
+          "response": "Place the leg and tome in the Cuboid recorded in your field journal.",
+          "id": "A5.5.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Present the writ and royal standard",
+          "response": "Present the writ and royal standard recorded in your field journal.",
+          "id": "A5.5.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Attune the Terror ward",
+          "response": "Attune the Terror ward recorded in your field journal.",
+          "id": "A5.5.3.1",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Attune the Hatred ward",
+          "response": "Attune the Hatred ward recorded in your field journal.",
+          "id": "A5.5.3.2",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Attune the Destruction ward",
+          "response": "Attune the Destruction ward recorded in your field journal.",
+          "id": "A5.5.3.3",
+          "phase": 3
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Read the complete instructions",
+          "response": "Read the complete instructions recorded in your field journal.",
+          "id": "A5.5.4.1",
+          "phase": 4
+        },
+        {
+          "kind": "talk",
+          "node": "ritual",
+          "label": "Stabilize the passage",
+          "response": "Passage secured. The far gate opens only when Wymsidale is ready.",
+          "id": "A5.5.5.1",
+          "phase": 5
+        }
+      ]
+    },
+    {
+      "id": "A5.6",
+      "title": "There Is No Cow Level",
+      "requires": [
+        "A5.5"
+      ],
+      "dialogue": "Can't: \"I should have listened.\" / Bovinius: \"Stay a while. You may yet learn.\"",
+      "steps": [
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Attend the closing audience",
+          "response": "Attend the closing audience recorded in your field journal.",
+          "id": "A5.6.1.1",
+          "phase": 1
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Hear the final recognition",
+          "response": "Hear the final recognition recorded in your field journal.",
+          "id": "A5.6.2.1",
+          "phase": 2
+        },
+        {
+          "kind": "talk",
+          "node": "cain",
+          "label": "Accept the completed writ",
+          "response": "Your permanent Wymsidale access eligibility is recorded.",
+          "id": "A5.6.3.1",
+          "phase": 3
+        }
+      ],
+      "reward_act": 5
+    }
+  ],
+  "puzzle_nodes": [
+    "calf",
+    "pasture",
+    "milk",
+    "pail",
+    "crown"
+  ],
+  "control_nodes": [
+    "ward1",
+    "ward2",
+    "ward3",
+    "brazier"
+  ],
+  "titles": [
+    ", Stayed a While and Listened",
+    ", Following in Wirt's Footsteps",
+    ", Honorary Moo Order Member",
+    ", An Udderly Unlikely Hero",
+    ", There Is No Cow Title"
+  ]
+}

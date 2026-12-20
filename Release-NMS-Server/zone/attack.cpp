@@ -43,6 +43,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 #include "nms_vault.h"
 #include "nms_loot_offers.h"
 #include "nms_weapon_procs.h"
+#include "nms_paragon.h"
 
 extern QueryServ* QServ;
 extern WorldServer worldserver;
@@ -2000,6 +2001,7 @@ bool Client::Death(Mob* killer_mob, int64 damage, uint16 spell, EQ::skills::Skil
 	SetHorseId(0);
 	ShieldAbilityClearVariables();
 	dead = true;
+	NmsParagonDismissEchoes(this); // Paragon Echoes go when the owner dies
 
 	if (GetMerc()) {
 		GetMerc()->Suspend();
@@ -2809,6 +2811,9 @@ bool NPC::Death(Mob* killer_mob, int64 damage, uint16 spell, EQ::skills::SkillTy
 		Raid*  killer_raid  = entity_list.GetRaidByClient(give_exp_client);
 
 		int64 final_exp = give_exp_client->GetExperienceForKill(this);
+
+		// Paragon Echoes: killing blow by this client / its pet / its echo rolls in lua_modules/paragon_echoes.lua
+		NmsParagonEchoOnKill(give_exp_client, killer_mob, this);
 
 		// handle task credit on behalf of the killer
 		if (RuleB(TaskSystem, EnableTaskSystem)) {
@@ -5386,6 +5391,13 @@ void Mob::TryWeaponProc(const EQ::ItemInstance *inst, const EQ::ItemData *weapon
 	}
 	if (!weapon)
 		return;
+
+	// Trio Loadouts: a held weapon the current classes / race / level can't use doesn't proc (no damage either,
+	// see the IsEquipable check in GetWeaponDamage)
+	if (IsClient() && inst && (!inst->IsEquipable(GetBaseRace(), CastToClient()->GetClassesBits()) ||
+		GetLevel() < inst->GetItemRequiredLevel(true))) {
+		return;
+	}
 
 	const EQ::ItemData *locker_item = nullptr;
 	if (IsClient()) {

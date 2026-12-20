@@ -267,21 +267,32 @@ local next_nuke = {}
 local function caster_tick()
     if (CN.enabled or 0) == 0 or not S.H then return end
     local t = now()
+    -- 12-19: two passes. A nuke can kill something (a pet, a swarm pet, the caster by reflect) and free it
+    -- while the NPC list copy still points at it; the next IsPet() on that entry crashed the zone (12-18, 12-19).
+    -- So pick the casters first, then fire, looking each one up again by entity id right before it acts.
+    local due = {}
     for npc in eq.get_entity_list():GetNPCList().entries do
         if npc.valid and not npc:IsPet() and npc:GetHP() > 0 and npc:IsEngaged() and not ours(npc:GetNPCTypeID()) then
-            local list = CN.by_class[npc:GetClass()]
-            if list then
+            if CN.by_class[npc:GetClass()] then
                 local id = npc:GetID()
                 if not next_nuke[id] then
                     next_nuke[id] = t + math.random(CN.every_min, CN.every_max)
                 elseif t >= next_nuke[id] then
                     next_nuke[id] = t + math.random(CN.every_min, CN.every_max)
-                    local tgt = npc:GetTarget()
-                    if tgt and tgt.valid and (tgt:IsClient() or tgt:IsPet())
-                        and dist2(npc:GetX(), npc:GetY(), tgt:GetX(), tgt:GetY()) <= (CN.range or 200) ^ 2 then
-                        npc:SpellFinished(list[math.random(#list)], tgt, ITEM_SLOT, 0, 0xFFFFFFFF, CN.resist_adjust or 0)
-                    end
+                    due[#due + 1] = id
                 end
+            end
+        end
+    end
+    local el = eq.get_entity_list()
+    for _, id in ipairs(due) do
+        local npc = el:GetNPCByID(id)
+        if npc and npc.valid and npc:GetHP() > 0 then
+            local list = CN.by_class[npc:GetClass()]
+            local tgt = npc:GetTarget()
+            if list and tgt and tgt.valid and (tgt:IsClient() or tgt:IsPet())
+                and dist2(npc:GetX(), npc:GetY(), tgt:GetX(), tgt:GetY()) <= (CN.range or 200) ^ 2 then
+                npc:SpellFinished(list[math.random(#list)], tgt, ITEM_SLOT, 0, 0xFFFFFFFF, CN.resist_adjust or 0)
             end
         end
     end
@@ -804,7 +815,13 @@ function seb.tick(controller)
         if #here > 0 then
             for npc in eq.get_entity_list():GetNPCList().entries do
                 if npc.valid and npc:GetHP() > 0 and not npc:IsPet() and not ours(npc:GetNPCTypeID())
-                    and npc:GetBodyType() ~= 11 and dist2(npc:GetX(), npc:GetY(), l[1], l[2]) <= cfg.clear_radius ^ 2 then
+                    and npc:GetBodyType() ~= 11
+                    -- 12-17: skip NPCs players can't hurt (Narratex the Story Teller sat on the commander camp)
+                    and not npc:GetInvul() and npc:IsTargetable() and npc:GetSpecialAbility(35) == 0
+                    and here[1]:IsAttackAllowed(npc)
+                    -- 12-17: same floor only (a myconid one level under Iatol's tomb held it)
+                    and math.abs(npc:GetZ() - l[3]) <= (cfg.clear_z or 40)
+                    and dist2(npc:GetX(), npc:GetY(), l[1], l[2]) <= cfg.clear_radius ^ 2 then
                     clear = false
                     -- say what holds the camp (12-16: the golem bridge would not capture), every 10 s
                     if not S.block_t or now() - S.block_t >= 10 then
@@ -860,7 +877,9 @@ function seb.tick(controller)
                     if f and f.valid then f:Depop(false) end
                     S.phase = "trak"
                     local t = cfg.trak_lair.loc
-                    eq.spawn2(cfg.npc.trakanon, 0, 0, t[1], t[2], t[3], t[4])
+                    local trak = eq.spawn2(cfg.npc.trakanon, 0, 0, t[1], t[2], t[3], t[4])
+                    -- the ground shakes: camera shake for everyone in this instance (not server-wide)
+                    if trak and trak.valid then trak:CameraEffect(cfg.trak_shake_ms or 3000, cfg.trak_shake_power or 6) end
                     tell_all(string.format("Camp %d taken! The ground shakes: Trakanon wakes in %s (%d, %d). %s left!",
                         S.wins, cfg.trak_lair.name, t[1], t[2], mmss(left)))
                     save()

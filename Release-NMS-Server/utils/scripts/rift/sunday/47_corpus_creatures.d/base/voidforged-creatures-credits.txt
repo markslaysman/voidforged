@@ -1,0 +1,11 @@
+Creature models, textures and animations converted from Ryzom Core (https://github.com/ryzom/ryzomcore_graphics),
+licensed CC-BY-SA 3.0 and Free Art License 1.3. The converted files are under the same licence.
+
+Toy creatures (races 10100+) made from the Grab3D "Cozy Kids Room & Toys" kit (https://grab3d.com), CC0.
+
+Teddy Bear (race 10100): "Teddy Bear" (https://skfb.ly/pzUzt) by theacidrose is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+
+Sketchfab creatures (races 10300+):
+Minotaur Berserker (race 10300): "Minotaur Berserker - Free Game-Ready Character" (https://skfb.ly/pGFWG) by Yury Misiyuk is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Red Dragon (race 10301): "Dragon Red Character By Oscar Creativo" (https://skfb.ly/pRoSr) by OSCAR CREATIVO is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).
+Monster Orc (race 10302): "Monster Orc" (https://sketchfab.com/3d-models/monster-orc-accc950f6c364c50891fa1fc5632ce22) by Trident.AI (https://sketchfab.com/Trident.AI), Sketchfab Standard licence.

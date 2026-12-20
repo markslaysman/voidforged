@@ -21,6 +21,7 @@
 #include "../common/repositories/dynamic_zones_repository.h"
 
 #include "../common/data_bucket.h"
+#include "trio_loadouts.h"
 #include "command.h"
 #include "dynamic_zone.h"
 #include "queryserv.h"
@@ -146,6 +147,7 @@ int command_init(void)
 		command_add("forage", "Forage an item", AccountStatus::QuestTroupe, command_forage) ||
 		command_add("gear", "[list|show #|load #] - Your full gear sets, saved with the Bandolier window", AccountStatus::Player, command_gear) ||
 		command_add("gearup", "Developer tool to quickly equip yourself or your target", AccountStatus::GMMgmt, command_gearup) ||
+		command_add("trio", "[swap|swapnz|check|info|snap|cmp|selftest] - Trio Loadouts: swap all three classes, GM test tools", AccountStatus::GMAdmin, command_trio) ||
 		command_add("giveitem", "[itemid] [charges] - Summon an item onto your target's cursor. Charges are optional.", AccountStatus::GMMgmt, command_giveitem) ||
 		command_add("givemoney", "[Platinum] [Gold] [Silver] [Copper] - Gives specified amount of money to you or your player target", AccountStatus::GMMgmt, command_givemoney) ||
 		command_add("gmzone", "[Zone ID|Zone Short Name] [Version] [Instance Identifier] - Zones to a private GM instance (Version defaults to 0 and Instance Identifier defaults to 'gmzone' if not used)", AccountStatus::GMAdmin, command_gmzone) ||

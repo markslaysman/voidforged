@@ -1,5 +1,6 @@
 #ifdef LUA_EQEMU
 
+#include "trio_loadouts.h"
 #include "lua.hpp"
 #include <luabind/luabind.hpp>
 
@@ -18,6 +19,7 @@
 #include "dialogue_window.h"
 #include "titles.h"
 #include "dynamic_items.h"
+#include "nms_paragon.h"
 
 struct InventoryWhere { };
 
@@ -199,6 +201,26 @@ bool Lua_Client::AddExtraClass(int class_id) {
 bool Lua_Client::RemoveExtraClass(int class_id) {
 	Lua_Safe_Call_Bool();
 	return self->RemoveExtraClass(class_id);
+}
+
+bool Lua_Client::SetClassesBitmask(uint32 class_bits) {
+	Lua_Safe_Call_Bool();
+	return self->SetClassesBitmask(class_bits);
+}
+
+std::string Lua_Client::TrioSwapCheck(uint32 class_bits) {
+	Lua_Safe_Call_String();
+	return TrioRefusal(TrioGatherFacts(self), class_bits, self->GetClassesBits());
+}
+
+std::string Lua_Client::TrioClassString(uint32 class_bits) {
+	Lua_Safe_Call_String();
+	return ::TrioClassString(class_bits);
+}
+
+void Lua_Client::TrioSaveGems() {
+	Lua_Safe_Call_Void();
+	::TrioSaveGems(self, self->GetClassesBits());
 }
 
 uint32 Lua_Client::GetDeityBitmask() {
@@ -1263,6 +1285,31 @@ void Lua_Client::SetTitleSuffix(const char *text) {
 void Lua_Client::SetAAPoints(int points) {
 	Lua_Safe_Call_Void();
 	self->SetAAPoints(points);
+}
+
+int Lua_Client::GetParagonEchoSlots(int class_id) {
+	Lua_Safe_Call_Int();
+	return NmsParagonEchoSlots(self, class_id);
+}
+
+int Lua_Client::CountParagonEchoes(int class_id) {
+	Lua_Safe_Call_Int();
+	return NmsParagonEchoCount(self, class_id);
+}
+
+int Lua_Client::CountZoneParagonEchoes() {
+	Lua_Safe_Call_Int();
+	return NmsParagonZoneEchoCount();
+}
+
+bool Lua_Client::SpawnParagonEcho(int class_id, int race, int texture, float size_scale, std::string name, std::string message) {
+	Lua_Safe_Call_Bool();
+	return NmsParagonSpawnEcho(self, class_id, race, texture, size_scale, name.c_str(), message.c_str());
+}
+
+void Lua_Client::DismissParagonEchoes() {
+	Lua_Safe_Call_Void();
+	NmsParagonDismissEchoes(self);
 }
 
 int Lua_Client::GetAAPoints() {
@@ -3909,6 +3956,11 @@ luabind::scope lua_register_client() {
 	.def("GetAAExp", (uint32(Lua_Client::*)(void))&Lua_Client::GetAAExp)
 	.def("GetAAPercent", (uint32(Lua_Client::*)(void))&Lua_Client::GetAAPercent)
 	.def("GetAAPoints", (int(Lua_Client::*)(void))&Lua_Client::GetAAPoints)
+	.def("GetParagonEchoSlots", (int(Lua_Client::*)(int))&Lua_Client::GetParagonEchoSlots)
+	.def("CountParagonEchoes", (int(Lua_Client::*)(int))&Lua_Client::CountParagonEchoes)
+	.def("CountZoneParagonEchoes", (int(Lua_Client::*)(void))&Lua_Client::CountZoneParagonEchoes)
+	.def("SpawnParagonEcho", (bool(Lua_Client::*)(int,int,int,float,std::string,std::string))&Lua_Client::SpawnParagonEcho)
+	.def("DismissParagonEchoes", (void(Lua_Client::*)(void))&Lua_Client::DismissParagonEchoes)
 	.def("GetAFK", (int(Lua_Client::*)(void))&Lua_Client::GetAFK)
 	.def("GetAccountAge", (int(Lua_Client::*)(void))&Lua_Client::GetAccountAge)
 	.def("GetAccountFlag", (std::string(Lua_Client::*)(const std::string&))&Lua_Client::GetAccountFlag)
@@ -3963,6 +4015,10 @@ luabind::scope lua_register_client() {
 	.def("GetClassesBitmask", (int(Lua_Client::*)(void))&Lua_Client::GetClassesBitmask)
 	.def("AddExtraClass", (bool(Lua_Client::*)(int))&Lua_Client::AddExtraClass)
 	.def("RemoveExtraClass", (bool(Lua_Client::*)(int))&Lua_Client::RemoveExtraClass)
+	.def("SetClassesBitmask", (bool(Lua_Client::*)(uint32))&Lua_Client::SetClassesBitmask)
+	.def("TrioSwapCheck", (std::string(Lua_Client::*)(uint32))&Lua_Client::TrioSwapCheck)
+	.def("TrioClassString", (std::string(Lua_Client::*)(uint32))&Lua_Client::TrioClassString)
+	.def("TrioSaveGems", (void(Lua_Client::*)(void))&Lua_Client::TrioSaveGems)
 	.def("GetClientMaxLevel", (int(Lua_Client::*)(void))&Lua_Client::GetClientMaxLevel)
 	.def("GetClientVersion", (int(Lua_Client::*)(void))&Lua_Client::GetClientVersion)
 	.def("GetClientVersionBit", (uint32(Lua_Client::*)(void))&Lua_Client::GetClientVersionBit)

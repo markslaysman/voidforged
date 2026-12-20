@@ -1,3 +1,4 @@
+#include "trio_loadouts.h"
 #include "../common/features.h"
 
 #ifdef EMBPERL_XS_CLASSES
@@ -2212,6 +2213,29 @@ bool Perl_Client_RemoveExtraClass(Client* self, int class_id)
 	return self->RemoveExtraClass(class_id);
 }
 
+// Trio Loadouts: swap all three classes at once (prechecks, free); false + a red message when refused
+bool Perl_Client_SetClassesBitmask(Client* self, uint32 class_bits)
+{
+	return self->SetClassesBitmask(class_bits);
+}
+
+// "" when a swap to class_bits is allowed right now, otherwise the reason
+std::string Perl_Client_TrioSwapCheck(Client* self, uint32 class_bits)
+{
+	return TrioRefusal(TrioGatherFacts(self), class_bits, self->GetClassesBits());
+}
+
+std::string Perl_Client_TrioClassString(Client* self, uint32 class_bits)
+{
+	return TrioClassString(class_bits);
+}
+
+// Saves the memorized spell gems as the current trio's gem record (restored on the next swap into this trio)
+void Perl_Client_TrioSaveGems(Client* self)
+{
+	TrioSaveGems(self, self->GetClassesBits());
+}
+
 uint32_t Perl_Client_GetDeityBitmask(Client* self)
 {
 	return Deity::GetBitmask(self->GetDeity());
@@ -3777,6 +3801,10 @@ void perl_register_client()
 	package.add("GetClassesBitmask", &Perl_Client_GetClassesBitmask);
 	package.add("AddExtraClass", (bool(*)(Client*, int))&Perl_Client_AddExtraClass);
 	package.add("RemoveExtraClass", (bool(*)(Client*, int))&Perl_Client_RemoveExtraClass);
+	package.add("SetClassesBitmask", &Perl_Client_SetClassesBitmask);
+	package.add("TrioSwapCheck", &Perl_Client_TrioSwapCheck);
+	package.add("TrioClassString", &Perl_Client_TrioClassString);
+	package.add("TrioSaveGems", &Perl_Client_TrioSaveGems);
 	package.add("GetKillCount", (int(*)(Client*, int))&Perl_Client_GetKillCount);
 	package.add("GetClientMaxLevel", &Perl_Client_GetClientMaxLevel);
 	package.add("GetClientVersion", &Perl_Client_GetClientVersion);

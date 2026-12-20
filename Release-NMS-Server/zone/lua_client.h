@@ -62,6 +62,10 @@ public:
 	int GetClassesBitmask();
 	bool AddExtraClass(int class_id);
 	bool RemoveExtraClass(int class_id);
+	bool SetClassesBitmask(uint32 class_bits);
+	std::string TrioSwapCheck(uint32 class_bits);
+	std::string TrioClassString(uint32 class_bits);
+	void TrioSaveGems();
 	uint32 GetDeityBitmask();
 	uint16 GetRaceBitmask();
 	int GetBaseFace();
@@ -679,6 +683,13 @@ public:
 	void            Fling(float value, float target_x, float target_y, float target_z);
 	void            Fling(float value, float target_x, float target_y, float target_z, bool ignore_los);
 	void            Fling(float value, float target_x, float target_y, float target_z, bool ignore_los, bool clip_through_walls);
+
+	// Paragon Echoes (zone/nms_paragon.cpp)
+	int  GetParagonEchoSlots(int class_id);
+	int  CountParagonEchoes(int class_id);
+	int  CountZoneParagonEchoes();
+	bool SpawnParagonEcho(int class_id, int race, int texture, float size_scale, std::string name, std::string message);
+	void DismissParagonEchoes();
 };
 
 #endif

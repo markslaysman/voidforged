@@ -1,0 +1,132 @@
+{
+  "package_id": "stay-a-while",
+  "version": "0.1.0",
+  "enabled": false,
+  "placements_reviewed": false,
+  "balance_reviewed": false,
+  "ids": {
+    "npc_base": 1900100000,
+    "spawn_base": 1900100000,
+    "title_base": 1900100000
+  },
+  "min_level": 1,
+  "interaction_radius": 35,
+  "event_radius": 180,
+  "roster_seconds": 300,
+  "reset_grace": 30,
+  "retry_seconds": 60,
+  "event_timeout": 1200,
+  "mechanic_interval": 15,
+  "warning_seconds": 3,
+  "mechanic_damage": 250,
+  "title_scope": "character",
+  "sites": {
+    "H": {
+      "zone": "freportw",
+      "description": "West Freeport scholar's camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "F": {
+      "zone": "ecommons",
+      "description": "East Commonlands farming camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "R": {
+      "zone": "commons",
+      "description": "West Commonlands roadside and bandit camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "S": {
+      "zone": "commons",
+      "description": "Separate West Commonlands ritual clearing",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "T": {
+      "zone": "nektulos",
+      "description": "Nektulos outdoor abandoned camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "D": {
+      "zone": "nro",
+      "description": "North Ro outdoor ruins",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    }
+  },
+  "node_overrides": {},
+  "profiles": {
+    "minor": {
+      "level": 20,
+      "race": 1,
+      "hp": 2000,
+      "mindmg": 15,
+      "maxdmg": 35,
+      "ac": 100,
+      "size": 6
+    },
+    "boss": {
+      "level": 25,
+      "race": 1,
+      "hp": 15000,
+      "mindmg": 30,
+      "maxdmg": 70,
+      "ac": 200,
+      "size": 8
+    },
+    "totem": {
+      "level": 1,
+      "race": 1,
+      "hp": 1000,
+      "mindmg": 0,
+      "maxdmg": 0,
+      "ac": 0,
+      "size": 3
+    },
+    "friendly": {
+      "level": 1,
+      "race": 1,
+      "hp": 100000,
+      "mindmg": 0,
+      "maxdmg": 0,
+      "ac": 0,
+      "size": 6
+    }
+  },
+  "npc_overrides": {},
+  "wymsidale": {
+    "enabled": false,
+    "zone_id": null,
+    "x": null,
+    "y": null,
+    "z": null,
+    "heading": 0,
+    "return_zone_id": 9,
+    "return_x": null,
+    "return_y": null,
+    "return_z": null,
+    "return_heading": 0
+  }
+}

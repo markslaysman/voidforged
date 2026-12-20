@@ -186,6 +186,11 @@ void NmsAddItemSympathetics(Client *c, std::vector<uint16> &out)
 			continue;
 		}
 
+		// Trio Loadouts: unusable by the current classes / race / level -> no sympathetic
+		if (!inst->IsEquipable(c->GetBaseRace(), c->GetClassesBits()) || c->GetLevel() < inst->GetItemRequiredLevel(true)) {
+			continue;
+		}
+
 		const auto it = g_item_sympathetics.find(inst->GetID());
 		if (it != g_item_sympathetics.end()) {
 			out.push_back(it->second);

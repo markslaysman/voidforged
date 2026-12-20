@@ -49,6 +49,7 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 | anguish | 60 | Hold the Line | npc 1210000-12100xx, titles 300200-300205 | |
 | sebilis | 61 | Seb siege | | |
 | karnor | 62 | Exodus (rift/exodus) | npc + spawngroups 1210200-1210299 (1210200 unused: hub is the Herald of Events 1210100), faction 12102, titles 300206-300299 | added 2026-12-16, not installed yet |
+| oot | 77 | Timestream Angling (rift/angling) | npc 1210300-1210303, items 982000-982018, spells 44905-44911, titles 300500-300509 | staged 2026-12-19 |
 
 ## 2. Creatures (mob race -> creature)
 
@@ -239,6 +240,22 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 | 10300 | Minotaur Berserker | M2 rigged glTF, display 300 | Sketchfab, Yury Misiyuk (CC BY 4.0) | checked 12-10 | built 2026-12-10; own walk/idle + authored chop/hook/slam/kick |
 | 10301 | Red Dragon | M2 rigged glTF, display 301 | Sketchfab, OSCAR CREATIVO (CC BY-NC 4.0, VF non-commercial) | checked 12-10 | built 2026-12-10; cut to 20k tris; generated walk/run, attacks sliced from its reel |
 | 10302 | Monster Orc | M2 auto-rigged (Minotaur skeleton), display 302 | Sketchfab, Trident.AI (Sketchfab Standard) | checked 12-10 | built 2026-12-10; Minotaur walk/idle, damped arms, brute attacks (headbutt/shoulder/stomp/kick) |
+| 10303 | Animated Cow | M2 rigged (own skeleton, 27 clips), display 303 | Sketchfab, emptypen2477 (CC BY 4.0) | checked 12-17 (user checked uploader) | built into local pack 2026-12-17 for Corpus quest (Stay a While); clip_pick picks NeutralStand/Walk_100/Run_600 |
+| 10304 | Animated Sheep | M2 auto-rigged (Animated Cow skeleton), display 304 | Sketchfab, igor-lir (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17; own morph animation dropped, wears the cow's clips |
+| 10305 | Baphomet | M2 auto-rigged (Minotaur skeleton), display 305 | Sketchfab, 7PLUS (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17, 320k -> 20k tris; Corpus quest demon |
+| 10306 | Bloodhorn Tyrant (Krovath) | M2 auto-rigged (Minotaur skeleton), display 306 | Sketchfab, 6 (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17, 852k -> 20k tris (ragged); stand-in for the bull |
+| 10307 | Shadow Demon | M2 auto-rigged (Minotaur skeleton), display 307 | Sketchfab, Pigcraft (CC BY 4.0, Tripo AI mesh) | checked 12-17 | left out of pack 12-17 (ragged AI mesh); entry parked in zonekit/npckits_shadow_demon_parked.json |
+| 10308 | Ancient Runestone (prop) | M2 still toy, display 308 | Sketchfab, katja.charfreitag (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17; Corpus quest stones/wards |
+| 10309 | Brazier (prop) | M2 still toy, display 309 | Sketchfab, Helley (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17 |
+| 10310 | Wood Crates (prop) | M2 still toy, display 310 | Sketchfab, Jonnie (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17 |
+| 10311 | Farm Cart (prop) | M2 still toy, display 311 | Sketchfab (CC0) | checked 12-17 | built into local pack 2026-12-17 |
+| 10312 | Magic Scroll (prop) | M2 still toy, display 312 | Sketchfab, Chenchanchong (CC BY 4.0) | checked 12-17 | built into local pack 2026-12-17; lies flat, small |
+| 10313 | Imperial Crown (prop) | M2 still toy, display 313 | Sketchfab, macksle (CC BY-NC 4.0, VF non-commercial) | checked 12-17 | built into local pack 2026-12-17; 43k tris, heavy |
+| 10314 | Stone Well (prop) | M2 still toy, display 314 | Sketchfab, Pigcraft (CC BY 4.0, Tripo AI mesh) | checked 12-17 | built into local pack 2026-12-17 |
+| 10315 | Red Mane Beast Warrior | M2 auto-rigged (Minotaur skeleton), display 315 | Sketchfab, Pigcraft (CC BY 4.0, Tripo AI mesh) | checked 12-17 | built into local pack 2026-12-17 for later, no NPC yet |
+| 10316 | Big Balls Bull | M2 auto-rigged (Minotaur skeleton), display 316 | Sketchfab, mahmood.indie.dev (Sketchfab Free Standard, treated like Monster Orc 10302 per user 12-17) | checked 12-17 | built into local pack 2026-12-17, not shipped |
+| 10317 | Wooden Bucket | M2 still prop, display 317 | Sketchfab (Free Standard, treated like 10302 per user 12-17) | checked 12-17 | built into local pack 2026-12-17, not shipped |
+| 10318 | Wooden Crate | M2 still prop, display 318 | Sketchfab (Free Standard, treated like 10302 per user 12-17) | checked 12-17 | built into local pack 2026-12-17, not shipped |
 
 ## Silan Breach creature matches (confirmed only, 2026-12-10)
 - Gingo = Ryzom `regus` (race 10033 Goo copy, 10222 plain, 10223 boss copy): user checked 10033 by eye in game 2026-12-10. (Earlier "Ragus" was a guess from the similar spelling, wrongly marked confirmed.)
@@ -273,6 +290,18 @@ Every zone and creature we make gets a row here, the day it is made. Check this 
 - Eye-checked by the user 2026-12-10: Messab = 10000 (Ryzom "mektoub" files); Mektoub mount/packer = 10041 (Ryzom "arma" files, boss copy 10042); Timari = h07 10087/10088; Lumper = h08 10089/10090; Arma = h10 10093/10094; Rendor = h11 10095/10096.
 - Matches marked as guesses (Yubo, Bodoc, Cray and others) are kept in the Silan plan, not here.
 
+## Reserved id blocks: Stay a While and Misinterpret (Corpus quest chain, utils/scripts/saw, 2026-12-17)
+
+No new zones and no new races (stock models only). Staged GM-only, not installed yet.
+
+| Table | Ids | What |
+| --- | --- | --- |
+| npc_types | 1900100001-1900100999 (build uses 1900100001-1900100111 today) | 71 contacts/markers + encounter mobs + 2 support adds; lastname SAW_0_1_0. global_npc.pl skips rare drop + Slayer credit for this block |
+| spawn2 / spawngroup / spawnentry | 1900100001-1900100071 | one per contact/marker (freportw, ecommons, commons, nektulos, nro; version 0) |
+| titles (id + title_set) | 1900100001-1900100005 | five suffixes |
+| table saw_package_receipt | new table | install receipt |
+| data buckets | saw:progress:v1, saw:wymsidale:access:v1 (+ character title sets) | per-character progress |
+
 ## Reserved: races 20000 and up
 Player / bring-your-own models (e.g. from your own WoW install). Never shipped. VoidPatcher 1.4.0 keeps any `[race 20000+]` blocks in a player's m2/eq_race_model_overrides.txt when it updates ours. Our own creatures stay below 20000.
 
@@ -292,3 +321,16 @@ Player / bring-your-own models (e.g. from your own WoW install). Never shipped. 
 | 10410 | Faecan Delared (Tryker, armoured) |
 | 10411 | Kami Envoy (Zorai woman) |
 | 10412 | Karavan Envoy (Tryker woman, helmeted) |
+
+## Reserved id blocks: Timestream Angling (fishing event, utils/scripts/rift/angling, 2026-12-19)
+
+Staged, not installed. Ids checked against repo SQL/scripts; live read-only check by ops before install.
+
+| Table | Ids | What |
+| --- | --- | --- |
+| zone | oot (69) version 77 | event-only instance copy (no spawns) |
+| npc_types | 1210300-1210303 | Captain Ysolde Brinewright, Timecurrent marker, Timestream Leviathan, Herald of Leisure (Bazaar hub for no-level events; takes Apocrypha's spawn, buff sales dropped) |
+| items | 982000-982018 | rod, bait, Leviathan trophy, Rod of Every Hour, 3 lures, 6 fabled trophies + 6 page rewards |
+| spells_new (client) | 44905-44911 | 3 lure buffs + 4 era illusions |
+| titles (title_set) | 300500-300509 | Angler, Tearcatcher, Leviathan Crew, Keeper + 6 page titles |
+| data buckets | vf_angling_* | tickets, fish log, boards, claims |

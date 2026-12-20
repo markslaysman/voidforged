@@ -1,0 +1,1214 @@
+# Voidforged: Ryzom creatures as new races (Ryzom Core art, CC-BY-SA 3.0 / FAL 1.3)
+
+[race 10000]
+like = 216
+name = Messab
+name_plural = Messabs
+creaturedisplay = 70001
+
+[race 10001]
+like = 22
+name = Kitinagan
+name_plural = Kitinagans
+creaturedisplay = 70002
+
+[race 10002]
+like = 109
+name = Kitikil
+name_plural = Kitikils
+creaturedisplay = 70003
+
+[race 10003]
+like = 22
+name = Kitinarak
+name_plural = Kitinaraks
+creaturedisplay = 70004
+
+[race 10004]
+like = 22
+name = Kitin Queen
+name_plural = Kitin Queens
+creaturedisplay = 70005
+
+[race 10005]
+like = 109
+name = Javing
+name_plural = Javings
+creaturedisplay = 70006
+
+[race 10006]
+like = 41
+name = Frahar
+name_plural = Frahars
+creaturedisplay = 70007
+
+[race 10007]
+like = 41
+name = Frahar Elder
+name_plural = Frahar Elders
+creaturedisplay = 70008
+
+[race 10238]
+like = 162
+name = Swarmplant
+name_plural = Swarmplants
+creaturedisplay = 70239
+
+[race 10239]
+like = 162
+name = Swarmplant Elder
+name_plural = Swarmplant Elders
+creaturedisplay = 70240
+
+[race 10008]
+like = 42
+name = Goo Cutedo
+name_plural = Goo Cutedos
+creaturedisplay = 70009
+
+[race 10009]
+like = 42
+name = Goo Ragus
+name_plural = Goo Raguss
+creaturedisplay = 70010
+
+[race 10010]
+like = 302
+name = Goo Cray
+name_plural = Goo Crays
+creaturedisplay = 70011
+
+[race 10011]
+like = 42
+name = Goo Clopper
+name_plural = Goo Cloppers
+creaturedisplay = 70012
+
+[race 10012]
+like = 63
+name = Goo Clapclap
+name_plural = Goo Clapclaps
+creaturedisplay = 70013
+
+[race 10013]
+like = 302
+name = Goo Cococlaw
+name_plural = Goo Cococlaws
+creaturedisplay = 70014
+
+[race 10014]
+like = 415
+name = Goo Cute
+name_plural = Goo Cutes
+creaturedisplay = 70015
+
+[race 10015]
+like = 302
+name = Goo Diranak
+name_plural = Goo Diranaks
+creaturedisplay = 70016
+
+[race 10016]
+like = 302
+name = Goo Estrasson
+name_plural = Goo Estrassons
+creaturedisplay = 70017
+
+[race 10017]
+like = 63
+name = Goo Filin
+name_plural = Goo Filins
+creaturedisplay = 70018
+
+[race 10018]
+like = 41
+name = Goo Frahar
+name_plural = Goo Frahars
+creaturedisplay = 70019
+
+[race 10019]
+like = 41
+name = Goo Gibbai
+name_plural = Goo Gibbais
+creaturedisplay = 70020
+
+[race 10020]
+like = 216
+name = Goo Bawaab Variant
+name_plural = Goo Bawaab Variants
+creaturedisplay = 70021
+
+[race 10021]
+like = 216
+name = Goo Unknown h04
+name_plural = Goo Unknown h04s
+creaturedisplay = 70022
+
+[race 10022]
+like = 63
+name = Goo Hachtaha
+name_plural = Goo Hachtahas
+creaturedisplay = 70023
+
+[race 10023]
+like = 42
+name = Goo Raglan
+name_plural = Goo Raglans
+creaturedisplay = 70024
+
+[race 10024]
+like = 63
+name = Goo Shalah
+name_plural = Goo Shalahs
+creaturedisplay = 70025
+
+[race 10240]
+like = 63
+name = Goo Kazoar
+name_plural = Goo Kazoars
+creaturedisplay = 70241
+
+[race 10025]
+like = 109
+name = Goo Kirosta
+name_plural = Goo Kirostas
+creaturedisplay = 70026
+
+[race 10026]
+like = 22
+name = Goo Kitihank
+name_plural = Goo Kitihanks
+creaturedisplay = 70027
+
+[race 10027]
+like = 109
+name = Goo Kinrey
+name_plural = Goo Kinreys
+creaturedisplay = 70028
+
+[race 10028]
+like = 22
+name = Goo Kincher
+name_plural = Goo Kinchers
+creaturedisplay = 70029
+
+[race 10029]
+like = 22
+name = Goo Kipucka
+name_plural = Goo Kipuckas
+creaturedisplay = 70030
+
+[race 10030]
+like = 22
+name = Goo Kiban
+name_plural = Goo Kibans
+creaturedisplay = 70031
+
+[race 10031]
+like = 22
+name = Goo Kidinak
+name_plural = Goo Kidinaks
+creaturedisplay = 70032
+
+[race 10032]
+like = 22
+name = Goo Kiban Variant
+name_plural = Goo Kiban Variants
+creaturedisplay = 70033
+
+[race 10033]
+like = 42
+name = Goo Gingo
+name_plural = Goo Gingos
+creaturedisplay = 70034
+
+[race 10034]
+like = 216
+name = Goo Ryzerb
+name_plural = Goo Ryzerbs
+creaturedisplay = 70035
+
+[race 10035]
+like = 216
+name = Goo Ryzoholo
+name_plural = Goo Ryzoholos
+creaturedisplay = 70036
+
+[race 10036]
+like = 216
+name = Goo Ryzoholok
+name_plural = Goo Ryzoholoks
+creaturedisplay = 70037
+
+[race 10037]
+like = 107
+name = Goo Vampignon
+name_plural = Goo Vampignons
+creaturedisplay = 70038
+
+[race 10038]
+like = 42
+name = Goo Najab
+name_plural = Goo Najabs
+creaturedisplay = 70039
+
+[race 10241]
+like = 109
+name = Goo Javing
+name_plural = Goo Javings
+creaturedisplay = 70242
+
+[race 10039]
+like = 162
+name = Endrobouchea
+name_plural = Endroboucheas
+creaturedisplay = 70040
+
+[race 10040]
+like = 162
+name = Endrobouchea Elder
+name_plural = Endrobouchea Elders
+creaturedisplay = 70041
+
+[race 10242]
+like = 162
+name = Sapenslaver
+name_plural = Sapenslavers
+creaturedisplay = 70243
+
+[race 10243]
+like = 162
+name = Sapenslaver Elder
+name_plural = Sapenslaver Elders
+creaturedisplay = 70244
+
+[race 10244]
+like = 162
+name = Phytopsy
+name_plural = Phytopsys
+creaturedisplay = 70245
+
+[race 10245]
+like = 162
+name = Phytopsy Elder
+name_plural = Phytopsy Elders
+creaturedisplay = 70246
+
+[race 10041]
+like = 107
+name = Mektoub Mount
+name_plural = Mektoub Mounts
+creaturedisplay = 70042
+
+[race 10042]
+like = 107
+name = Mektoub Mount Elder
+name_plural = Mektoub Mount Elders
+creaturedisplay = 70043
+
+[race 10043]
+like = 42
+name = Balduse
+name_plural = Balduses
+creaturedisplay = 70044
+
+[race 10044]
+like = 42
+name = Balduse Elder
+name_plural = Balduse Elders
+creaturedisplay = 70045
+
+[race 10045]
+like = 107
+name = Bul
+name_plural = Buls
+creaturedisplay = 70046
+
+[race 10046]
+like = 107
+name = Bul Elder
+name_plural = Bul Elders
+creaturedisplay = 70047
+
+[race 10246]
+like = 47
+name = Kipee
+name_plural = Kipees
+creaturedisplay = 70247
+
+[race 10247]
+like = 47
+name = Kipee Elder
+name_plural = Kipee Elders
+creaturedisplay = 70248
+
+[race 10047]
+like = 42
+name = Varinx
+name_plural = Varinxs
+creaturedisplay = 70048
+
+[race 10048]
+like = 42
+name = Varinx Elder
+name_plural = Varinx Elders
+creaturedisplay = 70049
+
+[race 10049]
+like = 42
+name = Cutedo
+name_plural = Cutedos
+creaturedisplay = 70050
+
+[race 10050]
+like = 42
+name = Cutedo Elder
+name_plural = Cutedo Elders
+creaturedisplay = 70051
+
+[race 10051]
+like = 42
+name = Ragus
+name_plural = Raguss
+creaturedisplay = 70052
+
+[race 10052]
+like = 42
+name = Ragus Elder
+name_plural = Ragus Elders
+creaturedisplay = 70053
+
+[race 10053]
+like = 302
+name = Cray
+name_plural = Crays
+creaturedisplay = 70054
+
+[race 10054]
+like = 302
+name = Cray Elder
+name_plural = Cray Elders
+creaturedisplay = 70055
+
+[race 10055]
+like = 42
+name = Unknown c06
+name_plural = Unknown c06s
+creaturedisplay = 70056
+
+[race 10056]
+like = 42
+name = Unknown c06 Elder
+name_plural = Unknown c06 Elders
+creaturedisplay = 70057
+
+[race 10057]
+like = 42
+name = Torbak
+name_plural = Torbaks
+creaturedisplay = 70058
+
+[race 10058]
+like = 42
+name = Torbak Elder
+name_plural = Torbak Elders
+creaturedisplay = 70059
+
+[race 10059]
+like = 216
+name = Capryni Alt
+name_plural = Capryni Alts
+creaturedisplay = 70060
+
+[race 10060]
+like = 216
+name = Capryni Alt Elder
+name_plural = Capryni Alt Elders
+creaturedisplay = 70061
+
+[race 10061]
+like = 42
+name = Clopper
+name_plural = Cloppers
+creaturedisplay = 70062
+
+[race 10062]
+like = 42
+name = Clopper Elder
+name_plural = Clopper Elders
+creaturedisplay = 70063
+
+[race 10063]
+like = 63
+name = Clapclap
+name_plural = Clapclaps
+creaturedisplay = 70064
+
+[race 10064]
+like = 63
+name = Clapclap Elder
+name_plural = Clapclap Elders
+creaturedisplay = 70065
+
+[race 10065]
+like = 302
+name = Cococlaw
+name_plural = Cococlaws
+creaturedisplay = 70066
+
+[race 10066]
+like = 302
+name = Cococlaw Elder
+name_plural = Cococlaw Elders
+creaturedisplay = 70067
+
+[race 10067]
+like = 415
+name = Cute
+name_plural = Cutes
+creaturedisplay = 70068
+
+[race 10068]
+like = 415
+name = Cute Elder
+name_plural = Cute Elders
+creaturedisplay = 70069
+
+[race 10069]
+like = 63
+name = Dag
+name_plural = Dags
+creaturedisplay = 70070
+
+[race 10070]
+like = 302
+name = Diranak
+name_plural = Diranaks
+creaturedisplay = 70071
+
+[race 10071]
+like = 302
+name = Diranak Elder
+name_plural = Diranak Elders
+creaturedisplay = 70072
+
+[race 10072]
+like = 302
+name = Estrasson
+name_plural = Estrassons
+creaturedisplay = 70073
+
+[race 10073]
+like = 302
+name = Estrasson Elder
+name_plural = Estrasson Elders
+creaturedisplay = 70074
+
+[race 10074]
+like = 63
+name = Filin
+name_plural = Filins
+creaturedisplay = 70075
+
+[race 10075]
+like = 63
+name = Filin Elder
+name_plural = Filin Elders
+creaturedisplay = 70076
+
+[race 10076]
+like = 216
+name = Capryni
+name_plural = Caprynis
+creaturedisplay = 70077
+
+[race 10077]
+like = 216
+name = Capryni Elder
+name_plural = Capryni Elders
+creaturedisplay = 70078
+
+[race 10078]
+like = 216
+name = Bawaab
+name_plural = Bawaabs
+creaturedisplay = 70079
+
+[race 10079]
+like = 216
+name = Bawaab Elder
+name_plural = Bawaab Elders
+creaturedisplay = 70080
+
+[race 10080]
+like = 216
+name = Bawaab Variant
+name_plural = Bawaab Variants
+creaturedisplay = 70081
+
+[race 10081]
+like = 216
+name = Unknown h04
+name_plural = Unknown h04s
+creaturedisplay = 70082
+
+[race 10082]
+like = 216
+name = Unknown h04 Elder
+name_plural = Unknown h04 Elders
+creaturedisplay = 70083
+
+[race 10083]
+like = 216
+name = Gubani
+name_plural = Gubanis
+creaturedisplay = 70084
+
+[race 10084]
+like = 216
+name = Gubani Elder
+name_plural = Gubani Elders
+creaturedisplay = 70085
+
+[race 10085]
+like = 216
+name = Bodoc
+name_plural = Bodocs
+creaturedisplay = 70086
+
+[race 10257]
+like = 216
+name = Goo Bodoc
+name_plural = Goo Bodocs
+creaturedisplay = 70258
+
+[race 10086]
+like = 216
+name = Bodoc Elder
+name_plural = Bodoc Elders
+creaturedisplay = 70087
+
+[race 10087]
+like = 107
+name = Timari
+name_plural = Timaris
+creaturedisplay = 70088
+
+[race 10088]
+like = 107
+name = Timari Elder
+name_plural = Timari Elders
+creaturedisplay = 70089
+
+[race 10089]
+like = 107
+name = Lumper
+name_plural = Lumpers
+creaturedisplay = 70090
+
+[race 10090]
+like = 107
+name = Lumper Elder
+name_plural = Lumper Elders
+creaturedisplay = 70091
+
+[race 10091]
+like = 216
+name = Yelk
+name_plural = Yelks
+creaturedisplay = 70092
+
+[race 10092]
+like = 216
+name = Yelk Elder
+name_plural = Yelk Elders
+creaturedisplay = 70093
+
+[race 10093]
+like = 107
+name = Arma
+name_plural = Armas
+creaturedisplay = 70094
+
+[race 10094]
+like = 107
+name = Arma Elder
+name_plural = Arma Elders
+creaturedisplay = 70095
+
+[race 10095]
+like = 107
+name = Rendor
+name_plural = Rendors
+creaturedisplay = 70096
+
+[race 10096]
+like = 107
+name = Rendor Elder
+name_plural = Rendor Elders
+creaturedisplay = 70097
+
+[race 10097]
+like = 415
+name = Yubo
+name_plural = Yubos
+creaturedisplay = 70098
+
+[race 10098]
+like = 415
+name = Yubo Elder
+name_plural = Yubo Elders
+creaturedisplay = 70099
+
+[race 10099]
+like = 63
+name = Hachtaha
+name_plural = Hachtahas
+creaturedisplay = 70200
+
+[race 10200]
+like = 63
+name = Hachtaha Elder
+name_plural = Hachtaha Elders
+creaturedisplay = 70201
+
+[race 10201]
+like = 42
+name = Raglan
+name_plural = Raglans
+creaturedisplay = 70202
+
+[race 10202]
+like = 42
+name = Raglan Elder
+name_plural = Raglan Elders
+creaturedisplay = 70203
+
+[race 10203]
+like = 63
+name = Shalah
+name_plural = Shalahs
+creaturedisplay = 70204
+
+[race 10204]
+like = 63
+name = Shalah Elder
+name_plural = Shalah Elders
+creaturedisplay = 70205
+
+[race 10205]
+like = 41
+name = Kami Fighter
+name_plural = Kami Fighters
+creaturedisplay = 70206
+
+[race 10248]
+like = 41
+name = Kami Guide 2
+name_plural = Kami Guide 2s
+creaturedisplay = 70249
+
+[race 10249]
+like = 41
+name = Kami Preacher 2
+name_plural = Kami Preacher 2s
+creaturedisplay = 70250
+
+[race 10250]
+like = 41
+name = Kamiforet
+name_plural = Kamiforets
+creaturedisplay = 70251
+
+[race 10251]
+like = 41
+name = Kamiguard
+name_plural = Kamiguards
+creaturedisplay = 70252
+
+[race 10252]
+like = 63
+name = Kazoar
+name_plural = Kazoars
+creaturedisplay = 70253
+
+[race 10253]
+like = 63
+name = Kazoar Elder
+name_plural = Kazoar Elders
+creaturedisplay = 70254
+
+[race 10206]
+like = 109
+name = Kirosta
+name_plural = Kirostas
+creaturedisplay = 70207
+
+[race 10207]
+like = 109
+name = Kirosta Elder
+name_plural = Kirosta Elders
+creaturedisplay = 70208
+
+[race 10208]
+like = 22
+name = Kitihank
+name_plural = Kitihanks
+creaturedisplay = 70209
+
+[race 10209]
+like = 22
+name = Kitihank Elder
+name_plural = Kitihank Elders
+creaturedisplay = 70210
+
+[race 10210]
+like = 109
+name = Kinrey Elder
+name_plural = Kinrey Elders
+creaturedisplay = 70211
+
+[race 10211]
+like = 22
+name = Kincher
+name_plural = Kinchers
+creaturedisplay = 70212
+
+[race 10212]
+like = 22
+name = Kincher Elder
+name_plural = Kincher Elders
+creaturedisplay = 70213
+
+[race 10213]
+like = 22
+name = Kipucka Elder
+name_plural = Kipucka Elders
+creaturedisplay = 70214
+
+[race 10214]
+like = 22
+name = Kiban Elder
+name_plural = Kiban Elders
+creaturedisplay = 70215
+
+[race 10215]
+like = 22
+name = Kidinak
+name_plural = Kidinaks
+creaturedisplay = 70216
+
+[race 10216]
+like = 22
+name = Kidinak Elder
+name_plural = Kidinak Elders
+creaturedisplay = 70217
+
+[race 10217]
+like = 22
+name = Kiban Variant
+name_plural = Kiban Variants
+creaturedisplay = 70218
+
+[race 10218]
+like = 22
+name = Kiban Variant Elder
+name_plural = Kiban Variant Elders
+creaturedisplay = 70219
+
+[race 10254]
+like = 47
+name = Izam
+name_plural = Izams
+creaturedisplay = 70255
+
+[race 10255]
+like = 47
+name = Izam Elder
+name_plural = Izam Elders
+creaturedisplay = 70256
+
+[race 10219]
+like = 107
+name = Mektoub Elder
+name_plural = Mektoub Elders
+creaturedisplay = 70220
+
+[race 10220]
+like = 415
+name = Pucetron
+name_plural = Pucetrons
+creaturedisplay = 70221
+
+[race 10221]
+like = 415
+name = Pucetron Elder
+name_plural = Pucetron Elders
+creaturedisplay = 70222
+
+[race 10222]
+like = 42
+name = Gingo
+name_plural = Gingos
+creaturedisplay = 70223
+
+[race 10223]
+like = 42
+name = Gingo Elder
+name_plural = Gingo Elders
+creaturedisplay = 70224
+
+[race 10224]
+like = 216
+name = Ryzerb
+name_plural = Ryzerbs
+creaturedisplay = 70225
+
+[race 10225]
+like = 216
+name = Ryzerb Elder
+name_plural = Ryzerb Elders
+creaturedisplay = 70226
+
+[race 10226]
+like = 216
+name = Ryzoholo
+name_plural = Ryzoholos
+creaturedisplay = 70227
+
+[race 10227]
+like = 216
+name = Ryzoholo Elder
+name_plural = Ryzoholo Elders
+creaturedisplay = 70228
+
+[race 10228]
+like = 216
+name = Ryzoholok
+name_plural = Ryzoholoks
+creaturedisplay = 70229
+
+[race 10229]
+like = 216
+name = Ryzoholok Elder
+name_plural = Ryzoholok Elders
+creaturedisplay = 70230
+
+[race 10230]
+like = 107
+name = Vampignon
+name_plural = Vampignons
+creaturedisplay = 70231
+
+[race 10231]
+like = 107
+name = Vampignon Elder
+name_plural = Vampignon Elders
+creaturedisplay = 70232
+
+[race 10232]
+like = 42
+name = Najab
+name_plural = Najabs
+creaturedisplay = 70233
+
+[race 10233]
+like = 42
+name = Najab Elder
+name_plural = Najab Elders
+creaturedisplay = 70234
+
+[race 10256]
+like = 109
+name = Javing Elder
+name_plural = Javing Elders
+creaturedisplay = 70257
+
+[race 10234]
+like = 41
+name = Zerx
+name_plural = Zerxs
+creaturedisplay = 70235
+
+[race 10235]
+like = 41
+name = Zerx Elder
+name_plural = Zerx Elders
+creaturedisplay = 70236
+
+[race 10236]
+like = 41
+name = Gibbai
+name_plural = Gibbais
+creaturedisplay = 70237
+
+[race 10237]
+like = 41
+name = Gibbai Elder
+name_plural = Gibbai Elders
+creaturedisplay = 70238
+
+[race 10100]
+like = 43
+name = Teddy Bear
+name_plural = Teddy Bears
+creaturedisplay = 70100
+
+[race 10101]
+like = 43
+name = Rocking Unicorn
+name_plural = Rocking Unicorns
+creaturedisplay = 70101
+
+[race 10102]
+like = 43
+name = Toy Robot
+name_plural = Toy Robots
+creaturedisplay = 70102
+
+[race 10103]
+like = 43
+name = Jack in the Box
+name_plural = Jack in the Boxs
+creaturedisplay = 70103
+
+[race 10104]
+like = 43
+name = Rubber Duck
+name_plural = Rubber Ducks
+creaturedisplay = 70104
+
+[race 10105]
+like = 43
+name = Toy Car
+name_plural = Toy Cars
+creaturedisplay = 70105
+
+[race 10106]
+like = 43
+name = Wooden Train
+name_plural = Wooden Trains
+creaturedisplay = 70106
+
+[race 10107]
+like = 43
+name = Toy Rocket
+name_plural = Toy Rockets
+creaturedisplay = 70107
+
+[race 10108]
+like = 43
+name = Spinning Top
+name_plural = Spinning Tops
+creaturedisplay = 70108
+
+[race 10109]
+like = 43
+name = Toy Drum
+name_plural = Toy Drums
+creaturedisplay = 70109
+
+[race 10110]
+like = 43
+name = Piggy Bank
+name_plural = Piggy Banks
+creaturedisplay = 70110
+
+[race 10111]
+like = 43
+name = Music Box
+name_plural = Music Boxs
+creaturedisplay = 70111
+
+[race 10112]
+like = 43
+name = Stacking Rings
+name_plural = Stacking Ringss
+creaturedisplay = 70112
+
+[race 10300]
+like = 1
+name = Minotaur Berserker
+name_plural = Minotaur Berserkers
+creaturedisplay = 70300
+
+[race 10301]
+like = 1
+name = Red Dragon
+name_plural = Red Dragons
+creaturedisplay = 70301
+
+[race 10302]
+like = 1
+name = Monster Orc
+name_plural = Monster Orcs
+creaturedisplay = 70302
+
+[race 10400]
+like = 1
+name = Fyros Ranger
+name_plural = Fyros Rangers
+creaturedisplay = 70400
+
+[race 10402]
+like = 1
+name = Fyros Ranger (female)
+name_plural = Fyros Ranger (female)s
+creaturedisplay = 70402
+
+[race 10403]
+like = 1
+name = Chiang the Strong
+name_plural = Chiang the Strongs
+creaturedisplay = 70403
+
+[race 10404]
+like = 1
+name = Guilan Guiter
+name_plural = Guilan Guiters
+creaturedisplay = 70404
+
+[race 10405]
+like = 1
+name = Unnoirin Cepao
+name_plural = Unnoirin Cepaos
+creaturedisplay = 70405
+
+[race 10406]
+like = 1
+name = Nomis Merclao
+name_plural = Nomis Merclaos
+creaturedisplay = 70406
+
+[race 10407]
+like = 1
+name = Milles Dodoine
+name_plural = Milles Dodoines
+creaturedisplay = 70407
+
+[race 10408]
+like = 1
+name = Sterga Hamla
+name_plural = Sterga Hamlas
+creaturedisplay = 70408
+
+[race 10409]
+like = 1
+name = Aryu Ken
+name_plural = Aryu Kens
+creaturedisplay = 70409
+
+[race 10410]
+like = 1
+name = Faecan Delared
+name_plural = Faecan Delareds
+creaturedisplay = 70410
+
+[race 10411]
+like = 1
+name = Kami Envoy
+name_plural = Kami Envoys
+creaturedisplay = 70411
+
+[race 10412]
+like = 1
+name = Karavan Envoy
+name_plural = Karavan Envoys
+creaturedisplay = 70412
+
+[race 10401]
+like = 1
+name = Fyros Villager
+name_plural = Fyros Villagers
+creaturedisplay = 70401
+
+[race 10308]
+like = 43
+name = Ancient Runestone
+name_plural = Ancient Runestones
+creaturedisplay = 70308
+
+[race 10309]
+like = 43
+name = Brazier
+name_plural = Braziers
+creaturedisplay = 70309
+
+[race 10310]
+like = 43
+name = Wood Crates
+name_plural = Wood Cratess
+creaturedisplay = 70310
+
+[race 10311]
+like = 43
+name = Farm Cart
+name_plural = Farm Carts
+creaturedisplay = 70311
+
+[race 10312]
+like = 43
+name = Magic Scroll
+name_plural = Magic Scrolls
+creaturedisplay = 70312
+
+[race 10313]
+like = 43
+name = Imperial Crown
+name_plural = Imperial Crowns
+creaturedisplay = 70313
+
+[race 10314]
+like = 43
+name = Stone Well
+name_plural = Stone Wells
+creaturedisplay = 70314
+
+[race 10317]
+like = 43
+name = Wooden Bucket
+name_plural = Wooden Buckets
+creaturedisplay = 70317
+
+[race 10318]
+like = 43
+name = Wooden Crate
+name_plural = Wooden Crates
+creaturedisplay = 70318
+
+[race 10303]
+like = 1
+name = Animated Cow
+name_plural = Animated Cows
+creaturedisplay = 70303
+
+[race 10304]
+like = 1
+name = Animated Sheep
+name_plural = Animated Sheeps
+creaturedisplay = 70304
+
+[race 10305]
+like = 1
+name = Baphomet
+name_plural = Baphomets
+creaturedisplay = 70305
+
+[race 10306]
+like = 1
+name = Bloodhorn Tyrant
+name_plural = Bloodhorn Tyrants
+creaturedisplay = 70306
+
+[race 10315]
+like = 1
+name = Red Mane Beast Warrior
+name_plural = Red Mane Beast Warriors
+creaturedisplay = 70315
+
+[race 10316]
+like = 1
+name = Big Balls Bull
+name_plural = Big Balls Bulls
+creaturedisplay = 70316
+

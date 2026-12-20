@@ -14,6 +14,15 @@ local APPEARANCES = require("rift_appearances")
 local function pick_model()
     local zone = eq.get_zone_short_name()
     local bosses = APPEARANCES.bosses[zone] or {}
+    -- Tight (size-capped) zones leave out models too tall at any size, as champions do (2026-12-17: the
+    -- Lord Nagafen dragon look in soldungb stood above the tunnels and could not be fought)
+    if APPEARANCES.size_cap[zone] then
+        local fits = {}
+        for _, entry in ipairs(bosses) do
+            if not (APPEARANCES.cap_skip_races or {})[entry.race] then table.insert(fits, entry) end
+        end
+        bosses = fits
+    end
     if #bosses > 0 then
         return bosses[math.random(1, #bosses)]
     end

@@ -1,0 +1,34 @@
+Creature models, textures and animations converted from Ryzom Core (https://github.com/ryzom/ryzomcore_graphics),
+licensed CC-BY-SA 3.0 and Free Art License 1.3. The converted files are under the same licence.
+
+Toy creatures (races 10100+) made from the Grab3D "Cozy Kids Room & Toys" kit (https://grab3d.com), CC0.
+
+Teddy Bear (race 10100): "Teddy Bear" (https://skfb.ly/pzUzt) by theacidrose is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+
+Sketchfab creatures (races 10300+):
+Minotaur Berserker (race 10300): "Minotaur Berserker - Free Game-Ready Character" (https://skfb.ly/pGFWG) by Yury Misiyuk is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Red Dragon (race 10301): "Dragon Red Character By Oscar Creativo" (https://skfb.ly/pRoSr) by OSCAR CREATIVO is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).
+Monster Orc (race 10302): "Monster Orc" (https://sketchfab.com/3d-models/monster-orc-accc950f6c364c50891fa1fc5632ce22) by Trident.AI (https://sketchfab.com/Trident.AI), Sketchfab Standard licence.
+Ancient Runestone (race 10308): "RuneStone" (https://skfb.ly/6YDCS) by P.S.Thng is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Brazier (race 10309): "Brazier" (https://skfb.ly/pvOH7) by Helley is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Wood Crates (race 10310): "woodcrates01a" (https://skfb.ly/pQMyH) by Jonnie is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Farm Cart (race 10311): CC0 Public DomainCC0 Public Domain
+
+Credit is not mandatory. Commercial use is allowed.
+Magic Scroll (race 10312): "Magic scroll" (https://skfb.ly/pCL9r) by Chenchanchong is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Imperial Crown (race 10313): "Imperial State Crown" (https://skfb.ly/pOvRE) by macksle is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).
+Stone Well (race 10314): "Medieval Stone Well - Game Prop" (https://skfb.ly/pMzyO) by Pigcraft is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Wooden Bucket (race 10317): Free StandardFree Standard
+
+Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
+Wooden Crate (race 10318): Free StandardFree Standard
+
+Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
+Animated Cow (race 10303): "Animated-cow" (https://skfb.ly/pJVM9) by emptypen2477 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Animated Sheep (race 10304): "Animated Sheep" (https://skfb.ly/oGXCF) by igor-lir is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Baphomet (race 10305): "Baphomet" (https://skfb.ly/6YYSU) by 7PLUS is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Bloodhorn Tyrant (race 10306): "KROVATH // The Bloodhorn Tyrant" (https://skfb.ly/pPSTx) by 6 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Red Mane Beast Warrior (race 10315): "Red Mane Beast Warrior Wolf" (https://skfb.ly/pFyXr) by Pigcraft is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+Big Balls Bull (race 10316): Free StandardFree Standard
+
+Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

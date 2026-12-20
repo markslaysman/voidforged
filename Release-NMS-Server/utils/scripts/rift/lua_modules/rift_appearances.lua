@@ -877,6 +877,7 @@ M.size_cap["permafrost"] = 7
 M.size_cap["soldungb"] = 7
 -- cap_skip_races[race]: never used in a capped zone (too tall at any size)
 M.cap_skip_races[244] = true
+M.cap_skip_races[49] = true
 -- zone_skip_races[short_name][race]: never used in that zone (see ZONE_SKIP_RACES in the generator)
 M.zone_skip_races["soldunga"] = { [244] = true }
 M.zone_skip_races["soldungb"] = { [244] = true }

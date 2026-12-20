@@ -48,12 +48,14 @@ return {
         { name = "the froglok commander",     loc = { -333, -1198, -104, 0 } },
         { name = "Froggy's hideout",          loc = { 873, -913, -50, 0 } },
     },
+    trak_shake_ms = 3000, trak_shake_power = 6,   -- camera shake when Trakanon wakes (ms, 1-10)
     trak_lair = { name = "Trakanon's lair", loc = { -679, -2133, -131, 128 } },
 
     -- Capture: a living player within capture_radius of the flag, and no zone mob within clear_radius,
     -- for capture_seconds. Then the hold starts.
     capture_radius  = 40,
     clear_radius    = 70,
+    clear_z         = 40,   -- mobs more than this far above/below the flag (another floor) do not hold the camp
     capture_seconds = 3,
 
     -- Hold: waves_per_camp waves; a wave is cleared when all its raiders are dead.

@@ -58,7 +58,7 @@ PROCS = {
         spell('Voidlight Promise Heal', T_HEAL, TT_SELF, [(0, S(400), 0, 0)], good=1),
     ]),
     4: (2024570, 'Hollow Refrain', [
-        spell('Hollow Refrain', T_GROUP, TT_GROUP, [(119, 10, 0, 0), (15, S(15), 0, 0)], good=1, ticks=2, aoe=100),
+        spell('Hollow Refrain', T_GROUP, TT_GROUP, [(119, 110, 0, 0), (15, S(15), 0, 0)], good=1, ticks=2, aoe=100),
     ]),
     5: (2024573, 'Starless Volley', [
         spell('Starless Volley', T_NUKE, TT_AE_TARGET, [(0, S(-350), 0, 0)], aoe=25, maxtargets=3),
@@ -66,7 +66,7 @@ PROCS = {
     6: (2026092, 'Unmaking', [
         # zone: below 25% health the target takes the damage twice
         spell('Unmaking', T_NUKE, TT_TARGET, [(0, S(-900), 0, 0), (374, 100, ID(2), 0)]),
-        spell('Unmaking Frenzy', T_SELF, TT_SELF, [(2, S(100), 0, 0), (119, 10, 0, 0)], good=1, ticks=3),
+        spell('Unmaking Frenzy', T_SELF, TT_SELF, [(2, S(100), 0, 0), (119, 110, 0, 0)], good=1, ticks=3),
         # A kill within 12 seconds of the proc starts the frenzy
         spell('Unmaking Hunger', T_SELF, TT_SELF, [(360, 100, ID(1), 0)], good=1, ticks=2),
     ]),

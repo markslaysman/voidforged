@@ -1,6 +1,6 @@
 1144850^6^Raises your maximum hit points by 4000 and your armor class by 200. Lasts up to 2 hours.^0
 1144851^6^Raises your maximum mana by 3000 and restores 40 mana every tick. Lasts up to 2 hours.^0
-1144852^6^Raises your attack by 250, your melee haste by 30% and your critical hit chance with every skill by 15%. Lasts up to 2 hours.^0
+1144852^6^Raises your attack by 250, your melee haste by 25% and your critical hit chance with every skill by 15%. Lasts up to 2 hours.^0
 1144853^6^Raises your fire, cold, poison, disease, magic and corruption resists by 150. Lasts up to 2 hours.^0
 1144854^6^Surrounds you with a damage shield that deals 350 damage to anything that strikes you in melee. Lasts up to 2 hours.^0
 1144855^6^Your melee attacks have a chance to unleash Chronal Strike, dealing 3500 damage to your target. Lasts up to 2 hours.^0

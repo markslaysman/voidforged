@@ -112,7 +112,7 @@ SIZE_CAP = {
     'soldungb': 7,
 }
 # Models that stand too tall for a capped zone at any size (Treant): left out of those zones' pools
-CAP_SKIP_RACES = [244]
+CAP_SKIP_RACES = [244, 49]  # 49: dragons (Lord Nagafen) are too big for capped tunnels at any size (sweep 2026-12-17)
 # Models left out of one zone's pool even though they fit (Treant looks wrong in the lava zones)
 # Models drawn far bigger than their size suggests: never larger than this (2026-12-01, #bugs: Hollow Tree and
 # Large Mammoth enormous in indoor zones)

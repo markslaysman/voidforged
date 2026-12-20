@@ -88,8 +88,16 @@ sub EVENT_SAY {
     }
 }
 
+# Stay a While and Misinterpret (Corpus, utils/scripts/saw): its npc ids 1900100001-1900100999 are
+# quest mobs and contacts - no rare drop and no Slayer credit from them (2026-12-17).
+sub saw_quest_npc {
+    my $id = $npc->GetNPCTypeID();
+    return $id >= 1900100001 && $id <= 1900100999;
+}
+
 sub EVENT_DEATH_COMPLETE {
     plugin::CustomEventNPCDeathEntry($killer_id);
+    return if saw_quest_npc();
 
     if (defined($killed_corpse_id)) {
         my $corpse = $entity_list->GetCorpseByID($killed_corpse_id);
@@ -197,5 +205,6 @@ sub EVENT_DAMAGE_GIVEN
 }
 
 sub EVENT_KILLED_MERIT {
+    return if saw_quest_npc();
     plugin::ProcessSlayerCredit($client, $npc, $entity_list);
 }

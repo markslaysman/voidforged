@@ -105,6 +105,7 @@ SET(zone_sources
     nms_weapon_procs.cpp
     nms_loot_offers.cpp
     gear_sets.cpp
+    trio_loadouts.cpp
     nms_chronal_tribute.cpp
     nms_paragon.cpp
     tradeskills.cpp
@@ -158,6 +159,7 @@ SET(zone_headers
     nms_weapon_procs_ids.h
     nms_loot_offers.h
     gear_sets.h
+    trio_loadouts.h
     nms_chronal_tribute.h
     nms_paragon.h
     dynamic_zone.h

@@ -469,6 +469,10 @@ public:
 	bool ApplyBardPulse(int32 spell_id, Mob *spell_target, EQ::spells::CastingSlot slot);
 	bool IsActiveBardSong(int32 spell_id);
 	bool HasActiveSong() const { return(bardsong != 0); }
+	uint16 GetActiveSong() const { return bardsong; }
+	// Trio Loadouts self test only: start a song pulse without casting it
+	int64 GetFocusEffectForTest(focusType type, uint16 spell_id) { return GetFocusEffect(type, spell_id); }
+	void SetActiveSongForTest(uint16 spell_id, uint32 target_id) { bardsong = spell_id; bardsong_target_id = target_id; bardsong_slot = EQ::spells::CastingSlot::Gem1; bardsong_timer.Start(6000); }
 	void ZeroBardPulseVars();
 	void DoBardCastingFromItemClick(bool is_casting_bard_song, uint32 cast_time, int32 spell_id, uint16 target_id, EQ::spells::CastingSlot slot, uint32 item_slot,
 		uint32 recast_type , uint32 recast_delay);

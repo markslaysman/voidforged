@@ -384,9 +384,12 @@ void Mob::WakeTheDead(uint16 spell_id, Corpse *corpse_to_use, Mob *tar, uint32 d
 	made_npc->size = corpse_to_use->size;
 	made_npc->texture = corpse_to_use->texture;
 
-	// Shadow Curse: every raised corpse looks like a small Shade (giant corpses blocked the view)
-	if (RuleI(Custom, ShadowCurseSpellID) > 0 && spell_id == RuleI(Custom, ShadowCurseSpellID) &&
-		RuleI(Custom, ShadowCurseRace) > 0) {
+	// Shadow Curse (SK) and Curse of Necropotence (Necro): every raised corpse looks like a small Shade
+	// (giant corpses blocked the view)
+	const bool shade_look_spell =
+		(RuleI(Custom, ShadowCurseSpellID) > 0 && spell_id == RuleI(Custom, ShadowCurseSpellID)) ||
+		(RuleI(Custom, NecropotenceShadeSpellID) > 0 && spell_id == RuleI(Custom, NecropotenceShadeSpellID));
+	if (shade_look_spell && RuleI(Custom, ShadowCurseRace) > 0) {
 		made_npc->race       = RuleI(Custom, ShadowCurseRace);
 		made_npc->gender     = 2;
 		made_npc->size       = RuleR(Custom, ShadowCurseSize);
@@ -558,40 +561,145 @@ void Mob::WakeTheDead(uint16 spell_id, Corpse *corpse_to_use, Mob *tar, uint32 d
 	delete made_npc;
 }
 
+// Trio Loadouts: free AA points are recorded when they are granted (FinishAlternateAdvancementPurchase with
+// ignore_cost); legacy grants are backfilled by utils/scripts/trioloadouts/sql/aa_free_points.sql.
+bool Client::GetFreeAAPoints(std::map<uint32, int64> &out)
+{
+	out.clear();
+	auto r = database.QueryDatabase(fmt::format("SELECT aa_id, points FROM character_aa_free_points WHERE character_id = {}", CharacterID()));
+	if (!r.Success()) {
+		return false;
+	}
+	for (auto row : r) {
+		out[Strings::ToUnsignedInt(row[0])] = Strings::ToBigInt(row[1]);
+	}
+	return true;
+}
+
 void Client::ResetAA()
 {
+	// Trio Loadouts (prestige AAs, 2026-12-16): a reset refunds every AA row the character owns, including
+	// dormant rows (classes it does not have right now). Kept (rows rewritten): grant_only abilities and spent
+	// expendables. Refunded: only the points actually paid (total cost minus the free points recorded in
+	// character_aa_free_points), so a reset can't farm free grants. Order: refunds are computed, the rows are
+	// deleted, and only when the delete succeeded are the points credited and saved (a failed delete can't pay twice).
+	std::map<uint32, int64> free_points;
+	if (!GetFreeAAPoints(free_points)) {
+		LogError("ResetAA for [{}]: table character_aa_free_points is missing or unreadable, reset refused", GetCleanName());
+		Message(Chat::Red, "Your abilities could not be reset right now. Nothing was changed; please tell a GM.");
+		return;
+	}
+
 	SendClearPlayerAA();
-	RefundAA();
 
-	memset(&m_pp.aa_array[0], 0, sizeof(AA_Array) * MAX_PP_AA_ARRAY);
-
-	int slot_id = 0;
-
-	for (auto& rank_value: aa_ranks) {
-		auto ability_rank = zone->GetAlternateAdvancementAbilityAndRank(rank_value.first, rank_value.second.first);
-		auto ability      = ability_rank.first;
-		auto rank         = ability_rank.second;
-
+	auto refundable = [&free_points](AA::Ability *ability, uint32 value) -> int64 {
+		auto *rank = ability ? ability->GetRankByPointsSpent(value) : nullptr;
 		if (!rank) {
+			return 0;
+		}
+		auto it = free_points.find(ability->id);
+		return std::max<int64>(0, (int64) rank->total_cost - (it == free_points.end() ? 0 : it->second));
+	};
+
+	std::vector<uint32> keep_ids;       // first_rank ids whose rows stay
+	std::vector<uint32> dormant_kept;   // ability ids of kept rows that are not in memory
+	std::vector<uint32> erase_memory;   // ability ids refunded from memory
+	int64 refund_dormant = 0, refund_memory = 0;
+	std::vector<uint32> kept_abilities; // ability ids whose rows stay (their free-point records stay too)
+
+	// 1. Rows not in memory (dormant)
+	const auto &rows = CharacterAlternateAbilitiesRepository::GetWhere(database, fmt::format("`id` = {}", CharacterID()));
+	for (const auto &e : rows) {
+		auto *first = zone->GetAlternateAdvancementRank(e.aa_id);
+		auto *ability = first ? first->base_ability : nullptr;
+		if (!ability) {
+			keep_ids.push_back(e.aa_id); // unknown ability: leave the row alone
 			continue;
 		}
-
-		if (slot_id >= MAX_PP_AA_ARRAY) {
-			LogError(
-				"ResetAA for [{}] exceeded the player profile AA array capacity of [{}], truncating",
-				GetCleanName(),
-				MAX_PP_AA_ARRAY
-			);
-			break;
+		if (aa_ranks.count(ability->id)) {
+			continue; // in memory: step 2
 		}
+		if (ability->grant_only || (ability->charges > 0 && e.charges < 1)) {
+			keep_ids.push_back(e.aa_id);
+			dormant_kept.push_back(ability->id);
+			kept_abilities.push_back(ability->id);
+			continue;
+		}
+		refund_dormant += refundable(ability, e.aa_value);
+	}
 
-		m_pp.aa_array[slot_id].AA      = rank_value.first;
+	// 2. In-memory ranks
+	for (const auto &rv : aa_ranks) {
+		auto *ability = zone->GetAlternateAdvancementAbility(rv.first);
+		if (!ability) {
+			continue;
+		}
+		if (ability->grant_only || (ability->charges > 0 && rv.second.second < 1)) {
+			keep_ids.push_back(ability->first_rank_id);
+			kept_abilities.push_back(ability->id);
+			continue;
+		}
+		refund_memory += refundable(ability, rv.second.first);
+		erase_memory.push_back(rv.first);
+	}
+
+	// 3. Delete every refunded row first
+	const std::string where = keep_ids.empty()
+		? fmt::format("`id` = {}", CharacterID())
+		: fmt::format("`id` = {} AND `aa_id` NOT IN ({})", CharacterID(), Strings::Join(keep_ids, ","));
+	auto del = database.QueryDatabase(fmt::format("DELETE FROM character_alternate_abilities WHERE {}", where));
+	if (!del.Success()) {
+		LogError("ResetAA for [{}]: deleting the AA rows failed, nothing refunded", GetCleanName());
+		Message(Chat::Red, "Your abilities could not be reset right now. Nothing was changed; please try again.");
+		SendAlternateAdvancementTable();
+		SendAlternateAdvancementPoints();
+		SendAlternateAdvancementStats();
+		return;
+	}
+
+	// Free-point records of the deleted rows go with them (the plugin re-grants and re-records them)
+	database.QueryDatabase(kept_abilities.empty()
+		? fmt::format("DELETE FROM character_aa_free_points WHERE character_id = {}", CharacterID())
+		: fmt::format("DELETE FROM character_aa_free_points WHERE character_id = {} AND aa_id NOT IN ({})", CharacterID(),
+			Strings::Join(kept_abilities, ",")));
+
+	// 4. Then memory, points, profile array and save
+	for (uint32 id : erase_memory) {
+		aa_ranks.erase(id);
+	}
+	m_pp.aapoints += static_cast<uint32>(refund_dormant + refund_memory);
+
+	ClearDormantAAs();
+	for (uint32 id : dormant_kept) {
+		MarkDormantAA(id);
+	}
+
+	memset(&m_pp.aa_array[0], 0, sizeof(AA_Array) * MAX_PP_AA_ARRAY);
+	uint32 slot_id = 0;
+	for (auto &rank_value : aa_ranks) {
+		if (slot_id >= MAX_PP_AA_ARRAY) {
+			break; // the profile array only mirrors the first entries; aa_ranks / SaveAA hold them all
+		}
+		auto *ability = zone->GetAlternateAdvancementAbility(rank_value.first);
+		if (!ability) {
+			continue;
+		}
+		m_pp.aa_array[slot_id].AA      = ability->first_rank_id;
 		m_pp.aa_array[slot_id].value   = rank_value.second.first;
 		m_pp.aa_array[slot_id].charges = rank_value.second.second;
 		++slot_id;
 	}
 
-	database.DeleteCharacterAAs(CharacterID());
+	SaveAA();
+	Save();
+	CalcBonuses();
+
+	SendAlternateAdvancementTable();
+	SendAlternateAdvancementPoints();
+	SendAlternateAdvancementStats();
+
+	LogInfo("ResetAA for [{}]: refunded [{}] points ([{}] dormant + [{}] active), [{}] rows kept", GetCleanName(),
+		refund_dormant + refund_memory, refund_dormant, refund_memory, keep_ids.size());
 }
 
 void Client::ResetLeadershipAA()
@@ -930,6 +1038,7 @@ void Client::RefundAA() {
 
 void Client::RefundUnusuableAA() {
 	int refunded = 0;
+	std::vector<uint32> deleted_ids;
 
 	auto rank_value = aa_ranks.begin();
 	while (rank_value != aa_ranks.end()) {
@@ -958,7 +1067,16 @@ void Client::RefundUnusuableAA() {
 		}
 
 		refunded += rank->total_cost;
+		deleted_ids.push_back(ability->first_rank_id);
 		rank_value        = aa_ranks.erase(rank_value);
+	}
+
+	if (!deleted_ids.empty()) {
+		// The refunded rows must go too, or they come back free at the next zone-in
+		CharacterAlternateAbilitiesRepository::DeleteWhere(
+			database,
+			fmt::format("`id` = {} AND `aa_id` IN ({})", CharacterID(), Strings::Join(deleted_ids, ","))
+		);
 	}
 
 	if (refunded > 0) {
@@ -1432,6 +1550,12 @@ void Client::PurchaseAlternateAdvancementRank(int rank_id) {
 		return;
 	}
 
+	if (IsDormantAA(rank->base_ability->id)) {
+		Message(Chat::Yellow, fmt::format("You already own {} (dormant): it returns at the rank you bought when your classes can use that rank again.",
+			zone->GetAAName(rank->base_ability->first_rank_id)).c_str());
+		return;
+	}
+
 	if(!CanPurchaseAlternateAdvancementRank(rank, true, true)) {
 		return;
 	}
@@ -1474,6 +1598,10 @@ bool Client::GrantAlternateAdvancementAbility(int aa_id, int points, bool ignore
 }
 
 void Client::FinishAlternateAdvancementPurchase(AA::Rank *rank, bool ignore_cost, bool send_message_and_save) {
+	if (IsDormantAA(rank->base_ability->id)) {
+		LogInfo("[{}] purchase of dormant AA [{}] refused (stored rank kept)", GetCleanName(), rank->base_ability->id);
+		return;
+	}
 	auto rank_id = rank->base_ability->first_rank_id;
 
 	if (rank->base_ability->charges) {
@@ -1518,6 +1646,14 @@ void Client::FinishAlternateAdvancementPurchase(AA::Rank *rank, bool ignore_cost
 	auto cost = !ignore_cost ? rank->cost : 0;
 
 	m_pp.aapoints -= static_cast<uint32>(cost);
+
+	// Trio Loadouts: remember free points (ResetAA refunds only what was paid)
+	if (ignore_cost && rank->cost > 0) {
+		database.QueryDatabase(fmt::format(
+			"INSERT INTO character_aa_free_points (character_id, aa_id, points) VALUES ({}, {}, {}) "
+			"ON DUPLICATE KEY UPDATE points = points + {}",
+			CharacterID(), rank->base_ability->id, rank->cost, rank->cost));
+	}
 
 	if (send_message_and_save) {
 		SaveAA();
@@ -1604,6 +1740,16 @@ void Client::ActivateAlternateAdvancementAbility(int rank_id, int target_id) {
 
 	AA::Ability *ability = rank->base_ability;
 	if (!ability) {
+		return;
+	}
+
+	// Dismiss Echoes (Paragon Echoes): no spell, just despawns the character's echoes
+	if (std::any_of(rank->effects.begin(), rank->effects.end(), [](const auto &e) { return e.effect_id == NMS_SPA_PARAGON_DISMISS; })) {
+		uint32 charges = 0;
+		if (GetAA(rank_id, &charges) && CanUseAlternateAdvancementRank(rank)) {
+			NmsParagonDismissEchoes(this);
+			Message(Chat::Spells, "Your echoes fade back into the Void.");
+		}
 		return;
 	}
 
@@ -1828,6 +1974,7 @@ void Mob::ExpendAlternateAdvancementCharge(uint32 aa_id) {
 
 bool ZoneDatabase::LoadAlternateAdvancement(Client *c) {
 	c->ClearAAs();
+	c->ClearDormantAAs();
 
 	const auto& l = CharacterAlternateAbilitiesRepository::GetWhere(
 		database,
@@ -1856,24 +2003,31 @@ bool ZoneDatabase::LoadAlternateAdvancement(Client *c) {
 
 		rank = ability->GetRankByPointsSpent(aa_value);
 
-		if (c->CanUseAlternateAdvancementRank(rank)) {
-			if (slot_id >= MAX_PP_AA_ARRAY) {
-				LogError(
-					"Character [{}] owns more AA ranks than the player profile can hold, truncating at [{}] entries",
-					c->GetCleanName(),
-					MAX_PP_AA_ARRAY
-				);
-				break;
-			}
+		// Trio Loadouts: a row that is not usable now (absent class, Fury of Magic 7+ without a pure caster)
+		// stays in the DB and is remembered as dormant, so it can't be bought or granted again over the stored rank.
+		if (!rank || !c->CanUseAlternateAdvancementRank(rank)) {
+			c->MarkDormantAA(ability->id);
+			continue;
+		}
 
+		// Every usable row is activated (no truncation); the profile array only mirrors the first
+		// MAX_PP_AA_ARRAY of them (aa_ranks and SaveAA hold all).
+		if (slot_id < MAX_PP_AA_ARRAY) {
 			c->GetPP().aa_array[slot_id].AA      = aa_id;
 			c->GetPP().aa_array[slot_id].value   = aa_value;
 			c->GetPP().aa_array[slot_id].charges = charges;
-
-			c->SetAA(aa_id, aa_value, charges);
-
-			slot_id++;
+		} else if (slot_id == MAX_PP_AA_ARRAY) {
+			LogInfo(
+				"Character [{}] has more than [{}] active AA rows; all are active, the profile array lists the first [{}]",
+				c->GetCleanName(),
+				MAX_PP_AA_ARRAY,
+				MAX_PP_AA_ARRAY
+			);
 		}
+
+		c->SetAA(aa_id, aa_value, charges);
+
+		slot_id++;
 	}
 
 	return true;
@@ -2656,6 +2810,12 @@ void Client::GrantAllAAPoints(uint8 unlock_level, bool skip_grant_only)
 }
 
 bool Client::HasAlreadyPurchasedRank(AA::Rank* rank) {
+	// Trio Loadouts: a dormant row (stored, not loaded) counts as owned, so no purchase / grant / auto grant
+	// path can REPLACE the stored rank with a lower one.
+	if (rank && rank->base_ability && IsDormantAA(rank->base_ability->id)) {
+		return true;
+	}
+
 	const auto& aa = aa_ranks.find(rank->base_ability->id);
 	if (aa == aa_ranks.end()) {
 		return false;

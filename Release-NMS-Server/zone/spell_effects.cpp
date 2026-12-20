@@ -4024,11 +4024,14 @@ bool Mob::IsGroupSuspendableBuff(uint16 spell_id, Buffs_Struct buff) {
 	if (caster && client) {
 		if (caster == client || (client->GetGroup() && client->GetGroup()->IsGroupMember(caster))) {
 			if (GetSpellEffectIndex(spell_id, SE_DivineAura) == -1) {
+				// Trio Loadouts: the book keeps every class's spells and the AA table lists every ability, so a buff
+				// is held only while the caster's CURRENT classes can cast it, or the caster has that AA active.
 				if (caster->GetInv().HasClickEffect(spell_id)) {
 					return true;
-				} else if (caster->FindSpellBookSlotBySpellID(spell_id) >= 0 && !spells[spell_id].short_buff_box && !IsBardSong(spell_id)) {
+				} else if (caster->FindSpellBookSlotBySpellID(spell_id) >= 0 && !spells[spell_id].short_buff_box && !IsBardSong(spell_id) &&
+					caster->GetSpellLevelForCaster(spell_id) <= caster->GetLevel()) {
 					return true;
-				} else if (suspendable_aa.find(spell_id) != suspendable_aa.end()) {
+				} else if (suspendable_aa.find(spell_id) != suspendable_aa.end() && caster->HasActiveAASpell(spell_id)) {
 					return true;
 				}
 			}
@@ -7173,6 +7176,13 @@ int64 Mob::GetFocusEffect(focusType type, uint16 spell_id, Mob *caster, bool fro
 				continue;
 			}
 
+			// Trio Loadouts: a worn item the current classes / race / level can't use gives no focus (and neither
+			// do its augments), same as AddItemBonuses ("still worn, no stats")
+			if (IsClient() && (!ins->IsEquipable(GetBaseRace(), CastToClient()->GetClassesBits()) ||
+				GetLevel() < ins->GetItemRequiredLevel(true))) {
+				continue;
+			}
+
 			TempItem = ins->GetItem();
 			if (TempItem && IsValidSpell(TempItem->Focus.Effect)) {
 				if(rand_effectiveness) {
@@ -7204,6 +7214,9 @@ int64 Mob::GetFocusEffect(focusType type, uint16 spell_id, Mob *caster, bool fro
 			for (int y = EQ::invaug::SOCKET_BEGIN; y <= EQ::invaug::SOCKET_END; ++y) {
 				EQ::ItemInstance *aug = nullptr;
 				aug = ins->GetAugment(y);
+				if (aug && IsClient() && !aug->IsEquipable(GetBaseRace(), CastToClient()->GetClassesBits())) {
+					aug = nullptr; // Trio Loadouts: class-limited augment of an absent class gives no focus
+				}
 				if (aug) {
 					const EQ::ItemData* TempItemAug = aug->GetItem();
 					if (TempItemAug && IsValidSpell(TempItemAug->Focus.Effect)) {

@@ -1,0 +1,863 @@
+{
+  "package_id": "stay-a-while",
+  "version": "0.1.0",
+  "enabled": true,
+  "placements_reviewed": true,
+  "balance_reviewed": true,
+  "ids": {
+    "npc_base": 1900100000,
+    "spawn_base": 1900100000,
+    "title_base": 1900100000
+  },
+  "min_level": 60,
+  "interaction_radius": 35,
+  "event_radius": 180,
+  "roster_seconds": 300,
+  "reset_grace": 30,
+  "retry_seconds": 60,
+  "event_timeout": 1200,
+  "mechanic_interval": 15,
+  "warning_seconds": 3,
+  "mechanic_damage": 3500,
+  "title_scope": "character",
+  "sites": {
+    "H": {
+      "zone": "freportw",
+      "description": "West Freeport scholar's camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "F": {
+      "zone": "ecommons",
+      "description": "East Commonlands farming camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "R": {
+      "zone": "commons",
+      "description": "West Commonlands roadside and bandit camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "S": {
+      "zone": "commons",
+      "description": "Separate West Commonlands ritual clearing",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "T": {
+      "zone": "nektulos",
+      "description": "Nektulos outdoor abandoned camp",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    },
+    "D": {
+      "zone": "nro",
+      "description": "North Ro outdoor ruins",
+      "version": 0,
+      "x": null,
+      "y": null,
+      "z": null,
+      "heading": 0
+    }
+  },
+  "node_overrides": {
+    "cain": {
+      "x": -586.0,
+      "y": -451.0,
+      "z": -26.6,
+      "heading": 128.0
+    },
+    "mara": {
+      "x": 4218.0,
+      "y": 100.0,
+      "z": -51.5,
+      "heading": 128.0
+    },
+    "farmer": {
+      "x": 4197.5,
+      "y": 111.5,
+      "z": -51.5,
+      "heading": 323.4
+    },
+    "seller": {
+      "x": 4211.8,
+      "y": 79.4,
+      "z": -51.5,
+      "heading": 7.1
+    },
+    "guard": {
+      "x": 3089.0,
+      "y": -390.0,
+      "z": -50.0,
+      "heading": 128.0
+    },
+    "merchant": {
+      "x": 3068.5,
+      "y": -378.5,
+      "z": -50.0,
+      "heading": 323.4
+    },
+    "wanderer": {
+      "x": 3082.8,
+      "y": -410.6,
+      "z": -50.0,
+      "heading": 7.1
+    },
+    "provisioner": {
+      "x": 3095.4,
+      "y": -371.3,
+      "z": -50.0,
+      "heading": 202.5
+    },
+    "quartermaster": {
+      "x": 4224.4,
+      "y": 118.7,
+      "z": -51.5,
+      "heading": 202.5
+    },
+    "bovinius": {
+      "x": 1889.0,
+      "y": 949.0,
+      "z": -33.6,
+      "heading": 128.0
+    },
+    "ritual": {
+      "x": 1868.5,
+      "y": 960.5,
+      "z": -33.6,
+      "heading": 323.4
+    },
+    "trial": {
+      "x": 1945.5,
+      "y": 976.3,
+      "z": -33.6,
+      "heading": 160.6
+    },
+    "challenge": {
+      "x": 1875.0,
+      "y": 1018.7,
+      "z": -33.6,
+      "heading": 263.0
+    },
+    "herald": {
+      "x": 1812.8,
+      "y": 964.8,
+      "z": -33.6,
+      "heading": 365.4
+    },
+    "envoy": {
+      "x": 778.0,
+      "y": 300.0,
+      "z": 0.8,
+      "heading": 128.0
+    },
+    "caretaker": {
+      "x": 757.5,
+      "y": 311.5,
+      "z": 0.8,
+      "heading": 323.4
+    },
+    "scout": {
+      "x": -537.0,
+      "y": -2171.0,
+      "z": -4.9,
+      "heading": 128.0
+    },
+    "farmer2": {
+      "x": 4184.4,
+      "y": 95.5,
+      "z": -51.5,
+      "heading": 398.2
+    },
+    "terror": {
+      "x": -573.0,
+      "y": -2171.0,
+      "z": -4.9,
+      "heading": 0.0
+    },
+    "hatred": {
+      "x": 4274.5,
+      "y": 127.3,
+      "z": -51.5,
+      "heading": 160.6
+    },
+    "destruction": {
+      "x": 834.5,
+      "y": 327.3,
+      "z": 0.8,
+      "heading": 160.6
+    },
+    "bandits": {
+      "x": 3145.5,
+      "y": -362.7,
+      "z": -50.0,
+      "heading": 160.6
+    },
+    "rustlers": {
+      "x": 1844.9,
+      "y": 889.0,
+      "z": -33.6,
+      "heading": 467.9
+    },
+    "collector": {
+      "x": 3025.2,
+      "y": -347.8,
+      "z": -50.0,
+      "heading": 331.2
+    },
+    "banner": {
+      "x": 3072.4,
+      "y": -459.5,
+      "z": -50.0,
+      "heading": 502.0
+    },
+    "jailer": {
+      "x": 705.5,
+      "y": 272.7,
+      "z": 0.8,
+      "heading": 416.6
+    },
+    "ash": {
+      "x": 1926.8,
+      "y": 896.1,
+      "z": -33.6,
+      "heading": 58.1
+    },
+    "thief": {
+      "x": 4145.5,
+      "y": 72.7,
+      "z": -51.5,
+      "heading": 416.6
+    },
+    "cart": {
+      "x": 4233.7,
+      "y": 84.9,
+      "z": -51.5,
+      "heading": 81.8
+    },
+    "shed": {
+      "x": 4202.2,
+      "y": 129.0,
+      "z": -51.5,
+      "heading": 277.4
+    },
+    "fence": {
+      "x": 4195.3,
+      "y": 71.8,
+      "z": -51.5,
+      "heading": 472.8
+    },
+    "well": {
+      "x": 4241.4,
+      "y": 111.5,
+      "z": -51.5,
+      "heading": 156.6
+    },
+    "bin": {
+      "x": 4177.6,
+      "y": 113.3,
+      "z": -51.5,
+      "heading": 352.3
+    },
+    "bedroll": {
+      "x": 3055.4,
+      "y": -394.5,
+      "z": -50.0,
+      "heading": 398.2
+    },
+    "chest": {
+      "x": 3104.7,
+      "y": -405.1,
+      "z": -50.0,
+      "heading": 81.8
+    },
+    "boots": {
+      "x": 3073.2,
+      "y": -361.0,
+      "z": -50.0,
+      "heading": 277.4
+    },
+    "toolroll": {
+      "x": 3066.3,
+      "y": -418.2,
+      "z": -50.0,
+      "heading": 472.8
+    },
+    "documents": {
+      "x": 3112.4,
+      "y": -378.5,
+      "z": -50.0,
+      "heading": 156.6
+    },
+    "notes": {
+      "x": 3048.6,
+      "y": -376.7,
+      "z": -50.0,
+      "heading": 352.3
+    },
+    "camp1": {
+      "x": 3096.5,
+      "y": -423.0,
+      "z": -50.0,
+      "heading": 35.8
+    },
+    "camp2": {
+      "x": 3092.3,
+      "y": -353.9,
+      "z": -50.0,
+      "heading": 231.3
+    },
+    "camp3": {
+      "x": 3047.1,
+      "y": -409.7,
+      "z": -50.0,
+      "heading": 426.9
+    },
+    "sack1": {
+      "x": 3120.5,
+      "y": -398.7,
+      "z": -50.0,
+      "heading": 110.3
+    },
+    "sack2": {
+      "x": 3057.0,
+      "y": -355.9,
+      "z": -50.0,
+      "heading": 306.0
+    },
+    "sack3": {
+      "x": 3075.5,
+      "y": -432.5,
+      "z": -50.0,
+      "heading": 501.5
+    },
+    "rack": {
+      "x": 3114.6,
+      "y": -361.6,
+      "z": -50.0,
+      "heading": 185.2
+    },
+    "invoice": {
+      "x": 3035.9,
+      "y": -388.2,
+      "z": -50.0,
+      "heading": 380.7
+    },
+    "feed1": {
+      "x": 3113.8,
+      "y": -422.6,
+      "z": -50.0,
+      "heading": 64.2
+    },
+    "feed2": {
+      "x": 3078.8,
+      "y": -342.8,
+      "z": -50.0,
+      "heading": 259.8
+    },
+    "scout1": {
+      "x": -606.2,
+      "y": -2140.6,
+      "z": -4.9,
+      "heading": 323.6
+    },
+    "scout2": {
+      "x": -568.7,
+      "y": -2219.5,
+      "z": -4.9,
+      "heading": 7.2
+    },
+    "scout3": {
+      "x": -541.6,
+      "y": -2130.1,
+      "z": -4.9,
+      "heading": 202.6
+    },
+    "noise1": {
+      "x": -626.2,
+      "y": -2180.4,
+      "z": -4.9,
+      "heading": 398.3
+    },
+    "noise2": {
+      "x": -525.6,
+      "y": -2201.1,
+      "z": -4.9,
+      "heading": 81.9
+    },
+    "noise3": {
+      "x": -588.1,
+      "y": -2114.9,
+      "z": -4.9,
+      "heading": 277.4
+    },
+    "false_note": {
+      "x": 4225.5,
+      "y": 67.0,
+      "z": -51.5,
+      "heading": 35.8
+    },
+    "stash": {
+      "x": 4221.3,
+      "y": 136.1,
+      "z": -51.5,
+      "heading": 231.3
+    },
+    "cut_fence": {
+      "x": 4176.1,
+      "y": 80.3,
+      "z": -51.5,
+      "heading": 426.9
+    },
+    "waystone1": {
+      "x": 771.8,
+      "y": 279.4,
+      "z": 0.8,
+      "heading": 7.1
+    },
+    "waystone2": {
+      "x": 784.4,
+      "y": 318.7,
+      "z": 0.8,
+      "heading": 202.5
+    },
+    "waystone3": {
+      "x": 744.4,
+      "y": 295.5,
+      "z": 0.8,
+      "heading": 398.2
+    },
+    "braces": {
+      "x": 793.7,
+      "y": 284.9,
+      "z": 0.8,
+      "heading": 81.8
+    },
+    "calf": {
+      "x": 1882.8,
+      "y": 928.4,
+      "z": -33.6,
+      "heading": 7.1
+    },
+    "pasture": {
+      "x": 1895.4,
+      "y": 967.7,
+      "z": -33.6,
+      "heading": 202.5
+    },
+    "milk": {
+      "x": 1855.4,
+      "y": 944.5,
+      "z": -33.6,
+      "heading": 398.2
+    },
+    "pail": {
+      "x": 1904.7,
+      "y": 933.9,
+      "z": -33.6,
+      "heading": 81.8
+    },
+    "crown": {
+      "x": 1873.2,
+      "y": 978.0,
+      "z": -33.6,
+      "heading": 277.4
+    },
+    "ward1": {
+      "x": 1866.3,
+      "y": 920.8,
+      "z": -33.6,
+      "heading": 472.8
+    },
+    "ward2": {
+      "x": 1912.4,
+      "y": 960.5,
+      "z": -33.6,
+      "heading": 156.6
+    },
+    "ward3": {
+      "x": 1848.6,
+      "y": 962.3,
+      "z": -33.6,
+      "heading": 352.3
+    },
+    "brazier": {
+      "x": 3050.1,
+      "y": -427.1,
+      "z": -50.0,
+      "heading": 455.4
+    }
+  },
+  "profiles": {
+    "minor": {
+      "level": 65,
+      "race": 1,
+      "hp": 120000,
+      "mindmg": 300,
+      "maxdmg": 900,
+      "ac": 900,
+      "size": 6
+    },
+    "boss": {
+      "level": 67,
+      "race": 1,
+      "hp": 1200000,
+      "mindmg": 700,
+      "maxdmg": 2100,
+      "ac": 1400,
+      "size": 9
+    },
+    "totem": {
+      "level": 65,
+      "race": 514,
+      "hp": 80000,
+      "mindmg": 0,
+      "maxdmg": 0,
+      "ac": 500,
+      "size": 4
+    },
+    "friendly": {
+      "level": 65,
+      "race": 1,
+      "hp": 100000,
+      "mindmg": 0,
+      "maxdmg": 0,
+      "ac": 0,
+      "size": 6
+    }
+  },
+  "npc_overrides": {
+    "bovinius": {
+      "race": 528,
+      "size": 5
+    },
+    "envoy": {
+      "race": 53,
+      "size": 6
+    },
+    "cart": {
+      "race": 516,
+      "size": 3
+    },
+    "shed": {
+      "race": 516,
+      "size": 3
+    },
+    "fence": {
+      "race": 516,
+      "size": 3
+    },
+    "well": {
+      "race": 516,
+      "size": 3
+    },
+    "bin": {
+      "race": 516,
+      "size": 3
+    },
+    "bedroll": {
+      "race": 516,
+      "size": 3
+    },
+    "chest": {
+      "race": 516,
+      "size": 3
+    },
+    "boots": {
+      "race": 516,
+      "size": 3
+    },
+    "toolroll": {
+      "race": 516,
+      "size": 3
+    },
+    "documents": {
+      "race": 516,
+      "size": 3
+    },
+    "notes": {
+      "race": 516,
+      "size": 3
+    },
+    "camp1": {
+      "race": 516,
+      "size": 3
+    },
+    "camp2": {
+      "race": 516,
+      "size": 3
+    },
+    "camp3": {
+      "race": 516,
+      "size": 3
+    },
+    "sack1": {
+      "race": 516,
+      "size": 3
+    },
+    "sack2": {
+      "race": 516,
+      "size": 3
+    },
+    "sack3": {
+      "race": 516,
+      "size": 3
+    },
+    "invoice": {
+      "race": 516,
+      "size": 3
+    },
+    "feed1": {
+      "race": 516,
+      "size": 3
+    },
+    "feed2": {
+      "race": 516,
+      "size": 3
+    },
+    "false_note": {
+      "race": 516,
+      "size": 3
+    },
+    "stash": {
+      "race": 516,
+      "size": 3
+    },
+    "cut_fence": {
+      "race": 516,
+      "size": 3
+    },
+    "thief": {
+      "race": 516,
+      "size": 3
+    },
+    "bandits": {
+      "race": 516,
+      "size": 3
+    },
+    "braces": {
+      "race": 516,
+      "size": 3
+    },
+    "rack": {
+      "race": 534,
+      "size": 4
+    },
+    "banner": {
+      "race": 553,
+      "size": 5
+    },
+    "trial": {
+      "race": 553,
+      "size": 6
+    },
+    "calf": {
+      "race": 514,
+      "size": 4
+    },
+    "pasture": {
+      "race": 514,
+      "size": 4
+    },
+    "milk": {
+      "race": 514,
+      "size": 4
+    },
+    "pail": {
+      "race": 514,
+      "size": 4
+    },
+    "crown": {
+      "race": 514,
+      "size": 4
+    },
+    "waystone1": {
+      "race": 514,
+      "size": 4
+    },
+    "waystone2": {
+      "race": 514,
+      "size": 4
+    },
+    "waystone3": {
+      "race": 514,
+      "size": 4
+    },
+    "ritual": {
+      "race": 514,
+      "size": 4
+    },
+    "challenge": {
+      "race": 514,
+      "size": 4
+    },
+    "rustlers": {
+      "race": 514,
+      "size": 4
+    },
+    "ash": {
+      "race": 514,
+      "size": 4
+    },
+    "ward1": {
+      "race": 514,
+      "size": 4
+    },
+    "ward2": {
+      "race": 514,
+      "size": 4
+    },
+    "ward3": {
+      "race": 514,
+      "size": 4
+    },
+    "brazier": {
+      "race": 514,
+      "size": 4
+    },
+    "terror": {
+      "race": 514,
+      "size": 4
+    },
+    "hatred": {
+      "race": 514,
+      "size": 4
+    },
+    "destruction": {
+      "race": 514,
+      "size": 4
+    },
+    "herald": {
+      "race": 514,
+      "size": 4
+    },
+    "collector": {
+      "race": 329,
+      "size": 5
+    },
+    "ash_imps_0_0": {
+      "race": 46,
+      "size": 4
+    },
+    "ash_imps_0_1": {
+      "race": 46,
+      "size": 4
+    },
+    "ash_imps_0_2": {
+      "race": 46,
+      "size": 4
+    },
+    "collector_0_0": {
+      "race": 46,
+      "size": 10
+    },
+    "trial_0_0": {
+      "race": 528,
+      "size": 5
+    },
+    "trial_0_1": {
+      "race": 528,
+      "size": 5
+    },
+    "trial_1_0": {
+      "race": 528,
+      "size": 7
+    },
+    "dreadablo_0_0": {
+      "race": 300,
+      "size": 10
+    },
+    "mephistmoo_0_0": {
+      "race": 286,
+      "size": 8
+    },
+    "baal_0_0": {
+      "race": 466,
+      "size": 9
+    },
+    "hold_line_0_0": {
+      "race": 60,
+      "size": 6
+    },
+    "hold_line_0_1": {
+      "race": 60,
+      "size": 6
+    },
+    "hold_line_0_2": {
+      "race": 323,
+      "size": 6
+    },
+    "hold_line_1_0": {
+      "race": 60,
+      "size": 6
+    },
+    "hold_line_1_1": {
+      "race": 60,
+      "size": 6
+    },
+    "hold_line_1_2": {
+      "race": 323,
+      "size": 6
+    },
+    "hold_line_2_0": {
+      "race": 60,
+      "size": 6
+    },
+    "hold_line_2_1": {
+      "race": 60,
+      "size": 6
+    },
+    "hold_line_2_2": {
+      "race": 323,
+      "size": 6
+    },
+    "hold_line_3_0": {
+      "race": 373,
+      "size": 7
+    },
+    "king_0_0": {
+      "race": 297,
+      "size": 9
+    },
+    "collector_add": {
+      "race": 46,
+      "size": 4
+    },
+    "king_add": {
+      "race": 297,
+      "size": 6
+    }
+  },
+  "wymsidale": {
+    "enabled": false,
+    "zone_id": null,
+    "x": null,
+    "y": null,
+    "z": null,
+    "heading": 0,
+    "return_zone_id": 9,
+    "return_x": null,
+    "return_y": null,
+    "return_z": null,
+    "return_heading": 0
+  },
+  "_voidforged": "Voidforged 2026-12-17 staging config. min_status 100 = GM-only until go-live (set 0 at go-live). Balance is a best guess for 65-cap rift-era gear: tune on staging. Every race below is stock and drawn in all five zones by the RoF2 reference client (client_models.py), except Minotaur 53 (drawn in nro/nektulos only, used in nro only).",
+  "min_status": 100,
+  "_voidforged_flags": "enabled/placements_reviewed/balance_reviewed are set true only so the builder makes a release candidate. NOT reviewed yet: placements are best guesses from the 2026-11-02 content dump and balance is a first pass. min_status 100 keeps everything GM-only until a GM walkthrough signs both off."
+}

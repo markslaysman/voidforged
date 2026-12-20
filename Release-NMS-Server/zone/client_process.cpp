@@ -1493,7 +1493,9 @@ void Client::OPMemorizeSpell(const EQApplicationPacket* app)
 		return;
 	}
 
-	if (RuleB(Custom, MulticlassingEnabled)) {
+	// Forgetting a gem is always allowed (Trio Loadouts: spells of absent classes stay in the book and a gem
+	// holding one must still be clearable)
+	if (RuleB(Custom, MulticlassingEnabled) && m->scribing != memSpellForget) {
 		// Bitmask representing all the classes the player has unlocked.
 		int classesBitmask = GetClassesBits();
 		bool isEligibleForSpell = false;

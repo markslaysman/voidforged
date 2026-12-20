@@ -1105,8 +1105,10 @@ bool Mob::DoCastingChecksOnTarget(bool check_on_casting, int32 spell_id, Mob *sp
 	/*
 	 Require that if this has a stacking conflict, the spell will actually land.
 	 */
-	// Skip buff conflict check for mass group buffs and group buffs
-	bool check_buff_conflicts = true;
+	// Skip buff conflict check for mass group buffs and group buffs, and for anything that isn't a buff at all:
+	// an instant spell never stacks, so a buff on the target must not block it (bug sweep 2026-12-17: the
+	// caster's own Crippling Strike blocked their instant Frenzied Volley)
+	bool check_buff_conflicts = IsBuffSpell(spell_id);
     if (spells[spell_id].target_type == ST_Group || spells[spell_id].target_type == ST_GroupNoPets ||
 			spells[spell_id].target_type == ST_GroupTeleport || IsEffectInSpell(spell_id, SE_MassGroupBuff)) {
 		check_buff_conflicts= false;

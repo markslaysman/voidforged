@@ -1320,6 +1320,7 @@ RULE_STRING(Custom, NoZoneCommandZones,					"sebilis:61", "Zones where players (
 RULE_INT(Custom,    ShadowCurseSpellID,						36900, "Wake the Dead spell whose pets use the ShadowCurseRace look. 0 = off.")
 RULE_INT(Custom,    ShadowCurseRace,						373, "Race for ShadowCurseSpellID pets (373 = Shade). 0 = keep the corpse's race and size.")
 RULE_REAL(Custom,   ShadowCurseSize,						4.0, "Size for ShadowCurseSpellID pets when ShadowCurseRace is set.")
+RULE_INT(Custom,    NecropotenceShadeSpellID,				36899, "Necropotence (Necro AA 17790) on-kill Wake the Dead spell whose pets also get the ShadowCurseRace/Size look. 0 = off.")
 
 // Nautilus Vault (key item, #vault_* commands, Proc Locker, clicky autoload, vault bank/merchant). Ported from Triptych.
 RULE_BOOL(Custom,   NautilusVault,							true, "Enable the Nautilus Vault (#vault_*) storage, Proc Locker, clicky autoload, vault bank/merchant, and the Nautilus Vault inventory key. Off = no vault commands, grant, or combat hooks.")
@@ -1335,6 +1336,8 @@ RULE_BOOL(Custom,   DynamicItemDisplayIds, 					true, "Send each dynamic (seeded
 RULE_BOOL(Custom,   KillFactionHits, 						true, "Killing an NPC adjusts the killers' faction from its npc_faction entries. False: kills never change faction (quest faction still works)")
 RULE_STRING(Custom, ArmorSetTierVisuals, 					"13,15,17,12", "Spell effects shown on armor set tier changes: tier 1, tier 2, tier 3 gained, then tier lost (0 = none)")
 RULE_BOOL(Custom,   AutoTrainSkills, 						true, "On level-up and login, raise skills (not tradeskills) to their caps for the character's level, across all of its classes. Specializations stop at Skills:MaxTrainSpecializations")
+RULE_BOOL(Custom,   TrioSwapZoneInPlace,					false, "Trio Loadouts: after a trio swap, zone the player in place (MovePC to the same zone). Off: Hailstone treats the same-zone move as an in-zone move anyway and already applies the new class mask live")
+RULE_INT(Custom,    TrioSwapMaxSaved,						8, "Trio Loadouts: how many trios a character can save at Vision of Ayonae")
 RULE_BOOL(Custom,   AutoScribeSpells, 						false, "On level-up and login, scribe every spell the character's classes have up to its level")
 RULE_BOOL(Custom,   AutoLearnDisciplines, 					false, "On level-up and login, learn every discipline the character's classes have up to its level")
 RULE_BOOL(Custom,   BlockGlamourResale,					true, "Merchants refuse to buy \"Glamour - '...'\" ornaments (they carry a vendor purchase price but no resale value)")

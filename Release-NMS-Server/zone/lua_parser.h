@@ -214,6 +214,8 @@ public:
 	}
 
 	bool HasFunction(std::string function, std::string package_name);
+	// Voidforged: require(module)[fn](client, killer, npc), errors logged like quest errors (Paragon Echoes)
+	void NmsCallModule(const char *module, const char *fn, Client *c, Mob *killer, NPC *victim);
 
 	//Mod Extensions
 	void MeleeMitigation(Mob *self, Mob *attacker, DamageHitInfo &hit, ExtraAttackOptions *opts, bool &ignoreDefault);

@@ -1,0 +1,296 @@
+{
+  "scavengers": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Bandit_Scavenger",
+            "profile": "minor"
+          },
+          {
+            "name": "Bandit_Scavenger",
+            "profile": "minor"
+          },
+          {
+            "name": "Bandit_Scavenger",
+            "profile": "minor"
+          },
+          {
+            "name": "Bandit_Scavenger",
+            "profile": "minor"
+          }
+        ]
+      }
+    ]
+  },
+  "rustlers": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Rustler",
+            "profile": "minor"
+          },
+          {
+            "name": "Rustler",
+            "profile": "minor"
+          },
+          {
+            "name": "Rustler",
+            "profile": "minor"
+          }
+        ]
+      },
+      {
+        "mobs": [
+          {
+            "name": "Rustler_Foreman",
+            "profile": "boss"
+          }
+        ]
+      }
+    ]
+  },
+  "page_thief": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Page_Thief",
+            "profile": "minor"
+          }
+        ]
+      }
+    ]
+  },
+  "ash_imps": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Ash_Imp",
+            "profile": "minor"
+          },
+          {
+            "name": "Ash_Imp",
+            "profile": "minor"
+          },
+          {
+            "name": "Ash_Imp",
+            "profile": "minor"
+          }
+        ]
+      }
+    ]
+  },
+  "collector": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Collector_of_Repair_Bills",
+            "profile": "boss",
+            "mechanic": "repossession"
+          }
+        ]
+      }
+    ]
+  },
+  "supply_thieves": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Supply_Thief",
+            "profile": "minor"
+          },
+          {
+            "name": "Supply_Thief",
+            "profile": "minor"
+          },
+          {
+            "name": "Supply_Thief",
+            "profile": "minor"
+          },
+          {
+            "name": "Supply_Thief",
+            "profile": "minor"
+          }
+        ]
+      }
+    ]
+  },
+  "trial": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Bovine_Sentinel",
+            "profile": "minor"
+          },
+          {
+            "name": "Bovine_Sentinel",
+            "profile": "minor"
+          }
+        ]
+      },
+      {
+        "mobs": [
+          {
+            "name": "Bovinius_Trial",
+            "profile": "boss",
+            "mechanic": "charge",
+            "yield_at": 20
+          }
+        ]
+      }
+    ]
+  },
+  "dreadablo": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Dreadablo",
+            "profile": "boss",
+            "mechanic": "howl"
+          }
+        ]
+      }
+    ]
+  },
+  "mephistmoo": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Mephistmoo",
+            "profile": "boss",
+            "mechanic": "grudge"
+          },
+          {
+            "name": "Grudge_Totem",
+            "profile": "totem"
+          },
+          {
+            "name": "Grudge_Totem",
+            "profile": "totem"
+          }
+        ]
+      }
+    ]
+  },
+  "baal": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Baal_Destroyer_of_Fences",
+            "profile": "boss",
+            "mechanic": "charge"
+          }
+        ]
+      }
+    ]
+  },
+  "hold_line": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Corrupted_Retainer",
+            "profile": "minor"
+          },
+          {
+            "name": "Corrupted_Retainer",
+            "profile": "minor"
+          },
+          {
+            "name": "Wardbreaker",
+            "profile": "minor"
+          }
+        ],
+        "pause": true
+      },
+      {
+        "mobs": [
+          {
+            "name": "Corrupted_Retainer",
+            "profile": "minor"
+          },
+          {
+            "name": "Corrupted_Retainer",
+            "profile": "minor"
+          },
+          {
+            "name": "Wardbreaker",
+            "profile": "minor"
+          }
+        ],
+        "pause": true
+      },
+      {
+        "mobs": [
+          {
+            "name": "Corrupted_Retainer",
+            "profile": "minor"
+          },
+          {
+            "name": "Corrupted_Retainer",
+            "profile": "minor"
+          },
+          {
+            "name": "Wardbreaker",
+            "profile": "minor"
+          }
+        ],
+        "pause": true
+      },
+      {
+        "mobs": [
+          {
+            "name": "Rift_Touched_Herald",
+            "profile": "boss"
+          }
+        ]
+      }
+    ]
+  },
+  "banner_thief": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Banner_Thief",
+            "profile": "boss"
+          }
+        ]
+      }
+    ]
+  },
+  "jailer": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "Envoys_Jailer",
+            "profile": "boss"
+          }
+        ]
+      }
+    ]
+  },
+  "king": {
+    "waves": [
+      {
+        "mobs": [
+          {
+            "name": "The_Uncrowned_King",
+            "profile": "boss",
+            "mechanic": "king"
+          }
+        ]
+      }
+    ]
+  }
+}

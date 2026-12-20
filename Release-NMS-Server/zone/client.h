@@ -643,6 +643,26 @@ public:
 	uint32 GetClassesBits() const;
 	bool   AddExtraClass(int class_id);
 	bool   RemoveExtraClass(int class_id);
+	// Trio Loadouts (zone/trio_loadouts.cpp): set all three classes at once, with prechecks, free
+	bool   SetClassesBitmask(uint32 new_bits);
+	void   ApplyClassesChange(uint32 new_bits, bool eject_unusable_gear);
+	void   PruneDynamicAATimers();
+	// Trio Loadouts: abilities with a DB row that is not loaded (class absent, Fury of Magic 7+ without a pure
+	// caster). They count as owned: never bought or granted again (that would REPLACE the stored, higher rank).
+	void   ClearDormantAAs() { m_dormant_aa.clear(); }
+	void   MarkDormantAA(uint32 ability_id) { m_dormant_aa.insert(ability_id); }
+	bool   IsDormantAA(uint32 ability_id) const { return m_dormant_aa.count(ability_id) > 0; }
+	size_t DormantAACount() const { return m_dormant_aa.size(); }
+	// Spell ids of the active (loaded) AAs, every rank up to the owned one
+	std::set<uint32> ActiveAASpells() const;
+	bool   HasActiveAASpell(uint32 spell_id) const;
+	// The caster can still produce this effect with its current classes: castable at this level, an item click,
+	// or an active AA (used to break a charm of a removed class on swap)
+	bool   TrioKeepsCasterEffect(uint32 spell_id);
+	// Trio Loadouts: AA points granted for free (any ignore_cost purchase: plugin class grants, auto grants, GM
+	// increments), per ability, in table character_aa_free_points. ResetAA refunds only the points actually paid.
+	// false = the table could not be read (ResetAA refuses then).
+	bool   GetFreeAAPoints(std::map<uint32, int64> &out);
 
 	// guild pool regen shit. Sends a SpawnAppearance with a value that regens to value * 0.001
 	void EnableAreaHPRegen(int value);
@@ -1200,6 +1220,7 @@ public:
 	bool GetToggleAAStatus(int ability_id) const;
 
 	std::unordered_map<int, int> m_aa_timers_cache; // Cache to store AA timers as key-value pairs (aa_id -> timerID)
+	std::set<uint32> m_dormant_aa; // Trio Loadouts: see IsDormantAA
 
 	//New AA Methods
 	void SendAlternateAdvancementRank(int aa_id, int level);

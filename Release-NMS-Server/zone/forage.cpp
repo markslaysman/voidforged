@@ -305,9 +305,11 @@ void Client::GoFish(bool guarantee, bool use_bait)
 
 	if (guarantee || zone->random.Int(0,175) < fishing_skill) {
 		uint32 food_id = 0;
+		const bool angling = zone->GetZoneID() == 69 && zone->GetInstanceID() != 0 &&
+			zone->GetInstanceVersion() == 77;
 
 		//chance to fish a zone item.
-		if (zone->random.Int(0, RuleI(Zone, FishingChance)) <= fishing_skill ) {
+		if (!angling && zone->random.Int(0, RuleI(Zone, FishingChance)) <= fishing_skill ) {
 			uint32 npc_id = 0;
 			uint8 npc_chance = 0;
 			food_id = content_db.LoadFishing(m_pp.zone_id, fishing_skill, npc_id, npc_chance);
@@ -352,7 +354,19 @@ void Client::GoFish(bool guarantee, bool use_bait)
 		}
 
 		const EQ::ItemData* food_item = database.GetItem(food_id);
-		if (food_item) {
+		// The event uses a transient item for the existing Lua success contract.
+		// Never expose the player's cursor or grant stock loot in this version.
+		if (angling) {
+			if (food_item && parse->PlayerHasQuestSub(EVENT_FISH_SUCCESS)) {
+				auto *caught = database.CreateItem(food_item, 1);
+				if (caught) {
+					std::vector<std::any> args = {caught};
+					parse->EventPlayer(EVENT_FISH_SUCCESS, this, "", caught->GetID(), &args);
+					safe_delete(caught);
+				}
+			}
+		}
+		else if (food_item) {
 
 			if (food_item->ItemType != EQ::item::ItemTypeFood) {
 				MessageString(Chat::Skills, FISHING_SUCCESS);

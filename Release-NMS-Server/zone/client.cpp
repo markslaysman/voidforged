@@ -92,7 +92,9 @@ extern volatile bool RunLoops;
 #include "../common/skill_caps.h"
 #include "client.h"
 #include "dynamic_items.h"
+#include "nms_paragon.h"
 #include "nms_vault.h"
+#include "../common/repositories/character_dynamic_aa_timers_repository.h"
 #include "nms_weapon_procs.h"
 
 
@@ -14636,127 +14638,237 @@ bool Client::AddExtraClass(int class_id) {
 		if (class_count > 2 || (classes_bits & n_class_bit)) {
 			return false;
 		}
-		else {
-			SetBucket("GestaltClasses", std::to_string(classes_bits | n_class_bit));
-			m_pp.classes = classes_bits | n_class_bit;
-			CalcBonuses();
-			SendAlternateAdvancementTable();
 
-			if (IsInAGuild()) {
-				guild_mgr.SendToWorldMemberLevelUpdate(GuildID(), GetLevel(), std::string(GetCleanName()));
-				DoGuildTributeUpdate();
-			}
-		}
-
+		// Trio Loadouts (prestige AAs): one shared class-change path. AAs this character already owns for the
+		// new class (DB rows kept from an earlier time it had the class, or shared with another class) are active
+		// at once at the owned rank.
+		ApplyClassesChange(classes_bits | n_class_bit, false);
 		return true;
 	}
 	return false;
 }
 
 bool Client::RemoveExtraClass(int class_id) {
-    if (!(RuleB(Custom, MulticlassingEnabled) && class_id >= Class::Warrior && class_id <= Class::Berserker)) {
-        LogDebug("Invalid usage of RemoveExtraClass");
-        return false;
-    }
+	if (!(RuleB(Custom, MulticlassingEnabled) && class_id >= Class::Warrior && class_id <= Class::Berserker)) {
+		LogDebug("Invalid usage of RemoveExtraClass");
+		return false;
+	}
 
-    if (!(GetClassesBits() & GetPlayerClassBit(class_id))) {
-        LogDebug("Attempted to remove class_id [{}] from player [{}], but they don't have that class to remove", class_id, GetCleanName());
-        return false;
-    }
+	if (!(GetClassesBits() & GetPlayerClassBit(class_id))) {
+		LogDebug("Attempted to remove class_id [{}] from player [{}], but they don't have that class to remove", class_id, GetCleanName());
+		return false;
+	}
 
-    // Calculate new class bitmask after removal
-    auto new_classes = m_pp.classes & ~GetPlayerClassBit(class_id);
+	// Trio Loadouts (prestige AAs, 2026-12-16): removing a class no longer refunds its AAs, deletes AA rows,
+	// unscribes spells, untrains discs, zeroes skills or resets AA cooldowns. The class's AAs stay owned in the DB
+	// and come back when a class that can use them returns. Worn gear no remaining class can use is still ejected
+	// to the cursor on this NPC "remove a class" path (a trio swap keeps it worn; see SetClassesBitmask).
+	ApplyClassesChange(m_pp.classes & ~GetPlayerClassBit(class_id), true);
+	return true;
+}
 
-    // Lambda to check if a spell is usable by any of the given classes
-    auto is_spell_usable_by_classes = [this, new_classes](int spell_id) {
-        for (int i = Class::Warrior; i <= Class::Berserker; i++) {
-            if ((new_classes & GetPlayerClassBit(i)) && GetSpellLevel(spell_id, i) < UINT8_MAX) {
-				LogDebug("Spell [{}] is usable by class [{}]", spell_id, i);
-                return true;
-            }
-        }
-		LogDebug("Spell [{}] is not usable by any of the remaining classes", spell_id);
-        return false;
-    };
+// Shared by AddExtraClass, RemoveExtraClass and the trio swap (SetClassesBitmask). No prechecks here.
+void Client::ApplyClassesChange(uint32 new_bits, bool eject_unusable_gear)
+{
+	const uint32 old_bits = m_pp.classes;
 
-    // Update classes bitmask
-    m_pp.classes = new_classes;
+	auto castable_by = [](uint32 bits, uint32 spell_id) {
+		if (!IsValidSpell(spell_id)) {
+			return false;
+		}
+		for (int c = Class::Warrior; c <= Class::Berserker; ++c) {
+			if ((bits & GetPlayerClassBit(c)) && spells[spell_id].classes[c - 1] < 255) {
+				return true;
+			}
+		}
+		return false;
+	};
 
-	// Update bucket and recalculate bonuses
-    SetBucket("GestaltClasses", std::to_string(m_pp.classes));
-    CalcBonuses();
+	// Persist the AA ranks owned now (usable by the old classes) before they leave memory
+	SaveAA();
+	const std::set<uint32> old_aa_spells = ActiveAASpells();
 
-    // Update skills
-    for (int skill_id = EQ::skills::Skill1HBlunt; skill_id < EQ::skills::SkillCount; skill_id++) {
-        auto skill = static_cast<EQ::skills::SkillType>(skill_id);
-        if (!CanHaveSkill(skill) && GetSkill(skill)) {
-            SetSkill(skill, 0);
-        }
-    }
+	// Classes: m_pp.classes is the source of truth (Save() rewrites the GestaltClasses bucket from it,
+	// common/database.cpp); the bucket is set too so the data bucket cache and quest GetBucket agree.
+	m_pp.classes = new_bits;
+	SetBucket("GestaltClasses", std::to_string(new_bits));
 
-    // Remove spells that are no longer usable
-    auto memorized_spells = GetMemmedSpells();
-    for (auto memmed_id : memorized_spells) {
-        if (!is_spell_usable_by_classes(memmed_id)) {
-            UnmemSpellBySpellID(memmed_id);
-        }
-    }
+	// A pulsing song the new classes can't sing stops (it would keep pulsing from bardsong otherwise)
+	if (bardsong && !castable_by(new_bits, bardsong)) {
+		InterruptSpell(SONG_ENDS_ABRUPTLY, 0x121, bardsong);
+	}
 
-	for (int i = 0; i < EQ::spells::SPELLBOOK_SIZE; i++) {
-        if (m_pp.spell_book[i] != 0xFFFFFFFF && !is_spell_usable_by_classes(m_pp.spell_book[i])) {
-            UnscribeSpell(i, true, true);
-        }
-    }
-	SaveSpells();
+	// AAs: rebuild the in-memory set as a zone-in does: every owned row, filtered by the current classes.
+	// Rows of absent classes stay in the DB (prestige) and are neither active nor counted.
+	memset(&m_pp.aa_array[0], 0, sizeof(AA_Array) * MAX_PP_AA_ARRAY);
+	database.LoadAlternateAdvancement(this);
 
-        for (int i = 0; i < MAX_PP_DISCIPLINES; i++) {
-        if (m_pp.disciplines.values[i] != 0 && !is_spell_usable_by_classes(m_pp.disciplines.values[i])) {
-            UntrainDisc(i, true, true);
-        }
-    }
-	SaveDisciplines();
-
-	for (int slot = EQ::invslot::EQUIPMENT_BEGIN; slot <= EQ::invslot::EQUIPMENT_END; slot++) {
-		auto item = m_inv.GetItem(slot);
-		if (item && (m_pp.classes & item->GetItem()->Classes) == 0) {
-			EjectItemFromSlot(slot);
+	// Gems the new classes cannot cast at this level are forgotten; the spell stays in the book
+	for (int gem = 0; gem < EQ::spells::SPELL_GEM_COUNT; ++gem) {
+		const uint32 spell_id = m_pp.mem_spells[gem];
+		if (IsValidSpell(spell_id) && GetSpellLevelForCaster(spell_id) > GetLevel()) {
+			UnmemSpell(gem, true);
 		}
 	}
 
-    // Clear dynamic AA timers
-    ClearDynamicAATimers();
+	// Own buffs that only a removed class could cast fade (songs, self/group class buffs), and own buffs of AAs
+	// that are no longer active. Buffs from other players and item/vault clickies stay.
+	const int max_slots = GetMaxTotalSlots();
+	for (int slot = 0; slot < max_slots; ++slot) {
+		const uint32 spell_id = buffs[slot].spellid;
+		if (!IsValidSpell(spell_id)) {
+			continue;
+		}
+		const bool mine = buffs[slot].casterid == GetID() || strcasecmp(buffs[slot].caster_name, GetName()) == 0;
+		if (!mine || GetInv().HasClickEffect(spell_id)) {
+			continue;
+		}
+		const bool class_gone = castable_by(old_bits, spell_id) && !castable_by(new_bits, spell_id);
+		const bool aa_gone    = old_aa_spells.count(spell_id) && !HasActiveAASpell(spell_id) && !castable_by(new_bits, spell_id);
+		if (class_gone || aa_gone) {
+			BuffFadeBySlot(slot, false);
+		}
+	}
 
-    // Remove pets that are no longer summonable by remaining classes
-    auto pets = GetAllPets();
-    for (auto pet : pets) {
-        if (pet->IsNPC() && !is_spell_usable_by_classes(pet->CastToNPC()->GetPetSpellID())) {
-            RemovePet(pet->GetID());
-        }
-    }
+	if (eject_unusable_gear) {
+		for (int slot = EQ::invslot::EQUIPMENT_BEGIN; slot <= EQ::invslot::EQUIPMENT_END; slot++) {
+			auto item = m_inv.GetItem(slot);
+			if (item && (m_pp.classes & item->GetItem()->Classes) == 0) {
+				EjectItemFromSlot(slot);
+			}
+		}
+	}
 
-    // Update guild and alternate advancement information
-    if (IsInAGuild()) {
-        guild_mgr.SendToWorldMemberLevelUpdate(GuildID(), GetLevel(), std::string(GetCleanName()));
-        DoGuildTributeUpdate();
-    }
+	// Pets the new classes cannot summon
+	for (auto pet : GetAllPets()) {
+		if (pet && pet->IsNPC()) {
+			const uint32 pet_spell = pet->CastToNPC()->GetPetSpellID();
+			if (IsValidSpell(pet_spell) && !castable_by(new_bits, pet_spell)) {
+				RemovePet(pet->GetID());
+			}
+		}
+	}
 
-    zone->LoadAlternateAdvancement();
+	// Paragon Echoes of a class no longer in the trio (swarm pets, so GetAllPets misses them)
+	NmsParagonDismissEchoesNotIn(this, new_bits);
 
-	RefundUnusuableAA();
+	// A charm cast by a removed class (not an item click or an active AA) breaks
+	if (Mob *pet = GetPet(); pet && pet->IsCharmed()) {
+		Buffs_Struct *pb = pet->GetBuffs();
+		const int pet_slots = pet->GetMaxTotalSlots();
+		for (int slot = 0; pb && slot < pet_slots; ++slot) {
+			const uint32 spell_id = pb[slot].spellid;
+			if (!IsValidSpell(spell_id) || !IsEffectInSpell(spell_id, SE_Charm)) {
+				continue;
+			}
+			const bool mine = pb[slot].casterid == GetID() || strcasecmp(pb[slot].caster_name, GetName()) == 0;
+			if (mine && !TrioKeepsCasterEffect(spell_id)) {
+				pet->BuffFadeBySlot(slot);
+				break;
+			}
+		}
+	}
 
-    SendClearPlayerAA();
-    SendAlternateAdvancementTable();
-    SendAlternateAdvancementPoints();
-    SendAlternateAdvancementStats();
+	// AA cooldowns are kept. Timer ids of AAs the new classes cannot use whose cooldown has run out are
+	// released so ids are reused instead of growing with every class ever held.
+	PruneDynamicAATimers();
 
-    // Save changes
-    SaveAA();
-    SaveCurrency();
-    Save();
+	// Train the new classes' skills now (as login/level-up do); skills of removed classes keep their values
+	AutoLearnForLevel();
 
-    return true;
+	if (IsInAGuild()) {
+		guild_mgr.SendToWorldMemberLevelUpdate(GuildID(), GetLevel(), std::string(GetCleanName()));
+		DoGuildTributeUpdate();
+	}
+
+	// Vault clicky / locker state is class gated: rebuild it before the one bonus recalculation
+	NmsVaultRefreshCache(this);
+	CalcBonuses();
+	NmsVaultApplyClickies(this);
+
+	// SaveAA() recomputes m_pp.aapoints_spent from the reloaded (class filtered) ranks; it must run before the
+	// AA packets so the client gets one consistent spent figure (it showed the previous trio's otherwise).
+	SaveAA();
+
+	SendClearPlayerAA();
+	SendAlternateAdvancementTable();
+	SendAlternateAdvancementPoints();
+	SendAlternateAdvancementStats();
+
+	SaveCurrency();
+	Save();
+
+	LogInfo("Classes of [{}] changed [{}] -> [{}]", GetCleanName(), old_bits, new_bits);
 }
 
+std::set<uint32> Client::ActiveAASpells() const
+{
+	std::set<uint32> out;
+	for (const auto &kv : aa_ranks) {
+		auto *ability = zone->GetAlternateAdvancementAbility(kv.first);
+		auto *rank = ability ? ability->GetRankByPointsSpent(kv.second.first) : nullptr;
+		for (; rank; rank = rank->prev) {
+			if (IsValidSpell(rank->spell)) {
+				out.insert(rank->spell);
+			}
+		}
+	}
+	return out;
+}
+
+bool Client::HasActiveAASpell(uint32 spell_id) const
+{
+	if (!IsValidSpell(spell_id)) {
+		return false;
+	}
+	for (const auto &kv : aa_ranks) {
+		auto *ability = zone->GetAlternateAdvancementAbility(kv.first);
+		auto *rank = ability ? ability->GetRankByPointsSpent(kv.second.first) : nullptr;
+		for (; rank; rank = rank->prev) {
+			if ((uint32) rank->spell == spell_id) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool Client::TrioKeepsCasterEffect(uint32 spell_id)
+{
+	if (!IsValidSpell(spell_id)) {
+		return false;
+	}
+	return GetSpellLevelForCaster(spell_id) <= GetLevel() || GetInv().HasClickEffect(spell_id) || HasActiveAASpell(spell_id);
+}
+
+void Client::PruneDynamicAATimers()
+{
+	GetDynamicAATimers();
+	std::vector<int> drop;
+	for (const auto &kv : m_aa_timers_cache) {
+		auto *ability = zone->GetAlternateAdvancementAbility(kv.first);
+		const bool usable = ability && ability->first && CanUseAlternateAdvancementRank(ability->first);
+		if (usable) {
+			continue;
+		}
+		if (!p_timers.Expired(&database, pTimerAAStart + kv.second, false)) {
+			continue; // still cooling down: keep the id so the cooldown survives the class coming back
+		}
+		drop.push_back(kv.first);
+	}
+	for (int aa_id : drop) {
+		const int timer_id = m_aa_timers_cache[aa_id];
+		p_timers.Clear(&database, pTimerAAStart + timer_id);
+		CharacterDynamicAaTimersRepository::DeleteWhere(
+			database,
+			fmt::format("character_id = {} AND aa_id = {}", CharacterID(), aa_id)
+		);
+		m_aa_timers_cache.erase(aa_id);
+	}
+	if (!drop.empty()) {
+		LogInfo("Released [{}] AA timer ids of [{}]", drop.size(), GetCleanName());
+	}
+}
 
 uint16 Client::GetSkill(EQ::skills::SkillType skill_id) const
 {

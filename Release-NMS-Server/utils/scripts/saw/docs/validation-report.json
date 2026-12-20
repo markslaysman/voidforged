@@ -1,0 +1,8 @@
+{
+  "progress": "1..179",
+  "runtime": "1..188",
+  "python": "test_bad_ids_and_unsafe_values (test_package.PackageTests.test_bad_ids_and_unsafe_values) ... ok\ntest_build_manifest_and_installer (test_package.PackageTests.test_build_manifest_and_installer) ... ok\ntest_defaults_disabled (test_package.PackageTests.test_defaults_disabled) ... ok\ntest_gate_cannot_open_without_destination_guard (test_package.PackageTests.test_gate_cannot_open_without_destination_guard) ... ok\ntest_generated_sql_and_scripts (test_package.PackageTests.test_generated_sql_and_scripts) ... ok\ntest_missing_encounter_and_branch (test_package.PackageTests.test_missing_encounter_and_branch) ... ok\ntest_preview_has_no_spawns (test_package.PackageTests.test_preview_has_no_spawns) ... ok\ntest_titles_are_legacy_safe_suffixes (test_package.PackageTests.test_titles_are_legacy_safe_suffixes) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 2.079s\n\nOK",
+  "perl_syntax_files": 113,
+  "live_server_tested": false,
+  "database_execution_tested": false
+}

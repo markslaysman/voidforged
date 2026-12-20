@@ -2039,3 +2039,46 @@ void LuaParser::LoadMercScript(std::string filename) {
 void LuaParser::LoadGlobalMercScript(std::string filename) {
 	LoadScript(filename, "global_merc");
 }
+
+void LuaParser::NmsCallModule(const char *module, const char *fn, Client *c, Mob *killer, NPC *victim)
+{
+	if (!L || !module || !fn || !c) {
+		return;
+	}
+
+	const int start = lua_gettop(L);
+	try {
+		lua_getglobal(L, "require");
+		lua_pushstring(L, module);
+		if (lua_pcall(L, 1, 1, 0)) {
+			AddError(fmt::format("NmsCallModule require [{}]: {}", module, lua_tostring(L, -1)));
+			lua_settop(L, start);
+			return;
+		}
+		if (!lua_istable(L, -1)) {
+			lua_settop(L, start);
+			return;
+		}
+		lua_getfield(L, -1, fn);
+		if (!lua_isfunction(L, -1)) {
+			lua_settop(L, start);
+			return;
+		}
+
+		Lua_Client l_client(c);
+		luabind::adl::object(L, l_client).push(L);
+		Lua_Mob l_killer(killer);
+		luabind::adl::object(L, l_killer).push(L);
+		Lua_NPC l_victim(victim);
+		luabind::adl::object(L, l_victim).push(L);
+
+		quest_manager.StartQuest(c, c);
+		if (lua_pcall(L, 3, 0, 0)) {
+			AddError(fmt::format("NmsCallModule [{}.{}]: {}", module, fn, lua_tostring(L, -1)));
+		}
+		quest_manager.EndQuest();
+	} catch (std::exception &ex) {
+		AddError(fmt::format("NmsCallModule [{}.{}] exception: {}", module, fn, ex.what()));
+	}
+	lua_settop(L, start);
+}

@@ -1,0 +1,4 @@
+19650^1^Void and Back^0
+19650^2^Void Portal^0
+19650^4^(ALL) [/alt activate 17830]<br>Upon using this ability, you will be transported to The Void. If you use this ability while already in The Void, it will take you back to where you were before entering. Needs access to The Void. /alt activate 17830^0
+1144892^6^Transports you to The Void. Used in The Void, returns you to where you were before.^0

@@ -1,0 +1,436 @@
+[
+  {
+    "title": "Act I — The Last of the Horadrim*",
+    "sub": "*Membership status disputed.* Recover the scattered manuscript, establish the cow mystery, and discover the route’s first clue.",
+    "reward": ", Stayed a While and Listened",
+    "quests": [
+      [
+        "A1.1",
+        "Stay a While",
+        "H • Deckard Can’t",
+        "Start of the chain.",
+        [
+          "Hail Can’t and choose “I will listen.”",
+          "Ask about the missing manuscript, the strange cattle, and Wymsidale; each topic can be read in any order.",
+          "Accept his field journal and visit Mara in F."
+        ],
+        "Speaking to Mara with the accepted investigation completes the quest; she supplies the delivery ledger and starts A1.2.",
+        "“Stay a while and listen. Please. The others have stopped.”"
+      ],
+      [
+        "A1.2",
+        "Fresh Meat, Old Paper",
+        "F • Mara",
+        "A1.1 complete.",
+        [
+          "Inspect three marked delivery sites around the farm: the cart, feed shed, and fence.",
+          "Recover a greasy manuscript page from the cart and a torn invoice from the fence.",
+          "Return to Mara and compare the invoice with her ledger."
+        ],
+        "All three sites inspected and evidence reviewed. The invoice identifies a roadside paper merchant; the page is recorded in the journal.",
+        "“If that page is a prophecy, tell it to stop predicting things on my wrapping paper.”"
+      ],
+      [
+        "A1.3",
+        "The Scroll of Inconvenience",
+        "R • Paper merchant",
+        "A1.2 complete.",
+        [
+          "Speak to the merchant to learn where his stolen stock went.",
+          "Defeat four designated bandit scavengers; each gives one guaranteed scrap of the same manuscript leaf.",
+          "Open their marked document chest and assemble the leaf using the journal’s review option."
+        ],
+        "Four scraps and the chest record recovered. The assembled leaf points to three witnesses along R.",
+        "Chest label: “Valuable Ancient Knowledge / Kindling.”"
+      ],
+      [
+        "A1.4",
+        "Witnesses to the Moo",
+        "R and F • Journal leads",
+        "A1.3 complete.",
+        [
+          "Question a caravan guard about a two-legged cow.",
+          "Question a farmer about missing polearms.",
+          "Question the feed seller about orders signed with a hoofprint.",
+          "Return to H with the statements and recovered pages."
+        ],
+        "All three witness records submitted. Can’t gives a translated standing-stone sequence and directs the player to S.",
+        "“A cow buying polearms? Clearly a man in disguise. A very committed man.”"
+      ],
+      [
+        "A1.5",
+        "Five Stones, One Footnote",
+        "S • Standing stones",
+        "A1.4 complete.",
+        [
+          "Read the journal clue: “The calf finds pasture; pasture gives milk; milk fills the pail; the pail feeds the crown.”",
+          "Activate the five labeled stones in order: Calf, Pasture, Milk, Pail, Crown.",
+          "Inspect the revealed inscription and hoofprint."
+        ],
+        "Correct sequence records the inscription and unlocks the finale. An incorrect selection resets only the sequence and offers a hint; no item is lost.",
+        "Can’t’s note: “The last symbol may mean crown, coronation, or unusually expensive hat.”"
+      ],
+      [
+        "A1.6",
+        "A Very Bovine Omen",
+        "S, then H • Stone inscription",
+        "A1.5 complete.",
+        [
+          "Choose “Examine the disturbed seal” to start a two-wave event: three rustlers, then their foreman.",
+          "Defeat the Rustler Foreman and inspect his dispatch case.",
+          "Return the dispatch to Can’t at H."
+        ],
+        "Dispatch reviewed at H awards Act I completion and its title. The order describes a hooded traveler carrying ritual ingredients; A2.1 opens.",
+        "“The hoofprint proves nothing. The signed livestock requisition is admittedly more troubling.”"
+      ]
+    ]
+  },
+  {
+    "title": "Act II — The Dark Wanderer’s Shopping List",
+    "sub": "Track the Wanderer, recover the leg and tome, and learn why the familiar recipe is incomplete.",
+    "reward": ", Following in Wirt's Footsteps",
+    "quests": [
+      [
+        "A2.1",
+        "A Hood, a Stone, a Terrible Idea",
+        "H to R • Deckard Can’t",
+        "Act I complete.",
+        [
+          "Receive the Wanderer’s description from Can’t.",
+          "Inspect three roadside camps in their numbered order.",
+          "Find a dropped receipt at the third camp and speak to its named provisioner."
+        ],
+        "The provisioner marks the Wanderer’s current camp. All three clues remain recorded.",
+        "“A hooded traveler with a red stone? That has never ended badly in any book I finished.”"
+      ],
+      [
+        "A2.2",
+        "Inventory Full",
+        "R • The Dark Wanderer",
+        "A2.1 complete.",
+        [
+          "Speak to the Wanderer; he admits he sold the ritual ingredients after a failed experiment.",
+          "Inspect his abandoned camp’s bedroll, broken chest, and discarded boots.",
+          "Use the recovered sales slips to identify the leg’s buyer and the tome’s buyer."
+        ],
+        "Both buyers identified. A2.3 and A2.4 become available together and may be completed in either order.",
+        "“I had to choose between the ancient tome and six pairs of boots. The boots had potential.”"
+      ],
+      [
+        "A2.3",
+        "Wirt’s Other Leg",
+        "R • Caravan guard",
+        "A2.2 complete.",
+        [
+          "Meet the guard who purchased the wooden leg as a spare tent peg.",
+          "Recover his tool roll from a marked nearby bandit cache.",
+          "Return the roll; he exchanges it for Wirt’s Other Leg."
+        ],
+        "Leg registered as a recovered story relic. No currency payment or rare drop is required.",
+        "“Authenticity guaranteed. Which Wirt? The receipt does not specify.”"
+      ],
+      [
+        "A2.4",
+        "Tome Sweet Tome",
+        "F • Feed seller",
+        "A2.2 complete.",
+        [
+          "Find the seller using the portal tome as an account book.",
+          "Recover three loose pages: one beside the well, one in the feed bin, and one from a designated thief with guaranteed credit.",
+          "Return the pages and provide the blank ledger supplied by the Wanderer."
+        ],
+        "The seller returns the complete Tome of Questionable Portals. A2.5 opens once both A2.3 and A2.4 are complete.",
+        "Margin note: “Town portal charges: zero. Outstanding hay charges: considerable.”"
+      ],
+      [
+        "A2.5",
+        "Please Do Not Put That in the Fire",
+        "S • The Wanderer",
+        "A2.3 and A2.4 complete.",
+        [
+          "Meet the Wanderer at the stones and review his failed recipe.",
+          "Place the leg and tome on the marked altar.",
+          "Defeat three summoned Ash Imps and inspect the residual rune."
+        ],
+        "The rune identifies a missing Horadric vessel. The leg and tome remain registered and are returned after the attempt.",
+        "“I followed every instruction except the part about the cube. I thought that was a serving suggestion.”"
+      ],
+      [
+        "A2.6",
+        "The Repair Bill",
+        "R, then H • The Wanderer",
+        "A2.5 complete.",
+        [
+          "Confront the infernal repossession agent tracking the failed ritual.",
+          "Defeat the agent; interrupt his visibly announced “Repossession” by using the nearby contract brazier. If it completes, one temporary imp joins the fight.",
+          "Recover the requisition for a Horadric vessel and report to Can’t."
+        ],
+        "Report awards Act II completion and its title. The requisition traces the vessel to Mara’s farming district.",
+        "“The late fee is your soul.” / Wanderer: “Can we put that on the repair bill?”"
+      ]
+    ]
+  },
+  {
+    "title": "Act III — You Have Quite a Treasure There",
+    "sub": "Locate the Cuboid, discover the organized cows, and earn the right to carry their artifact.",
+    "reward": ", Honorary Moo Order Member",
+    "quests": [
+      [
+        "A3.1",
+        "A Relic in the Feed Shed",
+        "F • Mara and the farmer",
+        "Act II complete.",
+        [
+          "Show the vessel sketch to Mara.",
+          "Inspect the farmer’s suspiciously ornate feed bin.",
+          "Ask the farmer about his missing feed and accept his investigation."
+        ],
+        "The Cuboid is identified but remains with the farmer until A3.3. The player receives a feed-trail lead.",
+        "“It turns one sack of oats into three sacks of disappointment. I assumed it was antique.”"
+      ],
+      [
+        "A3.2",
+        "The Moo Order",
+        "F and nearby R • Feed trail",
+        "A3.1 complete.",
+        [
+          "Follow three marked sacks to a concealed outdoor supply camp.",
+          "Read the weapons invoice and inspect its polearm rack.",
+          "Defeat four designated supply thieves and recover their stamped orders."
+        ],
+        "Evidence identifies a rogue faction stealing from both farmers and the Moo Order. The journal points to the legitimate quartermaster.",
+        "Invoice recipient: “Definitely Human Agricultural Services.”"
+      ],
+      [
+        "A3.3",
+        "The Most Suspicious Disguise",
+        "F outskirts • Hooded quartermaster",
+        "A3.2 complete.",
+        [
+          "Speak to the hooded cow and present the stamped orders.",
+          "Recover two marked feed bundles from the rogue supply camp.",
+          "Return the feed to the farmer, who releases the emptied Cuboid.",
+          "Bring the Cuboid to the quartermaster for inspection."
+        ],
+        "The quartermaster recognizes the relic and grants an audience with Bovinius at S. The Cuboid remains registered to the player.",
+        "“Moo.” / “You just asked for a requisition number.” / “Moo, respectfully.”"
+      ],
+      [
+        "A3.4",
+        "The Right to Bear Polearms",
+        "S • Bovinius",
+        "A3.3 complete.",
+        [
+          "Hear Bovinius explain that repeated unauthorized portal attempts have endangered Wymsidale.",
+          "Return the stolen orders and identify the rogue claimant’s seal.",
+          "Accept a nonlethal trial to prove you can protect the vessel."
+        ],
+        "Bovinius records the player’s testimony and unlocks the trial. No combat starts until the player chooses “Ready.”",
+        "“You bring a leg. You bring a book. Then you act surprised when we are upset.”"
+      ],
+      [
+        "A3.5",
+        "Trial by Cattle",
+        "S • Bovinius",
+        "A3.4 complete.",
+        [
+          "Begin a trial with two bovine sentinels, followed by Bovinius.",
+          "Avoid his announced forward charge by moving out of its marked direction.",
+          "Reduce Bovinius to 20% health; he yields and ends the encounter."
+        ],
+        "A yield counts as victory, awards the Moo Order’s permission to carry the Cuboid, and directs the player to Can’t. Defeat or disengagement resets only the trial.",
+        "“Acceptable. Your footwork suggests you have fled cattle before.”"
+      ],
+      [
+        "A3.6",
+        "You Have Quite a Treasure There",
+        "H • Deckard Can’t",
+        "A3.5 complete.",
+        [
+          "Bring the Cuboid to Can’t and remove its remaining feed through a dialogue interaction.",
+          "Place the registered leg and tome into the vessel.",
+          "Read its three projected ward inscriptions: Terror, Hatred, Destruction."
+        ],
+        "All three inscriptions recorded awards Act III and its title. The three seals are corrupted locks that must be repaired, not destroyed. A4.1–A4.3 open together.",
+        "“You have quite a treasure there in that Horadric Cuboid. Please do not put oats in it again.”"
+      ]
+    ]
+  },
+  {
+    "title": "Act IV — The Prime Inconveniences",
+    "sub": "Repair three corrupted wards in any order, then expose the claimant behind the damage.",
+    "reward": ", An Udderly Unlikely Hero",
+    "quests": [
+      [
+        "A4.1",
+        "Terror Has a Soundtrack",
+        "T • Frightened scout",
+        "Act III complete; independent of A4.2 and A4.3.",
+        [
+          "Find three frightened expedition members around the camp and reassure each using evidence from their abandoned equipment.",
+          "Inspect the three objects making the ominous noises.",
+          "Summon and defeat Dreadablo at the camp’s central ward. His announced howl signals a damaging area around him; move away before it resolves.",
+          "Use the Cuboid at the cleared ward."
+        ],
+        "All rescues and the boss victory allow the Terror ward to be repaired, granting its attunement. Progress is retained before the fight.",
+        "“I heard scratching beneath the earth.” / “That was my shovel.” / “Then explain the choir.”"
+      ],
+      [
+        "A4.2",
+        "The Lord of Petty Grievances",
+        "F • Two feuding farmers",
+        "Act III complete; independent of A4.1 and A4.3.",
+        [
+          "Hear both farmers’ accusations.",
+          "Inspect a cut fence, a false delivery note, and a hidden stash.",
+          "Present all three clues to reveal Mephistmoo.",
+          "Defeat him while destroying two Grudge Totems that otherwise strengthen him; then repair the Hatred ward with the Cuboid."
+        ],
+        "The repaired ward grants its attunement and ends the scripted feud. Choosing the wrong suspect earlier produces a hint, not a reputation penalty.",
+        "“He moved my fence.” / “She called my prize bull ordinary.” / Mephistmoo: “My work here was barely necessary.”"
+      ],
+      [
+        "A4.3",
+        "Baa’l, Destroyer of Fences",
+        "D • Ruins caretaker",
+        "Act III complete; independent of A4.1 and A4.2.",
+        [
+          "Inspect three smashed waystones and retrieve three repair braces from a marked supply cache.",
+          "Fit the braces to the damaged ward.",
+          "Defeat Baa’l, a corrupted sheep, while moving away from his announced charge lanes.",
+          "Repair the Destruction ward using the Cuboid."
+        ],
+        "The ward grants its attunement. Baa’l cannot permanently destroy the repaired structures or erase prior progress.",
+        "“The text said a great horned destroyer.” / “It did not specify height.”"
+      ],
+      [
+        "A4.4",
+        "The Footnote Was a Warning",
+        "H • Deckard Can’t",
+        "All three ward attunements earned.",
+        [
+          "Return to Can’t and compare the three restored inscriptions.",
+          "Ask him to read the omitted footnote.",
+          "Consult the Moo Order’s message delivered to his camp."
+        ],
+        "The records reveal that the restored wards will expose and expel their corrupter when synchronized. Can’t proposes a controlled ritual at S rather than hiding the risk.",
+        "“It says ‘do not synchronize unattended.’ I have brought you, so technically my scholarship is improving.”"
+      ],
+      [
+        "A4.5",
+        "A Town Worth Staying For",
+        "F, R, and S • Allies",
+        "A4.4 complete.",
+        [
+          "Collect Mara’s prepared provisions and deliver them to the waiting defenders at S.",
+          "Ask the Wanderer to recover his reliable ritual notes; inspect his nearby marked cache and bring them to S.",
+          "Obtain Bovinius’s ward standard and set it at S."
+        ],
+        "Three preparations recorded. Allies take fixed positions for the event; no long escort path or random attack is required. A4.6 opens.",
+        "“I brought bandages.” / Wanderer: “I brought boots.” / Bovinius: “We have discussed the boots.”"
+      ],
+      [
+        "A4.6",
+        "Stay a While and Hold the Line",
+        "S • Can’t and Bovinius",
+        "A4.5 complete.",
+        [
+          "Start synchronization after all participating players are ready.",
+          "Defeat three waves, each containing two corrupted retainers and one wardbreaker.",
+          "Use the marked stabilizer after each cleared wave; stabilization is untimed outside combat.",
+          "Defeat the final Rift-Touched Herald and speak to Bovinius."
+        ],
+        "The Herald’s defeat finishes synchronization, awards Act IV and its title, and reveals the claimant’s location. These are summoned open-world enemies; players never enter a rift.",
+        "“For once, I know exactly what happens next.” / A distant moo answers. / “Approximately.”"
+      ]
+    ]
+  },
+  {
+    "title": "Act V — There Is No Cow Level",
+    "sub": "Recover the royal standard, rescue the envoy, defeat the claimant, and receive permission to enter Wymsidale.",
+    "reward": ", There Is No Cow Title",
+    "quests": [
+      [
+        "A5.1",
+        "An Audience with the Herd",
+        "S • Bovinius",
+        "Act IV complete.",
+        [
+          "Hear Bovinius’s terms for entry: restore the standard, recover the envoy, stop the claimant.",
+          "Ask Can’t to explain how the repaired wards will support safe passage.",
+          "Accept the Moo Order’s provisional writ."
+        ],
+        "A5.2 and A5.3 open together. The writ is not yet access permission; it records the diplomatic agreement.",
+        "“There is no cow level. There is a border policy.”"
+      ],
+      [
+        "A5.2",
+        "Capture the Flag, Respectfully",
+        "R • Rogue camp",
+        "A5.1 complete.",
+        [
+          "Inspect the marked banner rack at the claimant’s supply camp.",
+          "Defeat the Banner Thief guarding it.",
+          "Recover the Royal Pasture Standard and deliver it to Bovinius."
+        ],
+        "Standard recovery recorded. It becomes a ritual component at S and cannot be farmed for repeated rewards.",
+        "“Do not drag it. Do not dye it. Do not equip it as a cape.”"
+      ],
+      [
+        "A5.3",
+        "The Missing Moossenger",
+        "D • Captured envoy",
+        "A5.1 complete.",
+        [
+          "Find the envoy held in a marked outdoor pen.",
+          "Defeat his jailer and use the recovered key on the pen.",
+          "Speak to the freed envoy, who gives the claimant’s challenge seal and departs via a scripted exit."
+        ],
+        "Rescue recorded with no long escort. The seal unlocks A5.4 once the royal standard has also been returned.",
+        "“They demanded the location of our capital. I said moo for six hours.”"
+      ],
+      [
+        "A5.4",
+        "The King Who Wasn’t",
+        "S • Challenge stone",
+        "A5.2 and A5.3 complete.",
+        [
+          "Present the seal and choose “Issue the challenge” to summon the Uncrowned King.",
+          "Fight him to 70% health while avoiding his announced forward cleave.",
+          "At 70%, defeat two standard-bearers to remove his shield.",
+          "At 40%, use each of three perimeter ward stones once while allies hold his attention; he remains shielded until all three are active.",
+          "Defeat the weakened claimant and speak to Bovinius."
+        ],
+        "Eligible participants receive victory credit. Bovinius ratifies the writ, authorizing the player to complete the entrance ritual. Failure resets the fight, not the recovered standard or envoy rescue.",
+        "“I am king by right of conquest!” / Bovinius: “Your application was incomplete.”"
+      ],
+      [
+        "A5.5",
+        "The Correct Recipe",
+        "S • Ritual altar",
+        "A5.4 complete.",
+        [
+          "Place Wirt’s Other Leg and the Tome of Questionable Portals into the Horadric Cuboid.",
+          "Present the ratified writ and Royal Pasture Standard.",
+          "Select the three restored ward attunements: Terror, Hatred, Destruction.",
+          "Ask Can’t to read the complete instructions; choose “Stabilize the passage.”"
+        ],
+        "The ritual records readiness but does not teleport the player or consume their ability to retry. If Wymsidale is unreleased, the altar displays “Passage secured; the far gate remains closed.” A5.6 opens in either case.",
+        "“Whatever happens, do not interrupt me. Yes, I checked that one.”"
+      ],
+      [
+        "A5.6",
+        "There Is No Cow Level",
+        "H • Can’t and Bovinius",
+        "A5.5 complete.",
+        [
+          "Return to the scholar’s camp for the closing audience.",
+          "Hear Can’t acknowledge the cows’ help and Bovinius recognize the player.",
+          "Accept the completed writ."
+        ],
+        "One completion grants Act V’s title and permanent Wymsidale access eligibility. Actual travel is available only when the developers enable the zone and connect its entrance to the eligibility check. No visit to Wymsidale is required to finish.",
+        "Can’t: “I should have listened.” / Bovinius: “Stay a while. You may yet learn.”"
+      ]
+    ]
+  }
+]
